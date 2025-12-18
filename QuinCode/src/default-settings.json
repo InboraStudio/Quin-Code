@@ -1,0 +1,21 @@
+{
+    "editor": {
+        "fontSize": 14,
+        "fontFamily": "JetBrains Mono, Consolas, Courier New, monospace",
+        "tabSize": 2,
+        "wordWrap": "on",
+        "minimap": true,
+        "autoSave": true,
+        "autoSaveDelay": 1000,
+        "lineNumbers": "on",
+        "renderWhitespace": "selection"
+    },
+    "theme": {
+        "current": "dark"
+    },
+    "window": {
+        "width": 1200,
+        "height": 800,
+        "maximized": false
+    }
+}

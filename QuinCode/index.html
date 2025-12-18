@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: file:; worker-src 'self' blob:;">
+  <title>QuinCode Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link rel="stylesheet" href="./src/styles/main.css">
+</head>
+
+<body>
+  <div id="app">
+    <!-- Custom Menu Bar (VS Code Style) -->
+    <div id="custom-menubar" class="custom-menubar">
+      <div class="menubar-left">
+        <div class="menubar-logo">
+          <img src="./utility Icons/icons8-lightning-bolt-100.png" alt="QuinCode" class="menubar-logo-img">
+          <span class="menubar-title">QuinCode</span>
+        </div>
+        <div class="menubar-items">
+          <div class="menubar-item" data-menu="file">
+            <span>File</span>
+          </div>
+          <div class="menubar-item" data-menu="edit">
+            <span>Edit</span>
+          </div>
+          <div class="menubar-item" data-menu="view">
+            <span>View</span>
+          </div>
+          <div class="menubar-item" data-menu="help">
+            <span>Help</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="menubar-center">
+        <button id="btn-new" class="menubar-btn" title="New File (Ctrl+N)">
+          <img src="./utility Icons/icons8-add-file-100.png" alt="New" class="icon-img">
+        </button>
+        <button id="btn-open" class="menubar-btn" title="Open File (Ctrl+O)">
+          <img src="./utility Icons/icons8-opened-folder-100.png" alt="Open" class="icon-img">
+        </button>
+        <button id="btn-save" class="menubar-btn" title="Save (Ctrl+S)">
+          <img src="./utility Icons/icons8-save-100.png" alt="Save" class="icon-img">
+        </button>
+        <div class="menubar-divider"></div>
+        <button id="btn-find" class="menubar-btn" title="Find (Ctrl+F)">
+          <img src="./utility Icons/icons8-search-100.png" alt="Find" class="icon-img">
+        </button>
+        <button id="btn-replace" class="menubar-btn" title="Replace (Ctrl+H)">
+          <img src="./utility Icons/icons8-circular-arrows-100.png" alt="Replace" class="icon-img">
+        </button>
+        <div class="menubar-divider"></div>
+        <button id="btn-settings" class="menubar-btn" title="Settings">
+          <img src="./utility Icons/icons8-settings-100.png" alt="Settings" class="icon-img">
+        </button>
+        <button id="btn-theme" class="menubar-btn" title="Toggle Theme">
+          <img src="./utility Icons/icons8-moon-and-stars-100.png" alt="Theme" class="icon-img theme-icon">
+        </button>
+      </div>
+
+      <!-- Right side spacer or window controls if needed later -->
+      <div class="menubar-right" style="width: 200px;"></div>
+
+    </div>
+
+    <!-- Dropdown Menus -->
+    <div id="menubar-dropdowns" class="menubar-dropdowns hidden">
+      <!-- File Menu -->
+      <div class="menu-dropdown" data-menu-dropdown="file">
+        <div class="menu-item" data-action="new-file">
+          <span>New File</span>
+          <span class="menu-shortcut">Ctrl+N</span>
+        </div>
+        <div class="menu-item" data-action="open-file">
+          <span>Open File...</span>
+          <span class="menu-shortcut">Ctrl+O</span>
+        </div>
+        <div class="menu-item" data-action="open-folder">
+          <span>Open Folder...</span>
+          <span class="menu-shortcut">Ctrl+K O</span>
+        </div>
+        <div class="menu-separator"></div>
+        <div class="menu-item" data-action="save">
+          <span>Save</span>
+          <span class="menu-shortcut">Ctrl+S</span>
+        </div>
+        <div class="menu-item" data-action="save-as">
+          <span>Save As...</span>
+          <span class="menu-shortcut">Ctrl+Shift+S</span>
+        </div>
+      </div>
+
+      <!-- Edit Menu -->
+      <div class="menu-dropdown" data-menu-dropdown="edit">
+        <div class="menu-item" data-action="undo">
+          <span>Undo</span>
+          <span class="menu-shortcut">Ctrl+Z</span>
+        </div>
+        <div class="menu-item" data-action="redo">
+          <span>Redo</span>
+          <span class="menu-shortcut">Ctrl+Y</span>
+        </div>
+        <div class="menu-separator"></div>
+        <div class="menu-item" data-action="cut">
+          <span>Cut</span>
+          <span class="menu-shortcut">Ctrl+X</span>
+        </div>
+        <div class="menu-item" data-action="copy">
+          <span>Copy</span>
+          <span class="menu-shortcut">Ctrl+C</span>
+        </div>
+        <div class="menu-item" data-action="paste">
+          <span>Paste</span>
+          <span class="menu-shortcut">Ctrl+V</span>
+        </div>
+        <div class="menu-separator"></div>
+        <div class="menu-item" data-action="find">
+          <span>Find</span>
+          <span class="menu-shortcut">Ctrl+F</span>
+        </div>
+        <div class="menu-item" data-action="replace">
+          <span>Replace</span>
+          <span class="menu-shortcut">Ctrl+H</span>
+        </div>
+      </div>
+
+      <!-- View Menu -->
+      <div class="menu-dropdown" data-menu-dropdown="view">
+        <div class="menu-item" data-action="toggle-sidebar">
+          <span>Toggle Sidebar</span>
+          <span class="menu-shortcut">Ctrl+B</span>
+        </div>
+        <div class="menu-item" data-action="toggle-theme">
+          <span>Toggle Theme</span>
+        </div>
+        <div class="menu-separator"></div>
+        <div class="menu-item" data-action="settings">
+          <span>Settings</span>
+          <span class="menu-shortcut">Ctrl+,</span>
+        </div>
+      </div>
+
+      <!-- Help Menu -->
+      <div class="menu-dropdown" data-menu-dropdown="help">
+        <div class="menu-item" data-action="about">
+          <span>About QuinCode</span>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Main Container -->
+    <main id="main-container">
+      <!-- Sidebar (File Explorer) -->
+      <aside id="sidebar">
+        <div class="sidebar-header">
+          <span class="sidebar-title">Explorer</span>
+          <button id="btn-open-folder" class="sidebar-btn" title="Open Folder">
+            <img src="./utility Icons/icons8-browse-folder-100.png" alt="Folder" class="icon-img-sm">
+          </button>
+        </div>
+        <div id="file-tree" class="file-tree">
+          <div class="empty-state">
+            <img src="./utility Icons/icons8-folder-100.png" alt="Folder" class="empty-icon-img">
+            <p>No folder opened</p>
+            <button id="btn-open-folder-empty" class="primary-btn">Open Folder</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Sidebar Resizer -->
+      <div id="sidebar-resizer"></div>
+
+      <!-- Editor Area -->
+      <section id="editor-area">
+        <!-- Tabs -->
+        <div id="tabs-container">
+          <div id="tabs" class="tabs"></div>
+        </div>
+
+        <!-- Monaco Editor Container -->
+        <div id="editor-container"></div>
+
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="welcome-screen">
+          <div class="welcome-content">
+            <h1><img src="./utility Icons/icons8-lightning-bolt-100.png" alt="Logo" class="welcome-logo-img"> QuinCode
+            </h1>
+            <p class="tagline">A lightweight, powerful code editor</p>
+            <div class="quick-actions">
+              <button id="welcome-new" class="action-btn">
+                <img src="./utility Icons/icons8-add-file-100.png" alt="New" class="action-icon">
+                <span>New File</span>
+                <span class="shortcut">Ctrl+N</span>
+              </button>
+              <button id="welcome-open" class="action-btn">
+                <img src="./utility Icons/icons8-opened-folder-100.png" alt="Open" class="action-icon">
+                <span>Open File</span>
+                <span class="shortcut">Ctrl+O</span>
+              </button>
+              <button id="welcome-folder" class="action-btn">
+                <img src="./utility Icons/icons8-browse-folder-100.png" alt="Folder" class="action-icon">
+                <span>Open Folder</span>
+                <span class="shortcut">Ctrl+K O</span>
+              </button>
+            </div>
+            <div class="recent-files" id="recent-files-container">
+              <h3>Recent Files</h3>
+              <ul id="recent-files-list"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Status Bar -->
+    <footer id="status-bar">
+      <div class="status-left">
+        <span id="status-file-path" class="status-item">Ready</span>
+      </div>
+      <div class="status-right">
+        <span id="status-discord" class="status-item discord-status"><span
+            class="status-indicator error"></span><span>Discord: Offline</span></span>
+        <span id="status-cursor" class="status-item">Ln 1, Col 1</span>
+        <span id="status-language" class="status-item">Plain Text</span>
+        <span id="status-encoding" class="status-item">UTF-8</span>
+        <span id="status-eol" class="status-item">LF</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Find/Replace Panel (hidden by default) -->
+  <div id="find-replace-panel" class="find-replace-panel hidden">
+    <div class="find-section">
+      <input type="text" id="find-input" placeholder="Find" />
+      <button id="find-prev" class="panel-btn" title="Previous">
+        <img src="./utility Icons/icons8-chevron-up-100.png" alt="Up" class="icon-img-xs">
+      </button>
+      <button id="find-next" class="panel-btn" title="Next">
+        <img src="./utility Icons/icons8-chevron-down-100.png" alt="Down" class="icon-img-xs">
+      </button>
+      <span id="find-count" class="find-count"></span>
+    </div>
+    <div class="replace-section">
+      <input type="text" id="replace-input" placeholder="Replace" />
+      <button id="replace-one" class="panel-btn" title="Replace">Replace</button>
+      <button id="replace-all" class="panel-btn" title="Replace All">All</button>
+    </div>
+    <button id="find-close" class="close-btn">
+      <img src="./utility Icons/icons8-close-100.png" alt="Close" class="icon-img-xs">
+    </button>
+  </div>
+
+  <!-- Settings Panel (hidden by default) -->
+  <div id="settings-panel" class="settings-panel hidden">
+    <div class="settings-header">
+      <h2><img src="./utility Icons/icons8-settings-100.png" alt="Settings" class="icon-img-sm"> Settings</h2>
+      <button id="settings-close" class="close-btn">
+        <img src="./utility Icons/icons8-close-100.png" alt="Close" class="icon-img-xs">
+      </button>
+    </div>
+    <div class="settings-content">
+      <div class="setting-group">
+        <h3>Editor</h3>
+        <div class="setting-item">
+          <label for="setting-font-size">Font Size</label>
+          <input type="number" id="setting-font-size" min="8" max="32" value="14" />
+        </div>
+        <div class="setting-item">
+          <label for="setting-tab-size">Tab Size</label>
+          <input type="number" id="setting-tab-size" min="1" max="8" value="2" />
+        </div>
+        <div class="setting-item">
+          <label for="setting-word-wrap">Word Wrap</label>
+          <select id="setting-word-wrap">
+            <option value="off">Off</option>
+            <option value="on" selected>On</option>
+            <option value="wordWrapColumn">Column</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label for="setting-minimap">Show Minimap</label>
+          <input type="checkbox" id="setting-minimap" checked />
+        </div>
+        <div class="setting-item">
+          <label for="setting-autosave">Auto Save</label>
+          <input type="checkbox" id="setting-autosave" checked />
+        </div>
+      </div>
+      <div class="setting-group">
+        <h3>Theme</h3>
+        <div class="setting-item">
+          <label for="setting-theme">Color Theme</label>
+          <select id="setting-theme">
+            <option value="dark" selected>Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="settings-footer">
+      <button id="settings-reset" class="secondary-btn">Reset to Defaults</button>
+      <button id="settings-save" class="primary-btn">Save Settings</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.ts"></script>
+</body>
+
+</html>

@@ -1,0 +1,107 @@
+// Settings Manager - JSON-based configuration system
+
+export interface EditorSettings {
+    fontSize: number;
+    fontFamily: string;
+    tabSize: number;
+    wordWrap: string;
+    minimap: boolean;
+    autoSave: boolean;
+    autoSaveDelay: number;
+    lineNumbers: string;
+    renderWhitespace: string;
+}
+
+export interface ThemeSettings {
+    current: string;
+}
+
+export interface WindowSettings {
+    width: number;
+    height: number;
+    maximized: boolean;
+}
+
+export interface AppSettings {
+    editor: EditorSettings;
+    theme: ThemeSettings;
+    window: WindowSettings;
+}
+
+const DEFAULT_SETTINGS: AppSettings = {
+    editor: {
+        fontSize: 14,
+        fontFamily: 'JetBrains Mono, Consolas, Courier New, monospace',
+        tabSize: 2,
+        wordWrap: 'on',
+        minimap: true,
+        autoSave: true,
+        autoSaveDelay: 1000,
+        lineNumbers: 'on',
+        renderWhitespace: 'selection'
+    },
+    theme: {
+        current: 'dark'
+    },
+    window: {
+        width: 1200,
+        height: 800,
+        maximized: false
+    }
+};
+
+export class SettingsManager {
+    private settings: AppSettings = DEFAULT_SETTINGS;
+    private listeners: ((settings: AppSettings) => void)[] = [];
+
+    async load(): Promise<AppSettings> {
+        try {
+            const loaded = await window.electronAPI.loadSettings();
+            this.settings = this.mergeSettings(DEFAULT_SETTINGS, loaded);
+        } catch (e) {
+            console.error('Failed to load settings:', e);
+            this.settings = DEFAULT_SETTINGS;
+        }
+        return this.settings;
+    }
+
+    private mergeSettings(defaults: AppSettings, loaded: Partial<AppSettings>): AppSettings {
+        return {
+            editor: { ...defaults.editor, ...loaded?.editor },
+            theme: { ...defaults.theme, ...loaded?.theme },
+            window: { ...defaults.window, ...loaded?.window }
+        };
+    }
+
+    getSettings(): AppSettings {
+        return this.settings;
+    }
+
+    get<K extends keyof AppSettings>(key: K): AppSettings[K] {
+        return this.settings[key];
+    }
+
+    async update(partial: Partial<AppSettings>): Promise<void> {
+        this.settings = this.mergeSettings(this.settings, partial);
+        await window.electronAPI.saveSettings(this.settings);
+        this.notifyListeners();
+    }
+
+    async reset(): Promise<void> {
+        this.settings = DEFAULT_SETTINGS;
+        await window.electronAPI.saveSettings(this.settings);
+        this.notifyListeners();
+    }
+
+    onChange(callback: (settings: AppSettings) => void): () => void {
+        this.listeners.push(callback);
+        return () => {
+            const index = this.listeners.indexOf(callback);
+            if (index > -1) this.listeners.splice(index, 1);
+        };
+    }
+
+    private notifyListeners(): void {
+        this.listeners.forEach(cb => cb(this.settings));
+    }
+}
