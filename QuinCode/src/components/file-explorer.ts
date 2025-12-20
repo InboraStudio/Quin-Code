@@ -2,6 +2,7 @@
 
 import { TabManager } from './tabs';
 import { ImagePreview } from './image-preview';
+import { BinaryViewer } from './binary-viewer';
 
 interface FileNode {
     name: string;
@@ -14,13 +15,15 @@ interface FileNode {
 export class FileExplorer {
     private tabManager: TabManager;
     private imagePreview: ImagePreview;
+    private binaryViewer: BinaryViewer;
     private treeContainer: HTMLElement | null = null;
     private rootPath: string | null = null;
     private tree: FileNode[] = [];
 
-    constructor(tabManager: TabManager, imagePreview: ImagePreview) {
+    constructor(tabManager: TabManager, imagePreview: ImagePreview, binaryViewer: BinaryViewer) {
         this.tabManager = tabManager;
         this.imagePreview = imagePreview;
+        this.binaryViewer = binaryViewer;
     }
 
     init(): void {
@@ -31,6 +34,9 @@ export class FileExplorer {
         this.rootPath = rootPath;
         this.tree = tree;
         this.render();
+
+        // Update workspace line count
+        this.updateWorkspaceLineCount();
     }
 
     private render(): void {
@@ -128,14 +134,30 @@ export class FileExplorer {
     }
 
     private async openFile(filePath: string, fileName: string): Promise<void> {
-        // Check if it's an image file
-        if (ImagePreview.isImageFile(fileName)) {
+        // Check if it's a binary file
+        if (BinaryViewer.isBinaryFile(fileName)) {
+            // Read binary and open as binary tab
+            const result = await window.electronAPI.readBinary(filePath);
+            if (result.success && result.data) {
+                this.tabManager.openBinaryFile(filePath, result.data, result.size || 0);
+            } else {
+                console.error('Failed to read binary:', result.error);
+            }
+        } else if (ImagePreview.isImageFile(fileName)) {
             // Read image and open as image tab
             const result = await window.electronAPI.readImage(filePath);
             if (result.success && result.dataUrl) {
                 this.tabManager.openImageFile(filePath, result.dataUrl, result.size || 0);
             } else {
                 console.error('Failed to read image:', result.error);
+            }
+        } else if (ImagePreview.isPdfFile(fileName)) {
+            // Read PDF and open as PDF tab
+            const result = await window.electronAPI.readBinary(filePath);
+            if (result.success && result.data) {
+                this.tabManager.openPdfFile(filePath, result.data, result.size || 0);
+            } else {
+                console.error('Failed to read PDF:', result.error);
             }
         } else {
             // Open with text editor
@@ -383,5 +405,27 @@ export class FileExplorer {
 
     getRootPath(): string | null {
         return this.rootPath;
+    }
+
+    private async updateWorkspaceLineCount(): Promise<void> {
+        if (!this.rootPath) {
+            this.setWorkspaceLineCount(0);
+            return;
+        }
+
+        try {
+            const lineCount = await window.electronAPI.getWorkspaceLineCount(this.rootPath);
+            this.setWorkspaceLineCount(lineCount);
+        } catch (error) {
+            console.error('Failed to get workspace line count:', error);
+            this.setWorkspaceLineCount(0);
+        }
+    }
+
+    private setWorkspaceLineCount(count: number): void {
+        const textEl = document.getElementById('workspace-lines-text');
+        if (textEl) {
+            textEl.textContent = count > 0 ? `${count.toLocaleString()} lines` : 'No workspace';
+        }
     }
 }

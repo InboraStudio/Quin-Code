@@ -1,0 +1,25 @@
+// Workspace Line Counter - SUPER FAST PowerShell Version
+let cachedWorkspacePath: string | null = null;
+let cachedLineCount: number = 0;
+let lastCountTime: number = 0;
+const CACHE_DURATION = 30000;
+
+function getWorkspaceLineCount(workspacePath: string | null): number {
+    if (!workspacePath) return 0;
+    const now = Date.now();
+    if (cachedWorkspacePath === workspacePath && now - lastCountTime < CACHE_DURATION) return cachedLineCount;
+    
+    if (cachedWorkspacePath !== workspacePath) {
+        console.log('📊 PowerShell super-fast counting...');
+        setTimeout(() => {
+            const t = Date.now();
+            const ext = '*.js,*.jsx,*.ts,*.tsx,*.py,*.java,*.cpp,*.c,*.h,*.cs,*.go,*.rs,*.rb,*.php,*.html,*.css,*.scss,*.json,*.xml,*.yaml,*.yml,*.md';
+            const cmd = `powershell -NoProfile -Command "(gci '${workspacePath.replace(/'/g,"''")}' -Include ${ext} -R -File -EA 0|%{(gc $_ -EA 0|Measure -Line).Lines}|Measure -Sum).Sum"`;
+            exec(cmd, {maxBuffer:10485760,timeout:15000}, (e,o) => {
+                if(!e){const l=parseInt(o.trim())||0;console.log(`✅ ${l.toLocaleString()} lines in ${Date.now()-t}ms ⚡`);cachedWorkspacePath=workspacePath;cachedLineCount=l;lastCountTime=Date.now();if(mainWindow)mainWindow.webContents.send('workspace:line-count',l);}
+            });
+        },100);
+        return 0;
+    }
+    return cachedLineCount;
+}

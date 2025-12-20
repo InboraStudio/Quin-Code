@@ -4,6 +4,7 @@ import * as monaco from 'monaco-editor';
 import { SettingsManager } from '../core/settings';
 import { StatusBar } from './status-bar';
 import { DiscordRPC } from '../tools/DiscordRPC';
+import { convertVSCodeThemeToMonaco, loadThemeFromFile } from '../utils/theme-converter';
 
 // Language mapping from file extension
 const EXTENSION_TO_LANGUAGE: Record<string, string> = {
@@ -70,10 +71,208 @@ export class EditorManager {
     private isModified: boolean = false;
     private autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
     private onChangeCallbacks: ((content: string, isModified: boolean) => void)[] = [];
+    private isSaving: boolean = false; // Race condition protection
 
     constructor(settingsManager: SettingsManager, statusBar: StatusBar) {
         this.settingsManager = settingsManager;
         this.statusBar = statusBar;
+    }
+
+    // Define custom themes directly in code
+    private defineCustomThemes(): void {
+        // Custom Dark Theme
+        monaco.editor.defineTheme('quincode-dark', {
+            base: 'vs-dark',
+            inherit: true,
+            rules: [
+                // ===== DEFAULT CATCH-ALL =====
+                { token: '', foreground: 'D7DAE0' },  // Default text color
+
+                // ===== COMMENTS ===== (All languages)
+                { token: 'comment', foreground: 'd198b9', fontStyle: 'italic' },
+                { token: 'comment.line', foreground: 'd198b9', fontStyle: 'italic' },
+                { token: 'comment.block', foreground: 'd198b9', fontStyle: 'italic' },
+                { token: 'comment.doc', foreground: 'd198b9', fontStyle: 'italic' },
+
+                // ===== KEYWORDS ===== (if, else, for, while, return, etc.)
+                { token: 'keyword', foreground: '8aa9e2', fontStyle: 'italic' },
+                { token: 'keyword.control', foreground: '8aa9e2', fontStyle: 'italic' },
+                { token: 'keyword.operator', foreground: '8aa9e2', fontStyle: 'italic' },
+
+                // ===== TYPES ===== (int, string, void, etc.)
+                { token: 'type', foreground: 'A9DDD6' },
+                { token: 'type.identifier', foreground: 'A9DDD6' },
+
+                // ===== STRINGS ===== (All string types)
+                { token: 'string', foreground: 'BE7689' },
+                { token: 'string.escape', foreground: 'A9DDD6' },
+                { token: 'string.quote', foreground: 'BE7689' },
+                { token: 'string.key', foreground: 'BE7689' },
+                { token: 'regexp', foreground: 'A9DDD6' },
+
+                // ===== NUMBERS =====
+                { token: 'number', foreground: 'f7fce9', fontStyle: 'italic' },
+                { token: 'number.float', foreground: 'f7fce9', fontStyle: 'italic' },
+                { token: 'number.hex', foreground: 'f7fce9', fontStyle: 'italic' },
+                { token: 'number.octal', foreground: 'f7fce9', fontStyle: 'italic' },
+                { token: 'number.binary', foreground: 'f7fce9', fontStyle: 'italic' },
+
+                // ===== IDENTIFIERS ===== (Variables, functions, etc.)
+                { token: 'identifier', foreground: 'ffd2e9' },
+                { token: 'identifier.function', foreground: 'DAFBAC' },
+                { token: 'identifier.class', foreground: 'FAE3C6' },
+                { token: 'identifier.variable', foreground: 'ffd2e9' },
+                { token: 'identifier.constant', foreground: 'FAE3C6' },
+                { token: 'identifier.parameter', foreground: 'c36fff' },
+
+                // ===== OPERATORS & DELIMITERS =====
+                { token: 'operator', foreground: 'B392AC' },
+                { token: 'delimiter', foreground: 'B392AC' },
+                { token: 'delimiter.bracket', foreground: 'B392AC' },
+                { token: 'delimiter.parenthesis', foreground: 'B392AC' },
+                { token: 'delimiter.square', foreground: 'B392AC' },
+                { token: 'delimiter.curly', foreground: 'B392AC' },
+
+                // ===== ANNOTATIONS & DECORATORS =====
+                { token: 'annotation', foreground: 'FAE3C6' },
+                { token: 'decorator', foreground: 'FAE3C6' },
+                { token: 'metatag', foreground: 'FAE3C6' },
+
+                // ===== HTML/XML =====
+                { token: 'tag', foreground: 'a88bff' },
+                { token: 'metatag.html', foreground: 'a88bff' },
+                { token: 'metatag.xml', foreground: 'a88bff' },
+                { token: 'attribute.name', foreground: 'FAE3C6', fontStyle: 'italic' },
+                { token: 'attribute.value', foreground: 'BE7689' },
+
+                // ===== CSS =====
+                { token: 'attribute.name.css', foreground: 'A9DDD6' },
+                { token: 'attribute.value.css', foreground: 'FAE3C6' },
+                { token: 'attribute.value.number.css', foreground: 'f7fce9' },
+                { token: 'attribute.value.unit.css', foreground: 'f7fce9' },
+                { token: 'attribute.value.hex.css', foreground: 'f7fce9' },
+                { token: 'tag.css', foreground: 'a88bff' },
+                { token: 'pseudo.css', foreground: 'FAE3C6' },
+
+                // ===== CONSTANTS & LITERALS =====
+                { token: 'constant', foreground: 'FAE3C6' },
+                { token: 'constant.language', foreground: 'FAE3C6' },
+                { token: 'constant.numeric', foreground: 'f7fce9', fontStyle: 'italic' },
+                { token: 'variable.predefined', foreground: 'FAE3C6' },
+
+                // ===== LANGUAGE SPECIFICS =====
+                // JavaScript/TypeScript
+                { token: 'key', foreground: 'FAE3C6' },
+                { token: 'variable', foreground: 'ffd2e9' },
+                { token: 'variable.language', foreground: 'FAE3C6' },
+                { token: 'type.identifier.ts', foreground: 'A9DDD6' },
+                { token: 'type.identifier.js', foreground: 'A9DDD6' },
+
+                // Python
+                { token: 'variable.predefined.python', foreground: 'FAE3C6' },
+                { token: 'type.identifier.python', foreground: 'A9DDD6' },
+
+                // Java
+                { token: 'type.identifier.java', foreground: 'A9DDD6' },
+                { token: 'keyword.java', foreground: '8aa9e2', fontStyle: 'italic' },
+
+                // C/C++
+                { token: 'type.identifier.c', foreground: 'A9DDD6' },
+                { token: 'type.identifier.cpp', foreground: 'A9DDD6' },
+
+                // JSON
+                { token: 'key.json', foreground: 'A9DDD6' },
+                { token: 'string.value.json', foreground: 'BE7689' },
+                { token: 'number.json', foreground: 'f7fce9' },
+                { token: 'keyword.json', foreground: 'FAE3C6' },
+
+                // ===== MARKDOWN =====
+                { token: 'emphasis', foreground: 'd193e4', fontStyle: 'italic' },
+                { token: 'strong', foreground: 'FAE3C6', fontStyle: 'bold' },
+                { token: 'header', foreground: 'a88bff' },
+                { token: 'meta.separator', foreground: 'B392AC' },
+
+                // ===== WHITESPACE =====
+                { token: 'white', foreground: 'B392AC' },
+                { token: 'predefined', foreground: 'A9DDD6' },
+
+                // ===== NAMESPACE =====
+                { token: 'namespace', foreground: 'FAE3C6' },
+
+                // ===== INVALID/ERRORS =====
+                { token: 'invalid', foreground: 'f3518c' },
+            ],
+            colors: {
+                // Editor colors
+                'editor.background': '#282C34',
+                'editor.foreground': '#D7DAE0',
+                'editor.lineHighlightBackground': '#ffc2de1f',
+                'editor.selectionBackground': '#505663',
+
+                // Cursor
+                'editorCursor.foreground': '#8BB5B0',
+
+                // Line numbers
+                'editorLineNumber.foreground': '#636D83',
+                'editorLineNumber.activeForeground': '#A9DDD6',
+
+                // Whitespace
+                'editorWhitespace.foreground': '#3C4049',
+
+                // Indent guides
+                'editorIndentGuide.background': '#3C4049',
+
+                // Bracket matching
+                'editorBracketMatch.background': '#ffc2de71',
+                'editorBracketMatch.border': '#ffc2de',
+
+                // Find/Replace
+                'editor.findMatchBackground': '#b43355',
+                'editor.findMatchHighlightBackground': '#5f2d3a',
+
+                // Widgets
+                'editorWidget.background': '#21252B',
+                'editorWidget.border': '#181A1F',
+                'editorSuggestWidget.background': '#21252B',
+                'editorSuggestWidget.border': '#181A1F',
+                'editorSuggestWidget.selectedBackground': '#2C313A',
+                'editorHoverWidget.background': '#21252B',
+                'editorHoverWidget.border': '#181A1F',
+
+                // Errors and warnings
+                'editorError.foreground': '#f3518c',
+                'editorWarning.foreground': '#a88bff',
+                'editorInfo.foreground': '#d193e4',
+
+                // Scrollbar
+                'scrollbarSlider.background': '#4E566680',
+                'scrollbarSlider.hoverBackground': '#5A637580',
+                'scrollbarSlider.activeBackground': '#747D9180',
+            }
+        });
+
+        // Custom Light Theme (optional)
+        monaco.editor.defineTheme('quincode-light', {
+            base: 'vs',
+            inherit: true,
+            rules: [
+                { token: 'comment', foreground: '008000', fontStyle: 'italic' },
+                { token: 'keyword', foreground: '0000FF', fontStyle: 'bold' },
+                { token: 'string', foreground: 'A31515' },
+                { token: 'number', foreground: '098658' },
+                { token: 'function', foreground: '795E26' },
+                { token: 'entity.name.function', foreground: '795E26' },
+                { token: 'entity.name.class', foreground: '267F99' },
+            ],
+            colors: {
+                'editor.background': '#FFFFFF',
+                'editor.foreground': '#000000',
+                'editor.lineHighlightBackground': '#F0F0F0',
+                'editor.selectionBackground': '#ADD6FF',
+            }
+        });
+
+        console.log('✅ QuinCode custom themes registered!');
     }
 
     async init(): Promise<void> {
@@ -83,13 +282,16 @@ export class EditorManager {
             return;
         }
 
+        // Define custom themes before creating editor
+        this.defineCustomThemes();
+
         const settings = this.settingsManager.getSettings();
 
         // Create Monaco editor
         this.editor = monaco.editor.create(container, {
             value: '',
             language: 'plaintext',
-            theme: settings.theme.current === 'dark' ? 'vs-dark' : 'vs',
+            theme: settings.theme.current === 'dark' ? 'quincode-dark' : 'quincode-light',
             fontSize: settings.editor.fontSize,
             fontFamily: settings.editor.fontFamily,
             tabSize: settings.editor.tabSize,
@@ -144,6 +346,36 @@ export class EditorManager {
 
         // Listen for settings changes
         this.settingsManager.onChange(() => this.applySettings());
+
+        // Initialize background image
+        this.initBackgroundImage();
+    }
+
+    async loadCustomTheme(themePath: string, themeName?: string): Promise<void> {
+        try {
+            // Load the VS Code theme
+            const vsCodeTheme = await loadThemeFromFile(themePath);
+            if (!vsCodeTheme) {
+                console.error('Failed to load theme from:', themePath);
+                return;
+            }
+
+            // Convert to Monaco format
+            const monacoTheme = convertVSCodeThemeToMonaco(vsCodeTheme);
+
+            // Use provided name or theme name from file
+            const themeId = themeName || vsCodeTheme.name.toLowerCase().replace(/[^a-z0-9]/g, '-');
+
+            // Define the theme in Monaco
+            monaco.editor.defineTheme(themeId, monacoTheme);
+
+            // Apply the theme
+            monaco.editor.setTheme(themeId);
+
+            console.log(`Successfully loaded and applied theme: ${vsCodeTheme.name}`);
+        } catch (error) {
+            console.error('Error loading custom theme:', error);
+        }
     }
 
     setContent(content: string, filePath?: string): void {
@@ -223,26 +455,49 @@ export class EditorManager {
             minimap: { enabled: settings.editor.minimap },
             lineNumbers: settings.editor.lineNumbers as 'on' | 'off' | 'relative',
             renderWhitespace: settings.editor.renderWhitespace as 'none' | 'boundary' | 'selection' | 'all',
-            theme: settings.theme.current === 'dark' ? 'vs-dark' : 'vs'
+            theme: settings.theme.current === 'dark' ? 'quincode-dark' : 'quincode-light'
         });
 
         // Also update Monaco theme
-        monaco.editor.setTheme(settings.theme.current === 'dark' ? 'vs-dark' : 'vs');
+        monaco.editor.setTheme(settings.theme.current === 'dark' ? 'quincode-dark' : 'quincode-light');
+
+        // Update background image
+        this.updateBackgroundImage();
     }
 
     private scheduleAutoSave(): void {
         const settings = this.settingsManager.getSettings();
         if (!settings.editor.autoSave || !this.currentFilePath) return;
 
+        // Clear any existing timer
         if (this.autoSaveTimer) {
             clearTimeout(this.autoSaveTimer);
         }
 
         this.autoSaveTimer = setTimeout(async () => {
+            // Race condition protection: check if already saving
+            if (this.isSaving) {
+                console.warn('Save already in progress, skipping auto-save');
+                return;
+            }
+
             if (this.isModified && this.currentFilePath) {
-                await window.electronAPI.writeFile(this.currentFilePath, this.getContent());
-                this.markSaved();
-                this.statusBar.showMessage('Auto-saved', 2000);
+                this.isSaving = true;
+                try {
+                    const result = await window.electronAPI.writeFile(this.currentFilePath, this.getContent());
+                    if (result.success) {
+                        this.markSaved();
+                        this.statusBar.showMessage('Auto-saved', 2000);
+                    } else {
+                        console.error('Auto-save failed:', result.error);
+                        this.statusBar.showMessage(`Auto-save failed: ${result.error}`, 3000);
+                    }
+                } catch (error) {
+                    console.error('Auto-save error:', error);
+                    this.statusBar.showMessage('Auto-save error', 3000);
+                } finally {
+                    this.isSaving = false;
+                }
             }
         }, settings.editor.autoSaveDelay);
     }
@@ -381,6 +636,71 @@ export class EditorManager {
 
     private notifyChange(content: string): void {
         this.onChangeCallbacks.forEach(cb => cb(content, this.isModified));
+    }
+
+    // Background Image Management
+    private initBackgroundImage(): void {
+        const container = document.getElementById('editor-container');
+        if (!container) return;
+
+        // Create background container if it doesn't exist
+        let bgContainer = container.querySelector('.editor-background') as HTMLElement;
+        if (!bgContainer) {
+            bgContainer = document.createElement('div');
+            bgContainer.className = 'editor-background';
+            container.appendChild(bgContainer);
+        }
+
+        this.updateBackgroundImage();
+    }
+
+    private updateBackgroundImage(): void {
+        const container = document.getElementById('editor-container');
+        if (!container) return;
+
+        const bgContainer = container.querySelector('.editor-background') as HTMLElement;
+        if (!bgContainer) return;
+
+        const settings = this.settingsManager.getSettings();
+        const bgSettings = settings.editor.backgroundImage;
+
+        // Remove existing image
+        bgContainer.innerHTML = '';
+
+        if (!bgSettings || !bgSettings.enabled) {
+            return;
+        }
+
+        // Create image element
+        const img = document.createElement('img');
+        img.src = bgSettings.imagePath || './editor-backgrounds/editor-bg.png';
+        img.className = `editor-background-image position-${bgSettings.position || 'bottom-right'}`;
+
+        // Apply opacity
+        const opacity = (bgSettings.opacity || 30) / 100;
+        img.style.opacity = opacity.toString();
+
+        // Apply size (percentage of container height)
+        const size = bgSettings.size || 40;
+        img.style.height = `${size}%`;
+
+        // Handle image load errors
+        img.onerror = () => {
+            console.warn('Failed to load background image:', bgSettings.imagePath);
+            bgContainer.innerHTML = '';
+        };
+
+        bgContainer.appendChild(img);
+    }
+
+    private removeBackgroundImage(): void {
+        const container = document.getElementById('editor-container');
+        if (!container) return;
+
+        const bgContainer = container.querySelector('.editor-background') as HTMLElement;
+        if (bgContainer) {
+            bgContainer.innerHTML = '';
+        }
     }
 
     dispose(): void {

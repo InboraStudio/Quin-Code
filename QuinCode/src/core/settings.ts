@@ -10,6 +10,13 @@ export interface EditorSettings {
     autoSaveDelay: number;
     lineNumbers: string;
     renderWhitespace: string;
+    backgroundImage?: {
+        enabled: boolean;
+        imagePath: string;
+        position: string;
+        opacity: number;
+        size: number;
+    };
 }
 
 export interface ThemeSettings {

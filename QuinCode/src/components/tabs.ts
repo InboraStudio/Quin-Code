@@ -3,6 +3,7 @@
 import { EditorManager } from './editor';
 import { SettingsManager } from '../core/settings';
 import { ImagePreview } from './image-preview';
+import { BinaryViewer } from './binary-viewer';
 
 interface Tab {
     id: string;
@@ -11,9 +12,13 @@ interface Tab {
     content: string;
     isModified: boolean;
     isActive: boolean;
-    type: 'text' | 'image';  // Track if it's a text or image tab
+    type: 'text' | 'image' | 'pdf' | 'binary';  // Track file type
     imageData?: string;      // Base64 data URL for images
     imageSize?: number;      // File size for images
+    pdfData?: ArrayBuffer;   // Binary data for PDFs
+    pdfSize?: number;        // File size for PDFs
+    binaryData?: ArrayBuffer;  // Binary data for executables
+    binarySize?: number;       // File size for binaries
 }
 
 export class TabManager {
@@ -22,13 +27,15 @@ export class TabManager {
     private editorManager: EditorManager;
     private settingsManager: SettingsManager;
     private imagePreview: ImagePreview;
+    private binaryViewer: BinaryViewer;
     private tabsContainer: HTMLElement | null = null;
     private untitledCounter: number = 1;
 
-    constructor(editorManager: EditorManager, settingsManager: SettingsManager, imagePreview: ImagePreview) {
+    constructor(editorManager: EditorManager, settingsManager: SettingsManager, imagePreview: ImagePreview, binaryViewer: BinaryViewer) {
         this.editorManager = editorManager;
         this.settingsManager = settingsManager;
         this.imagePreview = imagePreview;
+        this.binaryViewer = binaryViewer;
     }
 
     init(): void {
@@ -133,6 +140,68 @@ export class TabManager {
         this.hideWelcomeScreen();
     }
 
+    openPdfFile(filePath: string, pdfData: ArrayBuffer, pdfSize: number): void {
+        // Check if file is already open
+        const existingTab = this.tabs.find(t => t.filePath === filePath);
+        if (existingTab) {
+            this.setActiveTab(existingTab.id);
+            return;
+        }
+
+        const id = this.generateId();
+        const fileName = filePath.split(/[/\\]/).pop() || filePath;
+
+        const tab: Tab = {
+            id,
+            filePath,
+            fileName,
+            content: '',
+            isModified: false,
+            isActive: true,
+            type: 'pdf',
+            pdfData,
+            pdfSize
+        };
+
+        // Deactivate current tab and save its content
+        this.saveCurrentTabContent();
+
+        this.tabs.push(tab);
+        this.setActiveTab(id);
+        this.hideWelcomeScreen();
+    }
+
+    openBinaryFile(filePath: string, binaryData: ArrayBuffer, binarySize: number): void {
+        // Check if file is already open
+        const existingTab = this.tabs.find(t => t.filePath === filePath);
+        if (existingTab) {
+            this.setActiveTab(existingTab.id);
+            return;
+        }
+
+        const id = this.generateId();
+        const fileName = filePath.split(/[/\\]/).pop() || filePath;
+
+        const tab: Tab = {
+            id,
+            filePath,
+            fileName,
+            content: '',
+            isModified: false,
+            isActive: true,
+            type: 'binary',
+            binaryData,
+            binarySize
+        };
+
+        // Deactivate current tab and save its content
+        this.saveCurrentTabContent();
+
+        this.tabs.push(tab);
+        this.setActiveTab(id);
+        this.hideWelcomeScreen();
+    }
+
     private saveCurrentTabContent(): void {
         if (this.activeTabId) {
             const currentTab = this.tabs.find(t => t.id === this.activeTabId);
@@ -140,7 +209,7 @@ export class TabManager {
                 currentTab.content = this.editorManager.getContent();
                 currentTab.isModified = this.editorManager.isContentModified();
                 currentTab.isActive = false;
-            } else if (currentTab && currentTab.type === 'image') {
+            } else if (currentTab && (currentTab.type === 'image' || currentTab.type === 'pdf' || currentTab.type === 'binary')) {
                 currentTab.isActive = false;
             }
         }
@@ -167,6 +236,15 @@ export class TabManager {
             } else if (tab.type === 'image' && tab.imageData) {
                 // Show image preview with the data
                 this.imagePreview.showInline(tab.imageData, tab.fileName, tab.filePath || '', tab.imageSize || 0);
+                this.binaryViewer.hide();
+            } else if (tab.type === 'pdf' && tab.pdfData) {
+                // Show PDF preview with the data
+                this.imagePreview.showPdf(tab.pdfData, tab.fileName, tab.filePath || '', tab.pdfSize || 0);
+                this.binaryViewer.hide();
+            } else if (tab.type === 'binary' && tab.binaryData) {
+                // Show binary viewer with the data
+                this.imagePreview.hide();
+                this.binaryViewer.showBinary(tab.binaryData, tab.fileName, tab.filePath || '', tab.binarySize || 0);
             }
 
             this.renderTabs();

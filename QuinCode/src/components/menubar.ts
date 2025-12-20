@@ -129,6 +129,11 @@ export class MenuBarManager {
             case 'toggle-sidebar':
                 this.toggleSidebar();
                 break;
+            case 'toggle-terminal':
+                // Terminal manager is initialized in main.ts
+                // Trigger custom event to toggle terminal
+                window.dispatchEvent(new CustomEvent('toggle-terminal'));
+                break;
             case 'toggle-theme':
                 document.getElementById('btn-theme')?.click();
                 break;

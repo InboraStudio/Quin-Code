@@ -8,6 +8,7 @@ declare global {
             saveFile: (defaultPath: string, content: string) => Promise<string | null>;
             readFile: (path: string) => Promise<{ success: boolean; content?: string; error?: string }>;
             readImage: (path: string) => Promise<{ success: boolean; dataUrl?: string; size?: number; mimeType?: string; error?: string }>;
+            readBinary: (path: string) => Promise<{ success: boolean; data?: ArrayBuffer; size?: number; error?: string }>;
             writeFile: (path: string, content: string) => Promise<{ success: boolean; error?: string }>;
             fileExists: (path: string) => Promise<boolean>;
             readFolder: (path: string) => Promise<any[]>;
@@ -30,8 +31,28 @@ declare global {
                 setActivity: (details: any) => Promise<void>;
                 getStatus: () => Promise<boolean>;
             };
+            // Terminal
+            terminal: {
+                create: (options: { id: string; cwd?: string; shell?: string }) => Promise<{ success: boolean; error?: string }>;
+                write: (id: string, data: string) => Promise<void>;
+                resize: (id: string, cols: number, rows: number) => Promise<void>;
+                kill: (id: string) => Promise<void>;
+                onData: (callback: (event: any, data: { id: string; data: string }) => void) => void;
+                onExit: (callback: (event: any, data: { id: string; code?: number }) => void) => void;
+            };
+            getWorkspaceLineCount: (workspacePath: string | null) => Promise<number>;
+            getSystemStats: () => Promise<{
+                ram: { total: number; used: number; free: number; usagePercent: number };
+                cpu: { usagePercent: number };
+            }>;
         };
     }
+}
+
+// Vite asset type declarations
+declare module '*?url' {
+    const url: string;
+    export default url;
 }
 
 export { };

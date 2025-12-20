@@ -9,9 +9,13 @@ import { FindReplace } from './components/find-replace';
 import { EditorManager } from './components/editor';
 import { KeybindingsManager } from './core/keybindings';
 import { ImagePreview } from './components/image-preview';
+import { BinaryViewer } from './components/binary-viewer';
 import { MenuBarManager } from './components/menubar';
 import { LayoutManager } from './components/layout';
 import { DiscordRPC } from './tools/DiscordRPC';
+import { TerminalManager } from './components/terminal-manager';
+import { SystemMonitor } from './components/system-monitor';
+import { errorHandler, handleError, ErrorCategory, ErrorSeverity } from './utils/error-handler';
 
 // Initialize managers
 let settingsManager: SettingsManager;
@@ -23,77 +27,136 @@ let findReplace: FindReplace;
 let editorManager: EditorManager;
 let keybindingsManager: KeybindingsManager;
 let imagePreview: ImagePreview;
+let binaryViewer: BinaryViewer;
 let menuBarManager: MenuBarManager;
+let terminalManager: TerminalManager;
+let systemMonitor: SystemMonitor;
 
 // Monaco workers are handled by vite-plugin-monaco-editor
 
 // Initialize the application
 async function init() {
-    console.log('🚀 QuinCode Editor initializing...');
+    try {
+        console.log('🚀 QuinCode Editor initializing...');
 
-    // Load settings
-    settingsManager = new SettingsManager();
-    await settingsManager.load();
+        // Load settings
+        settingsManager = new SettingsManager();
+        await settingsManager.load();
 
-    // Initialize theme
-    themeManager = new ThemeManager(settingsManager);
-    themeManager.init();
+        // Initialize theme
+        themeManager = new ThemeManager(settingsManager);
+        themeManager.init();
 
-    // Initialize status bar
-    statusBar = new StatusBar();
+        // Initialize status bar
+        statusBar = new StatusBar();
 
-    // Initialize Discord RPC
-    const discordRpc = DiscordRPC.getInstance();
-    statusBar.setupDiscord(discordRpc);
+        // Initialize Discord RPC
+        const discordRpc = DiscordRPC.getInstance();
+        statusBar.setupDiscord(discordRpc);
 
-    // Initialize editor manager
-    editorManager = new EditorManager(settingsManager, statusBar);
-    await editorManager.init();
+        // Initialize editor manager
+        editorManager = new EditorManager(settingsManager, statusBar);
+        await editorManager.init();
 
-    // Initialize image preview
-    imagePreview = new ImagePreview();
-    imagePreview.init();
+        // Load custom theme (with validation)
+        try {
+            const themePath = 'c:\\Users\\User\\Documents\\Quin Deck Beta\\Theme\\Alex\'s Dark Theme-color-theme.json';
+            const themeExists = await window.electronAPI.fileExists(themePath);
+            if (themeExists) {
+                await editorManager.loadCustomTheme(themePath);
+            } else {
+                console.warn('Custom theme file not found, using default theme');
+            }
+        } catch (themeError) {
+            handleError(
+                'Failed to load custom theme, using default',
+                ErrorCategory.MONACO,
+                ErrorSeverity.LOW,
+                themeError instanceof Error ? themeError : new Error(String(themeError))
+            );
+        }
 
-    // Initialize tab manager (needs imagePreview)
-    tabManager = new TabManager(editorManager, settingsManager, imagePreview);
-    tabManager.init();
+        // Initialize image preview
+        imagePreview = new ImagePreview();
+        imagePreview.init();
 
-    // Initialize file explorer
-    fileExplorer = new FileExplorer(tabManager, imagePreview);
-    fileExplorer.init();
+        // Initialize binary viewer
+        binaryViewer = new BinaryViewer();
+        binaryViewer.init();
 
-    // Initialize find/replace
-    findReplace = new FindReplace(editorManager);
-    findReplace.init();
+        // Initialize tab manager (needs imagePreview and binaryViewer)
+        tabManager = new TabManager(editorManager, settingsManager, imagePreview, binaryViewer);
+        tabManager.init();
 
-    // Initialize keybindings
-    keybindingsManager = new KeybindingsManager(
-        editorManager,
-        tabManager,
-        findReplace,
-        settingsManager,
-        themeManager
-    );
-    keybindingsManager.init();
+        // Initialize file explorer (needs tabManager, imagePreview, and binaryViewer)
+        fileExplorer = new FileExplorer(tabManager, imagePreview, binaryViewer);
+        fileExplorer.init();
 
-    // Initialize custom menu bar
-    menuBarManager = new MenuBarManager();
-    menuBarManager.init();
+        // Initialize find/replace
+        findReplace = new FindReplace(editorManager);
+        findReplace.init();
 
-    // Initialize layout manager
-    const layoutManager = new LayoutManager();
-    layoutManager.init();
+        // Initialize keybindings
+        keybindingsManager = new KeybindingsManager(
+            editorManager,
+            tabManager,
+            findReplace,
+            settingsManager,
+            themeManager
+        );
+        keybindingsManager.init();
 
-    // Setup UI event listeners
-    setupUIListeners();
+        // Initialize custom menu bar
+        menuBarManager = new MenuBarManager();
+        menuBarManager.init();
 
-    // Setup IPC listeners
-    setupIPCListeners();
+        // Initialize layout manager
+        const layoutManager = new LayoutManager();
+        layoutManager.init();
 
-    // Load recent files
-    await loadRecentFiles();
+        // Initialize terminal manager
+        terminalManager = new TerminalManager();
+        terminalManager.init();
 
-    console.log('✅ QuinCode Editor ready!');
+        // Initialize system monitor
+        systemMonitor = new SystemMonitor();
+        systemMonitor.start();
+
+        // Setup UI event listeners
+        setupUIListeners();
+
+        // Setup IPC listeners
+        setupIPCListeners();
+
+        // Load recent files
+        await loadRecentFiles();
+
+        console.log('✅ QuinCode Editor ready!');
+    } catch (error) {
+        console.error('❌ Failed to initialize QuinCode Editor:', error);
+        handleError(
+            'Critical error during application initialization. Please restart the application.',
+            ErrorCategory.SYSTEM,
+            ErrorSeverity.CRITICAL,
+            error instanceof Error ? error : new Error(String(error)),
+            { phase: 'initialization' }
+        );
+
+        // Show a simple error message if DOM is available
+        const appEl = document.getElementById('app');
+        if (appEl) {
+            appEl.innerHTML = `
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; padding: 20px; text-align: center;">
+                    <h2 style="color: #f14c4c; margin-bottom: 16px;">⚠️ Initialization Error</h2>
+                    <p style="color: #cccccc; margin-bottom: 24px;">QuinCode failed to initialize properly.</p>
+                    <p style="color: #9d9d9d; font-size: 12px;">Error: ${error instanceof Error ? error.message : String(error)}</p>
+                    <button onclick="location.reload()" style="margin-top: 24px; padding: 8px 16px; background: #007acc; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                        Reload Application
+                    </button>
+                </div>
+            `;
+        }
+    }
 }
 
 function setupUIListeners() {
@@ -132,6 +195,14 @@ function setupSettingsInputListeners() {
     const autosaveInput = document.getElementById('setting-autosave') as HTMLInputElement;
     const themeInput = document.getElementById('setting-theme') as HTMLSelectElement;
 
+    // Background image settings
+    const bgEnabledInput = document.getElementById('setting-bg-enabled') as HTMLInputElement;
+    const bgPositionInput = document.getElementById('setting-bg-position') as HTMLSelectElement;
+    const bgOpacityInput = document.getElementById('setting-bg-opacity') as HTMLInputElement;
+    const bgSizeInput = document.getElementById('setting-bg-size') as HTMLInputElement;
+    const bgOpacityValue = document.getElementById('bg-opacity-value');
+    const bgSizeValue = document.getElementById('bg-size-value');
+
     // Load current settings into inputs
     const settings = settingsManager.getSettings();
     fontSizeInput.value = settings.editor.fontSize.toString();
@@ -140,6 +211,24 @@ function setupSettingsInputListeners() {
     minimapInput.checked = settings.editor.minimap;
     autosaveInput.checked = settings.editor.autoSave;
     themeInput.value = settings.theme.current;
+
+    // Load background image settings
+    if (settings.editor.backgroundImage) {
+        bgEnabledInput.checked = settings.editor.backgroundImage.enabled;
+        bgPositionInput.value = settings.editor.backgroundImage.position;
+        bgOpacityInput.value = settings.editor.backgroundImage.opacity.toString();
+        bgSizeInput.value = settings.editor.backgroundImage.size.toString();
+        if (bgOpacityValue) bgOpacityValue.textContent = settings.editor.backgroundImage.opacity.toString();
+        if (bgSizeValue) bgSizeValue.textContent = settings.editor.backgroundImage.size.toString();
+    }
+
+    // Update slider value displays
+    bgOpacityInput?.addEventListener('input', (e) => {
+        if (bgOpacityValue) bgOpacityValue.textContent = (e.target as HTMLInputElement).value;
+    });
+    bgSizeInput?.addEventListener('input', (e) => {
+        if (bgSizeValue) bgSizeValue.textContent = (e.target as HTMLInputElement).value;
+    });
 }
 
 function toggleSettingsPanel() {
@@ -162,6 +251,12 @@ async function saveSettingsFromPanel() {
     const autosaveInput = document.getElementById('setting-autosave') as HTMLInputElement;
     const themeInput = document.getElementById('setting-theme') as HTMLSelectElement;
 
+    // Background image settings
+    const bgEnabledInput = document.getElementById('setting-bg-enabled') as HTMLInputElement;
+    const bgPositionInput = document.getElementById('setting-bg-position') as HTMLSelectElement;
+    const bgOpacityInput = document.getElementById('setting-bg-opacity') as HTMLInputElement;
+    const bgSizeInput = document.getElementById('setting-bg-size') as HTMLInputElement;
+
     const newSettings = {
         editor: {
             ...settingsManager.getSettings().editor,
@@ -169,7 +264,14 @@ async function saveSettingsFromPanel() {
             tabSize: parseInt(tabSizeInput.value) || 2,
             wordWrap: wordWrapInput.value,
             minimap: minimapInput.checked,
-            autoSave: autosaveInput.checked
+            autoSave: autosaveInput.checked,
+            backgroundImage: {
+                enabled: bgEnabledInput.checked,
+                imagePath: './editor-backgrounds/editor-bg.png',
+                position: bgPositionInput.value,
+                opacity: parseInt(bgOpacityInput.value) || 30,
+                size: parseInt(bgSizeInput.value) || 40
+            }
         },
         theme: {
             current: themeInput.value
@@ -211,33 +313,64 @@ function setupIPCListeners() {
 }
 
 async function loadRecentFiles() {
-    const recentFiles = await window.electronAPI.loadRecentFiles();
-    const listEl = document.getElementById('recent-files-list');
-    const containerEl = document.getElementById('recent-files-container');
+    try {
+        const recentFiles = await window.electronAPI.loadRecentFiles();
+        const listEl = document.getElementById('recent-files-list');
+        const containerEl = document.getElementById('recent-files-container');
 
-    if (!listEl || !containerEl) return;
+        if (!listEl || !containerEl) {
+            console.warn('Recent files UI elements not found');
+            return;
+        }
 
-    if (recentFiles.length === 0) {
-        containerEl.style.display = 'none';
-        return;
-    }
+        if (recentFiles.length === 0) {
+            containerEl.style.display = 'none';
+            return;
+        }
 
-    containerEl.style.display = 'block';
-    listEl.innerHTML = '';
+        containerEl.style.display = 'block';
+        listEl.innerHTML = '';
 
-    recentFiles.slice(0, 5).forEach(filePath => {
-        const li = document.createElement('li');
-        const fileName = filePath.split(/[/\\]/).pop() || filePath;
-        li.innerHTML = `<span class="file-name">${fileName}</span><span class="file-path">${filePath}</span>`;
-        li.addEventListener('click', async () => {
-            const result = await window.electronAPI.readFile(filePath);
-            if (result.success && result.content !== undefined) {
-                tabManager.openFile(filePath, result.content);
-                hideWelcomeScreen();
-            }
+        recentFiles.slice(0, 5).forEach(filePath => {
+            const li = document.createElement('li');
+            const fileName = filePath.split(/[/\\]/).pop() || filePath;
+            li.innerHTML = `<span class="file-name">${fileName}</span><span class="file-path">${filePath}</span>`;
+            li.addEventListener('click', async () => {
+                try {
+                    const result = await window.electronAPI.readFile(filePath);
+                    if (result.success && result.content !== undefined) {
+                        tabManager.openFile(filePath, result.content);
+                        hideWelcomeScreen();
+                    } else {
+                        handleError(
+                            `Failed to open file: ${result.error || 'Unknown error'}`,
+                            ErrorCategory.FILE_OPERATION,
+                            ErrorSeverity.MEDIUM,
+                            undefined,
+                            { filePath }
+                        );
+                    }
+                } catch (error) {
+                    handleError(
+                        `Error opening recent file: ${fileName}`,
+                        ErrorCategory.FILE_OPERATION,
+                        ErrorSeverity.MEDIUM,
+                        error instanceof Error ? error : new Error(String(error)),
+                        { filePath }
+                    );
+                }
+            });
+            listEl.appendChild(li);
         });
-        listEl.appendChild(li);
-    });
+    } catch (error) {
+        console.error('Failed to load recent files:', error);
+        handleError(
+            'Failed to load recent files list',
+            ErrorCategory.FILE_OPERATION,
+            ErrorSeverity.LOW,
+            error instanceof Error ? error : new Error(String(error))
+        );
+    }
 }
 
 function hideWelcomeScreen() {
@@ -245,7 +378,7 @@ function hideWelcomeScreen() {
 }
 
 // Start the application
-init().catch(console.error);
+init();
 
 // Export for use in other modules
 export {
@@ -258,5 +391,6 @@ export {
     editorManager,
     keybindingsManager,
     imagePreview,
+    systemMonitor,
     hideWelcomeScreen
 };

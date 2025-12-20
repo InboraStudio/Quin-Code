@@ -1,6 +1,8 @@
 import { app, BrowserWindow, ipcMain, dialog, Menu } from 'electron';
+import { exec } from 'child_process';
 import * as path from 'path';
 import * as fs from 'fs';
+import * as os from 'os';
 
 // User data paths
 const USER_DATA_PATH = path.join(app.getPath('userData'), 'QuinCode');
@@ -290,6 +292,185 @@ function readDirectoryTree(dirPath: string, depth = 0): any[] {
     }
 }
 
+// System Monitoring
+let lastCpuInfo = { idle: 0, total: 0 };
+
+function getCpuUsage(): number {
+    const cpus = os.cpus();
+    let idle = 0;
+    let total = 0;
+
+    cpus.forEach((cpu) => {
+        for (const type in cpu.times) {
+            total += cpu.times[type as keyof typeof cpu.times];
+        }
+        idle += cpu.times.idle;
+    });
+
+    const idleDelta = idle - lastCpuInfo.idle;
+    const totalDelta = total - lastCpuInfo.total;
+
+    lastCpuInfo = { idle, total };
+
+    const cpuUsage = totalDelta > 0 ? 100 - (100 * idleDelta / totalDelta) : 0;
+    return Math.round(cpuUsage * 10) / 10; // Round to 1 decimal place
+}
+
+function getSystemStats() {
+    const totalMem = os.totalmem();
+    const freeMem = os.freemem();
+    const usedMem = totalMem - freeMem;
+    const memUsagePercent = (usedMem / totalMem) * 100;
+
+    return {
+        ram: {
+            total: totalMem,
+            used: usedMem,
+            free: freeMem,
+            usagePercent: Math.round(memUsagePercent * 10) / 10
+        },
+        cpu: {
+            usagePercent: getCpuUsage()
+        }
+    };
+}
+
+// Initialize CPU tracking
+getCpuUsage();
+
+// Workspace Line Counter
+let cachedWorkspacePath: string | null = null;
+let cachedLineCount: number = 0;
+let lastCountTime: number = 0;
+const CACHE_DURATION = 30000; // Cache for 30 seconds
+const MAX_FILES_TO_COUNT = 5000; // Limit to prevent crashes
+const MAX_COUNT_TIME = 10000; // 10 second timeout
+let filesProcessed = 0;
+let countStartTime = 0;
+
+function countLinesInFile(filePath: string): number {
+    try {
+        const content = fs.readFileSync(filePath, 'utf-8');
+        return content.split('\n').length;
+    } catch {
+        return 0;
+    }
+}
+
+function countWorkspaceLines(dirPath: string, depth = 0): number {
+    // Safety check: prevent crashes on huge workspaces
+    if (depth > 5) { // Reduced from 10 for safety
+        console.warn(`Max depth reached at: ${dirPath}`);
+        return 0;
+    }
+
+    // Check file count limit
+    if (filesProcessed >= MAX_FILES_TO_COUNT) {
+        console.warn(`Max files limit reached (${MAX_FILES_TO_COUNT})`);
+        return 0;
+    }
+
+    // Check timeout
+    if (Date.now() - countStartTime > MAX_COUNT_TIME) {
+        console.warn('Workspace line counting timeout exceeded');
+        return 0;
+    }
+
+    let totalLines = 0;
+    const codeExtensions = new Set([
+        'js', 'jsx', 'ts', 'tsx', 'vue', 'py', 'java', 'cpp', 'c', 'h', 'hpp',
+        'cs', 'go', 'rs', 'rb', 'php', 'swift', 'kt', 'scala', 'r', 'dart',
+        'html', 'css', 'scss', 'sass', 'less', 'json', 'xml', 'yaml', 'yml',
+        'md', 'sql', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd'
+    ]);
+
+    try {
+        const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+
+        for (const entry of entries) {
+            // Check limits before processing each entry
+            if (filesProcessed >= MAX_FILES_TO_COUNT || Date.now() - countStartTime > MAX_COUNT_TIME) {
+                break;
+            }
+
+            // Skip hidden files, node_modules, and common build directories
+            if (
+                entry.name.startsWith('.') ||
+                entry.name === 'node_modules' ||
+                entry.name === 'dist' ||
+                entry.name === 'build' ||
+                entry.name === 'out' ||
+                entry.name === 'target' ||
+                entry.name === '__pycache__' ||
+                entry.name === 'vendor' ||
+                entry.name === 'bin' ||
+                entry.name === 'obj'
+            ) {
+                continue;
+            }
+
+            const fullPath = path.join(dirPath, entry.name);
+
+            if (entry.isDirectory()) {
+                totalLines += countWorkspaceLines(fullPath, depth + 1);
+            } else if (entry.isFile()) {
+                const ext = path.extname(entry.name).substring(1).toLowerCase();
+                if (codeExtensions.has(ext)) {
+                    filesProcessed++;
+                    totalLines += countLinesInFile(fullPath);
+                }
+            }
+        }
+    } catch (e) {
+        console.error('Error counting lines in directory:', dirPath, e);
+    }
+
+    return totalLines;
+}
+
+function getWorkspaceLineCount(workspacePath: string | null): number {
+    if (!workspacePath) return 0;
+
+    const now = Date.now();
+
+    // Return cached value if workspace hasn't changed and cache is still valid
+    if (
+        cachedWorkspacePath === workspacePath &&
+        now - lastCountTime < CACHE_DURATION
+    ) {
+        return cachedLineCount;
+    }
+
+    try {
+        // Reset counters for new count
+        filesProcessed = 0;
+        countStartTime = now;
+
+        // Recalculate with safeguards
+        const lineCount = countWorkspaceLines(workspacePath);
+
+        // Log if limits were hit
+        if (filesProcessed >= MAX_FILES_TO_COUNT) {
+            console.log(`⚠️ Workspace too large, counted ${filesProcessed} files (limit: ${MAX_FILES_TO_COUNT}). Line count is approximate.`);
+        }
+
+        if (now - countStartTime > MAX_COUNT_TIME - 1000) {
+            console.log(`⚠️ Workspace line counting took too long. Line count is approximate.`);
+        }
+
+        cachedWorkspacePath = workspacePath;
+        cachedLineCount = lineCount;
+        lastCountTime = now;
+
+        console.log(`Workspace line count: ${lineCount} lines from ${filesProcessed} files`);
+        return lineCount;
+    } catch (error) {
+        console.error('Critical error counting workspace lines:', error);
+        // Return 0 instead of crashing
+        return 0;
+    }
+}
+
 // IPC Handlers
 ipcMain.handle('dialog:openFile', handleOpenFile);
 ipcMain.handle('dialog:openFolder', handleOpenFolder);
@@ -357,6 +538,16 @@ ipcMain.handle('recentFiles:clear', async () => {
     return [];
 });
 
+// System stats
+ipcMain.handle('system:getStats', async () => {
+    return getSystemStats();
+});
+
+// Workspace line count
+ipcMain.handle('workspace:getLineCount', async (_event, workspacePath: string | null) => {
+    return getWorkspaceLineCount(workspacePath);
+});
+
 // Read image file as base64
 ipcMain.handle('file:readImage', async (_event, filePath: string) => {
     try {
@@ -393,6 +584,157 @@ ipcMain.handle('file:readImage', async (_event, filePath: string) => {
     } catch (e: any) {
         return { success: false, error: e.message };
     }
+});
+
+// Read binary file (for PDFs and other binary formats)
+ipcMain.handle('file:readBinary', async (_event, filePath: string) => {
+    try {
+        const data = fs.readFileSync(filePath);
+        const stats = fs.statSync(filePath);
+
+        // Convert Buffer to ArrayBuffer
+        const arrayBuffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+
+        return {
+            success: true,
+            data: arrayBuffer,
+            size: stats.size
+        };
+    } catch (e: any) {
+        return { success: false, error: e.message };
+    }
+});
+
+// Terminal Management
+import { spawn } from 'child_process';
+
+const terminals = new Map<string, any>();
+
+// Try to import node-pty, fallback to child_process if unavailable
+let pty: any = null;
+try {
+    pty = require('node-pty');
+    // Test if it actually works
+    pty.spawn('cmd.exe', ['/c', 'echo test'], { name: 'xterm-256color', cols: 80, rows: 24 });
+    console.log('✅ node-pty loaded - full terminal support available');
+} catch (e: any) {
+    console.log('⚠️  node-pty not available - using fallback mode:', e.message);
+    pty = null; // Ensure it's null if load/test fails
+}
+
+ipcMain.handle('terminal:create', async (event, { id, cwd, shell }) => {
+    try {
+        const terminalCwd = cwd || process.env.USERPROFILE || process.cwd();
+        const terminalShell = shell || 'powershell.exe';
+
+        if (pty) {
+            // Use node-pty for full interactive terminal support
+            const ptyProcess = pty.spawn(terminalShell, ['-NoLogo'], {
+                name: 'xterm-256color',
+                cols: 80,
+                rows: 24,
+                cwd: terminalCwd,
+                env: process.env
+            });
+
+            terminals.set(id, ptyProcess);
+
+            ptyProcess.onData((data: string) => {
+                event.sender.send('terminal:data', { id, data });
+            });
+
+            ptyProcess.onExit(() => {
+                event.sender.send('terminal:exit', { id });
+                terminals.delete(id);
+            });
+
+            return { success: true, mode: 'pty' };
+        } else {
+            // Fallback: Use improved child_process with input buffering
+            const terminalProcess = spawn(terminalShell, ['-NoLogo', '-NoExit'], {
+                cwd: terminalCwd,
+                env: {
+                    ...process.env,
+                    TERM: 'dumb' // Simpler terminal mode
+                },
+                shell: false
+            });
+
+            terminals.set(id, {
+                process: terminalProcess,
+                inputBuffer: ''
+            });
+
+            terminalProcess.stdout?.setEncoding('utf8');
+            terminalProcess.stderr?.setEncoding('utf8');
+
+            terminalProcess.stdout?.on('data', (data) => {
+                event.sender.send('terminal:data', { id, data: data.toString() });
+            });
+
+            terminalProcess.stderr?.on('data', (data) => {
+                event.sender.send('terminal:data', { id, data: data.toString() });
+            });
+
+            terminalProcess.on('exit', (code) => {
+                event.sender.send('terminal:exit', { id, code });
+                terminals.delete(id);
+            });
+
+            return { success: true, mode: 'child_process' };
+        }
+    } catch (e: any) {
+        return { success: false, error: e.message };
+    }
+});
+
+ipcMain.handle('terminal:write', async (_event, { id, data }) => {
+    const terminal = terminals.get(id);
+    if (!terminal) return;
+
+    if (terminal.write) {
+        // node-pty
+        terminal.write(data);
+    } else if (terminal.process) {
+        // child_process fallback with line buffering
+        const termData = terminal;
+        termData.inputBuffer += data;
+
+        // Send on Enter key
+        if (data.includes('\r') || data.includes('\n')) {
+            if (termData.process.stdin) {
+                termData.process.stdin.write(termData.inputBuffer);
+                termData.inputBuffer = '';
+            }
+        }
+    }
+});
+
+ipcMain.handle('terminal:resize', async (_event, { id, cols, rows }) => {
+    const terminal = terminals.get(id);
+    if (!terminal) return;
+
+    if (terminal.resize) {
+        // node-pty supports resize
+        terminal.resize(cols, rows);
+    }
+    // child_process doesn't support resize
+    return { success: true };
+});
+
+ipcMain.handle('terminal:kill', async (_event, { id }) => {
+    const terminal = terminals.get(id);
+    if (terminal) {
+        if (terminal.kill) {
+            // node-pty
+            terminal.kill();
+        } else if (terminal.process) {
+            // child_process
+            terminal.process.kill();
+        }
+        terminals.delete(id);
+    }
+    return { success: true };
 });
 
 // Discord RPC

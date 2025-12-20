@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
   <link rel="stylesheet" href="./src/styles/main.css">
+  <link rel="stylesheet" href="./src/styles/terminal.css">
 </head>
 
 <body>
@@ -136,6 +137,10 @@
           <span>Toggle Sidebar</span>
           <span class="menu-shortcut">Ctrl+B</span>
         </div>
+        <div class="menu-item" data-action="toggle-terminal">
+          <span>Toggle Terminal</span>
+          <span class="menu-shortcut">Ctrl+`</span>
+        </div>
         <div class="menu-item" data-action="toggle-theme">
           <span>Toggle Theme</span>
         </div>
@@ -219,12 +224,52 @@
       </section>
     </main>
 
+    <!-- Terminal Panel -->
+    <div id="terminal-panel" class="terminal-panel hidden">
+      <div class="terminal-resizer"></div>
+      <div class="terminal-header">
+        <div class="terminal-tabs" id="terminal-tabs"></div>
+        <div class="terminal-actions">
+          <button class="terminal-btn" id="terminal-new" title="New Terminal">
+            <span class="material-icons">add</span>
+          </button>
+          <button class="terminal-btn" id="terminal-clear" title="Clear">
+            <span class="material-icons">clear_all</span>
+          </button>
+          <button class="terminal-btn" id="terminal-close" title="Close Panel">
+            <span class="material-icons">close</span>
+          </button>
+        </div>
+      </div>
+      <div class="terminal-content" id="terminal-content"></div>
+    </div>
+
     <!-- Status Bar -->
     <footer id="status-bar">
       <div class="status-left">
         <span id="status-file-path" class="status-item">Ready</span>
       </div>
       <div class="status-right">
+        <span id="status-workspace-lines" class="status-item workspace-lines" title="Total Lines of Code">
+          <span class="material-icons" style="font-size: 14px; opacity: 0.8;">code</span>
+          <span id="workspace-lines-text" class="workspace-lines-text">0 lines</span>
+        </span>
+        <span id="status-ram" class="status-item system-monitor" title="RAM Usage">
+          <span class="system-icon material-icons">memory</span>
+          <span class="system-label">RAM:</span>
+          <span id="ram-text" class="system-value">0.0/0.0 GB</span>
+          <div class="system-bar-container">
+            <div id="ram-bar" class="system-bar"></div>
+          </div>
+        </span>
+        <span id="status-cpu" class="status-item system-monitor" title="CPU Usage">
+          <span class="system-icon material-icons">developer_board</span>
+          <span class="system-label">CPU:</span>
+          <span id="cpu-text" class="system-value">0.0%</span>
+          <div class="system-bar-container">
+            <div id="cpu-bar" class="system-bar"></div>
+          </div>
+        </span>
         <span id="status-discord" class="status-item discord-status"><span
             class="status-indicator error"></span><span>Discord: Offline</span></span>
         <span id="status-cursor" class="status-item">Ln 1, Col 1</span>
@@ -291,6 +336,36 @@
         <div class="setting-item">
           <label for="setting-autosave">Auto Save</label>
           <input type="checkbox" id="setting-autosave" checked />
+        </div>
+      </div>
+      <div class="setting-group">
+        <h3>Background Image</h3>
+        <div class="setting-item">
+          <label for="setting-bg-enabled">Enable Background</label>
+          <input type="checkbox" id="setting-bg-enabled" />
+        </div>
+        <div class="setting-item">
+          <label for="setting-bg-position">Position</label>
+          <select id="setting-bg-position">
+            <option value="bottom-right" selected>Bottom Right</option>
+            <option value="bottom-left">Bottom Left</option>
+            <option value="bottom-center">Bottom Center</option>
+            <option value="top-right">Top Right</option>
+            <option value="top-left">Top Left</option>
+            <option value="center">Center</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label for="setting-bg-opacity">Opacity (<span id="bg-opacity-value">30</span>%)</label>
+          <input type="range" id="setting-bg-opacity" min="0" max="100" value="30" />
+        </div>
+        <div class="setting-item">
+          <label for="setting-bg-size">Size (<span id="bg-size-value">40</span>%)</label>
+          <input type="range" id="setting-bg-size" min="10" max="100" value="40" />
+        </div>
+        <div class="setting-item">
+          <label>Image Location</label>
+          <span class="setting-note">Place image at: <code>editor-backgrounds/editor-bg.png</code></span>
         </div>
       </div>
       <div class="setting-group">
