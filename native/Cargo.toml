@@ -1,0 +1,23 @@
+[package]
+name = "quincode-native"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+napi = "2"
+napi-derive = "2"
+walkdir = "2"
+regex = "1"
+ignore = "0.4"
+rayon = "1.8"
+notify = "6"
+
+[build-dependencies]
+napi-build = "2"
+
+[profile.release]
+lto = true
+strip = true

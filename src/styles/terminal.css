@@ -1,0 +1,191 @@
+/* Terminal Panel Styles */
+.terminal-panel {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 250px;
+    background: var(--editor-background);
+    border-top: 1px solid var(--border-color);
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    transition: transform 0.2s ease;
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.terminal-panel.hidden {
+    transform: translateY(100%);
+}
+
+.terminal-resizer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: transparent;
+    cursor: row-resize;
+    z-index: 10;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    transition: all 0.2s ease;
+}
+
+.terminal-resizer:hover {
+    background: linear-gradient(to bottom, var(--accent-color), transparent);
+    box-shadow: 0 0 8px var(--accent-color);
+}
+
+.terminal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 35px;
+    background: var(--sidebar-background);
+    border-bottom: 1px solid var(--border-color);
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    padding: 0 10px;
+    overflow: hidden;
+}
+
+.terminal-tabs {
+    display: flex;
+    gap: 2px;
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.terminal-tab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--tab-inactive-background);
+    border: 1px solid transparent;
+    border-radius: 10px 10px 0 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    position: relative;
+}
+
+.terminal-tab:hover {
+    background: var(--tab-hover-background);
+    transform: translateY(-1px);
+}
+
+.terminal-tab.active {
+    background: var(--editor-background);
+    border-color: var(--border-color);
+    border-bottom-color: transparent;
+    box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.2);
+    z-index: 1;
+}
+
+.terminal-tab-name {
+    font-size: 13px;
+    color: var(--text-color);
+}
+
+.terminal-tab-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 6px;
+}
+
+.terminal-tab-close:hover {
+    background: var(--button-hover-background);
+    color: var(--text-color);
+}
+
+.terminal-tab-close .material-icons {
+    font-size: 16px;
+}
+
+.terminal-actions {
+    display: flex;
+    gap: 2px;
+}
+
+.terminal-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    transition: background 0.2s, color 0.2s;
+}
+
+.terminal-btn:hover {
+    background: var(--button-hover-background);
+    color: var(--text-color);
+}
+
+.terminal-btn .material-icons {
+    font-size: 18px;
+}
+
+.terminal-content {
+    flex: 1;
+    background: var(--editor-background);
+    position: relative;
+    overflow: hidden;
+}
+
+.terminal-instance {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: none;
+}
+
+.terminal-instance.active {
+    display: block;
+}
+
+/* Xterm.js theming */
+.terminal-instance .xterm {
+    height: 100%;
+    padding: 10px;
+}
+
+.terminal-instance .xterm-viewport {
+    overflow-y: auto !important;
+}
+
+/* Scrollbar for terminal */
+.terminal-instance .xterm-viewport::-webkit-scrollbar {
+    width: 10px;
+}
+
+.terminal-instance .xterm-viewport::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+}
+
+.terminal-instance .xterm-viewport::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 5px;
+}
+
+.terminal-instance .xterm-viewport::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+}

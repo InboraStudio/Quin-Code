@@ -1,0 +1,109 @@
+import { defineConfig } from 'vite';
+import electron from 'vite-plugin-electron';
+import renderer from 'vite-plugin-electron-renderer';
+import monacoEditorPlugin from 'vite-plugin-monaco-editor';
+import { resolve } from 'path';
+import { copyFileSync, mkdirSync, existsSync, readdirSync, statSync } from 'fs';
+import { join } from 'path';
+
+// Handle the default export from the monaco plugin
+const monacoPlugin = (monacoEditorPlugin as any).default || monacoEditorPlugin;
+
+// Plugin to copy asset folders to dist
+function copyAssetsPlugin() {
+    return {
+        name: 'copy-assets',
+        closeBundle() {
+            const assetFolders = ['utility Icons', 'Richicons', 'Edit Icons', 'editor-backgrounds'];
+            const distDir = resolve(__dirname, 'dist');
+
+            assetFolders.forEach(folder => {
+                const src = resolve(__dirname, folder);
+                const dest = join(distDir, folder);
+
+                if (existsSync(src)) {
+                    if (!existsSync(dest)) {
+                        mkdirSync(dest, { recursive: true });
+                    }
+
+                    // Copy all files from source to destination
+                    const copyRecursive = (srcDir: string, destDir: string) => {
+                        const entries = readdirSync(srcDir);
+                        entries.forEach(entry => {
+                            const srcPath = join(srcDir, entry);
+                            const destPath = join(destDir, entry);
+
+                            if (statSync(srcPath).isDirectory()) {
+                                if (!existsSync(destPath)) {
+                                    mkdirSync(destPath, { recursive: true });
+                                }
+                                copyRecursive(srcPath, destPath);
+                            } else {
+                                copyFileSync(srcPath, destPath);
+                            }
+                        });
+                    };
+
+                    copyRecursive(src, dest);
+                    console.log(`✓ Copied ${folder} to dist`);
+                }
+            });
+        }
+    };
+}
+
+export default defineConfig({
+    plugins: [
+        electron([
+            {
+                entry: 'electron/main.ts',
+                onstart(options) {
+                    options.startup();
+                },
+                vite: {
+                    build: {
+                        outDir: 'dist-electron',
+                        rollupOptions: {
+                            external: ['electron', 'discord-rpc', 'child_process', 'fs', 'path', 'os']
+                        }
+                    }
+                }
+            },
+            {
+                entry: 'electron/preload.ts',
+                onstart(options) {
+                    options.reload();
+                },
+                vite: {
+                    build: {
+                        outDir: 'dist-electron',
+                        rollupOptions: {
+                            external: ['electron', 'discord-rpc', 'child_process']
+                        }
+                    }
+                }
+            }
+        ]),
+        renderer(),
+        monacoPlugin({
+            languageWorkers: ['editorWorkerService', 'typescript', 'json', 'css', 'html']
+        }),
+        copyAssetsPlugin()
+    ],
+    // Ensure public directory assets are copied to dist
+    publicDir: 'public',
+    resolve: {
+        alias: {
+            '@': resolve(__dirname, 'src')
+        }
+    },
+    build: {
+        // Copy public assets (including pdf.worker.min.js) to dist
+        copyPublicDir: true,
+        rollupOptions: {
+            input: {
+                main: resolve(__dirname, 'index.html')
+            }
+        }
+    }
+});

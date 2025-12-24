@@ -1,0 +1,363 @@
+{
+    "name": "QuinCode Default",
+    "version": "1.0.0",
+    "description": "Default keyboard shortcuts for QuinCode IDE",
+    "categories": {
+        "file": {
+            "label": "File",
+            "icon": "folder",
+            "shortcuts": {
+                "newFile": {
+                    "label": "New File",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "n"
+                    },
+                    "action": "file.new"
+                },
+                "openFile": {
+                    "label": "Open File",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "o"
+                    },
+                    "action": "file.open"
+                },
+                "openFolder": {
+                    "label": "Open Folder",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "k",
+                        "chord": "o"
+                    },
+                    "action": "file.openFolder"
+                },
+                "save": {
+                    "label": "Save",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "s"
+                    },
+                    "action": "file.save"
+                },
+                "saveAs": {
+                    "label": "Save As",
+                    "keys": {
+                        "ctrl": true,
+                        "shift": true,
+                        "key": "s"
+                    },
+                    "action": "file.saveAs"
+                },
+                "closeTab": {
+                    "label": "Close Tab",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "w"
+                    },
+                    "action": "file.closeTab"
+                }
+            }
+        },
+        "edit": {
+            "label": "Edit",
+            "icon": "edit",
+            "shortcuts": {
+                "undo": {
+                    "label": "Undo",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "z"
+                    },
+                    "action": "edit.undo"
+                },
+                "redo": {
+                    "label": "Redo",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "y"
+                    },
+                    "action": "edit.redo"
+                },
+                "cut": {
+                    "label": "Cut",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "x"
+                    },
+                    "action": "edit.cut"
+                },
+                "copy": {
+                    "label": "Copy",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "c"
+                    },
+                    "action": "edit.copy"
+                },
+                "paste": {
+                    "label": "Paste",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "v"
+                    },
+                    "action": "edit.paste"
+                },
+                "find": {
+                    "label": "Find",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "f"
+                    },
+                    "action": "edit.find"
+                },
+                "replace": {
+                    "label": "Replace",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "h"
+                    },
+                    "action": "edit.replace"
+                },
+                "selectAll": {
+                    "label": "Select All",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "a"
+                    },
+                    "action": "edit.selectAll"
+                }
+            }
+        },
+        "view": {
+            "label": "View",
+            "icon": "visibility",
+            "shortcuts": {
+                "toggleSidebar": {
+                    "label": "Toggle Sidebar",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "b"
+                    },
+                    "action": "view.toggleSidebar"
+                },
+                "toggleTerminal": {
+                    "label": "Toggle Terminal",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "`"
+                    },
+                    "action": "view.toggleTerminal"
+                },
+                "settings": {
+                    "label": "Settings",
+                    "keys": {
+                        "ctrl": true,
+                        "key": ","
+                    },
+                    "action": "view.settings"
+                },
+                "shortcuts": {
+                    "label": "Keyboard Shortcuts",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "k",
+                        "chord": "s"
+                    },
+                    "action": "view.shortcuts"
+                },
+                "zoomIn": {
+                    "label": "Zoom In",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "+"
+                    },
+                    "action": "view.zoomIn"
+                },
+                "zoomOut": {
+                    "label": "Zoom Out",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "-"
+                    },
+                    "action": "view.zoomOut"
+                },
+                "resetZoom": {
+                    "label": "Reset Zoom",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "0"
+                    },
+                    "action": "view.resetZoom"
+                }
+            }
+        },
+        "navigation": {
+            "label": "Navigation",
+            "icon": "explore",
+            "shortcuts": {
+                "nextTab": {
+                    "label": "Next Tab",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "Tab"
+                    },
+                    "action": "navigation.nextTab"
+                },
+                "prevTab": {
+                    "label": "Previous Tab",
+                    "keys": {
+                        "ctrl": true,
+                        "shift": true,
+                        "key": "Tab"
+                    },
+                    "action": "navigation.prevTab"
+                },
+                "goToLine": {
+                    "label": "Go to Line",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "g"
+                    },
+                    "action": "navigation.goToLine"
+                },
+                "switchTab1": {
+                    "label": "Switch to Tab 1",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "1"
+                    },
+                    "action": "navigation.switchTab.1"
+                },
+                "switchTab2": {
+                    "label": "Switch to Tab 2",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "2"
+                    },
+                    "action": "navigation.switchTab.2"
+                },
+                "switchTab3": {
+                    "label": "Switch to Tab 3",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "3"
+                    },
+                    "action": "navigation.switchTab.3"
+                },
+                "switchTab4": {
+                    "label": "Switch to Tab 4",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "4"
+                    },
+                    "action": "navigation.switchTab.4"
+                },
+                "switchTab5": {
+                    "label": "Switch to Tab 5",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "5"
+                    },
+                    "action": "navigation.switchTab.5"
+                },
+                "switchTab6": {
+                    "label": "Switch to Tab 6",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "6"
+                    },
+                    "action": "navigation.switchTab.6"
+                },
+                "switchTab7": {
+                    "label": "Switch to Tab 7",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "7"
+                    },
+                    "action": "navigation.switchTab.7"
+                },
+                "switchTab8": {
+                    "label": "Switch to Tab 8",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "8"
+                    },
+                    "action": "navigation.switchTab.8"
+                },
+                "switchTab9": {
+                    "label": "Switch to Tab 9",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "9"
+                    },
+                    "action": "navigation.switchTab.9"
+                }
+            }
+        },
+        "editor": {
+            "label": "Editor",
+            "icon": "code",
+            "shortcuts": {
+                "commentLine": {
+                    "label": "Toggle Comment",
+                    "keys": {
+                        "ctrl": true,
+                        "key": "/"
+                    },
+                    "action": "editor.commentLine"
+                },
+                "duplicateLine": {
+                    "label": "Duplicate Line",
+                    "keys": {
+                        "ctrl": true,
+                        "shift": true,
+                        "key": "d"
+                    },
+                    "action": "editor.duplicateLine"
+                },
+                "deleteLine": {
+                    "label": "Delete Line",
+                    "keys": {
+                        "ctrl": true,
+                        "shift": true,
+                        "key": "k"
+                    },
+                    "action": "editor.deleteLine"
+                },
+                "moveLineUp": {
+                    "label": "Move Line Up",
+                    "keys": {
+                        "alt": true,
+                        "key": "ArrowUp"
+                    },
+                    "action": "editor.moveLineUp"
+                },
+                "moveLineDown": {
+                    "label": "Move Line Down",
+                    "keys": {
+                        "alt": true,
+                        "key": "ArrowDown"
+                    },
+                    "action": "editor.moveLineDown"
+                },
+                "formatDocument": {
+                    "label": "Format Document",
+                    "keys": {
+                        "ctrl": true,
+                        "shift": true,
+                        "key": "f"
+                    },
+                    "action": "editor.formatDocument"
+                },
+                "closePanel": {
+                    "label": "Close Panel",
+                    "keys": {
+                        "key": "Escape"
+                    },
+                    "action": "editor.closePanel"
+                }
+            }
+        }
+    }
+}
