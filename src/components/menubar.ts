@@ -142,6 +142,10 @@ export class MenuBarManager {
                 // Dispatch event to show shortcuts panel
                 window.dispatchEvent(new CustomEvent('show-shortcuts-panel'));
                 break;
+            case 'toggle-deepview':
+                // Dispatch event to toggle Deep View
+                window.dispatchEvent(new CustomEvent('toggle-deepview'));
+                break;
             case 'support':
                 // Open GitHub support link
                 (window as any).electronAPI.openExternal('https://github.com/inborastudio');

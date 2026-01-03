@@ -20,6 +20,7 @@ import { errorHandler, handleError, ErrorCategory, ErrorSeverity } from './utils
 import { shortcutsManager, ShortcutsManager } from './core/shortcuts-manager';
 import { ShortcutsPanel } from './components/shortcuts-panel';
 import { ShortcutsWelcome } from './components/shortcuts-welcome';
+import { AlgorithmVisualizer } from './components/algorithm-visualizer';
 
 // Initialize managers
 let settingsManager: SettingsManager;
@@ -38,6 +39,7 @@ let terminalManager: TerminalManager;
 let systemMonitor: SystemMonitor;
 let shortcutsPanel: ShortcutsPanel;
 let shortcutsWelcome: ShortcutsWelcome;
+let algorithmVisualizer: AlgorithmVisualizer;
 
 // Monaco workers are handled by vite-plugin-monaco-editor
 
@@ -148,6 +150,16 @@ async function init() {
         shortcutsWelcome = new ShortcutsWelcome();
         shortcutsWelcome.init();
 
+        // Initialize algorithm visualizer (non-blocking)
+        try {
+            algorithmVisualizer = new AlgorithmVisualizer();
+            await algorithmVisualizer.init();
+        } catch (error) {
+            console.warn('⚠️ Deep View visualizer failed to initialize:', error);
+            console.warn('Deep View will be unavailable. This may be due to CSP restrictions.');
+            // Continue app initialization - visualizer is optional
+        }
+
         // Setup UI event listeners
         setupUIListeners();
 
@@ -209,6 +221,15 @@ function setupUIListeners() {
 
     // Custom events from menu bar
     window.addEventListener('show-shortcuts-panel', () => shortcutsPanel.show());
+    window.addEventListener('toggle-deepview', () => {
+        if (algorithmVisualizer) {
+            algorithmVisualizer.toggle();
+        } else {
+            console.warn('Deep View is not available. It may have failed to initialize due to CSP restrictions.');
+        }
+        // Note: Code loading will happen when user explicitly clicks "Play" in the visualizer
+        // This avoids needing to access editor/tab internals
+    });
 
     // Settings panel
     document.getElementById('settings-close')?.addEventListener('click', () => hideSettingsPanel());
@@ -341,6 +362,9 @@ function setupIPCListeners() {
     window.electronAPI.onFolderOpened((_event, data) => {
         fileExplorer.loadTree(data.path, data.tree);
         hideWelcomeScreen();
+
+        // Dispatch custom event for terminal manager to set default CWD
+        window.dispatchEvent(new CustomEvent('folder-opened', { detail: { path: data.path } }));
     });
 }
 
@@ -382,6 +406,9 @@ async function loadRecentFiles() {
                     try {
                         const tree = await window.electronAPI.readFolder(folderPath);
                         fileExplorer.loadTree(folderPath, tree);
+
+                        // Dispatch custom event for terminal manager to set default CWD
+                        window.dispatchEvent(new CustomEvent('folder-opened', { detail: { path: folderPath } }));
                     } catch (folderError) {
                         console.warn('Could not load folder tree:', folderError);
                         // Continue to open file even if folder loading fails

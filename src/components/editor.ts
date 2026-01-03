@@ -72,6 +72,7 @@ export class EditorManager {
     private autoSaveTimer: ReturnType<typeof setTimeout> | null = null;
     private onChangeCallbacks: ((content: string, isModified: boolean) => void)[] = [];
     private isSaving: boolean = false; // Race condition protection
+    private container: HTMLElement | null = null; // Track container
 
     constructor(settingsManager: SettingsManager, statusBar: StatusBar) {
         this.settingsManager = settingsManager;
@@ -273,9 +274,10 @@ export class EditorManager {
         });
     }
 
-    async init(): Promise<void> {
-        const container = document.getElementById('editor-container');
-        if (!container) {
+    async init(containerElement?: HTMLElement): Promise<void> {
+        this.container = containerElement || document.getElementById('editor-container');
+
+        if (!this.container) {
             console.error('Editor container not found');
             return;
         }
@@ -286,7 +288,7 @@ export class EditorManager {
         const settings = this.settingsManager.getSettings();
 
         // Create Monaco editor
-        this.editor = monaco.editor.create(container, {
+        this.editor = monaco.editor.create(this.container, {
             value: '',
             language: 'plaintext',
             theme: settings.theme.current === 'dark' ? 'quincode-dark' : 'quincode-light',
@@ -307,7 +309,25 @@ export class EditorManager {
                 bracketPairs: true,
                 indentation: true
             },
-            padding: { top: 10 }
+            padding: { top: 10 },
+            mouseWheelZoom: true
+        });
+
+        // Add Zoom Shortcuts
+        this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Equal, () => {
+            const currentSize = this.editor?.getOption(monaco.editor.EditorOption.fontSize) || 14;
+            const newSize = currentSize + 1;
+            this.settingsManager.update({
+                editor: { ...this.settingsManager.getSettings().editor, fontSize: newSize }
+            }).catch(console.error);
+        });
+
+        this.editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Minus, () => {
+            const currentSize = this.editor?.getOption(monaco.editor.EditorOption.fontSize) || 14;
+            const newSize = Math.max(8, currentSize - 1);
+            this.settingsManager.update({
+                editor: { ...this.settingsManager.getSettings().editor, fontSize: newSize }
+            }).catch(console.error);
         });
 
         // Listen for content changes
@@ -468,7 +488,8 @@ export class EditorManager {
             minimap: { enabled: settings.editor.minimap },
             lineNumbers: settings.editor.lineNumbers as 'on' | 'off' | 'relative',
             renderWhitespace: settings.editor.renderWhitespace as 'none' | 'boundary' | 'selection' | 'all',
-            theme: settings.theme.current === 'dark' ? 'quincode-dark' : 'quincode-light'
+            theme: settings.theme.current === 'dark' ? 'quincode-dark' : 'quincode-light',
+            mouseWheelZoom: true
         });
 
         // Also update Monaco theme
@@ -653,25 +674,23 @@ export class EditorManager {
 
     // Background Image Management
     private initBackgroundImage(): void {
-        const container = document.getElementById('editor-container');
-        if (!container) return;
+        if (!this.container) return;
 
         // Create background container if it doesn't exist
-        let bgContainer = container.querySelector('.editor-background') as HTMLElement;
+        let bgContainer = this.container.querySelector('.editor-background') as HTMLElement;
         if (!bgContainer) {
             bgContainer = document.createElement('div');
             bgContainer.className = 'editor-background';
-            container.appendChild(bgContainer);
+            this.container.appendChild(bgContainer);
         }
 
         this.updateBackgroundImage();
     }
 
     private updateBackgroundImage(): void {
-        const container = document.getElementById('editor-container');
-        if (!container) return;
+        if (!this.container) return;
 
-        const bgContainer = container.querySelector('.editor-background') as HTMLElement;
+        const bgContainer = this.container.querySelector('.editor-background') as HTMLElement;
         if (!bgContainer) return;
 
         const settings = this.settingsManager.getSettings();
@@ -711,10 +730,9 @@ export class EditorManager {
     }
 
     private removeBackgroundImage(): void {
-        const container = document.getElementById('editor-container');
-        if (!container) return;
+        if (!this.container) return;
 
-        const bgContainer = container.querySelector('.editor-background') as HTMLElement;
+        const bgContainer = this.container.querySelector('.editor-background') as HTMLElement;
         if (bgContainer) {
             bgContainer.innerHTML = '';
         }

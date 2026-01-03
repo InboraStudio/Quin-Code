@@ -15,6 +15,19 @@ contextBridge.exposeInMainWorld('electronAPI', {
         ipcRenderer.invoke('file:write', { path, content }),
     fileExists: (path: string) => ipcRenderer.invoke('file:exists', path),
     readFolder: (path: string) => ipcRenderer.invoke('folder:read', path),
+    watchFolder: (path: string) => ipcRenderer.invoke('folder:watch', path),
+    unwatchFolder: (path: string) => ipcRenderer.invoke('folder:unwatch', path),
+    onFolderChanged: (callback: (event: any, data: { workspacePath: string; eventType: string; filename: string }) => void) =>
+        ipcRenderer.on('folder:changed', callback),
+
+    // File operations
+    renameFile: (oldPath: string, newPath: string) => ipcRenderer.invoke('file:rename', { oldPath, newPath }),
+    deleteFile: (path: string) => ipcRenderer.invoke('file:delete', path),
+    createFile: (dirPath: string, fileName: string) => ipcRenderer.invoke('file:createFile', { dirPath, fileName }),
+    createFolder: (dirPath: string, folderName: string) => ipcRenderer.invoke('file:createFolder', { dirPath, folderName }),
+    moveFile: (sourcePath: string, destPath: string) => ipcRenderer.invoke('file:move', { sourcePath, destPath }),
+    copyFile: (sourcePath: string, destPath: string) => ipcRenderer.invoke('file:copy', { sourcePath, destPath }),
+    showItemInFolder: (path: string) => ipcRenderer.invoke('shell:showItemInFolder', path),
 
     // Settings
     loadSettings: () => ipcRenderer.invoke('settings:load'),
@@ -97,6 +110,9 @@ declare global {
             writeFile: (path: string, content: string) => Promise<{ success: boolean; error?: string }>;
             fileExists: (path: string) => Promise<boolean>;
             readFolder: (path: string) => Promise<any[]>;
+            watchFolder: (path: string) => Promise<boolean>;
+            unwatchFolder: (path: string) => Promise<{ success: boolean }>;
+            onFolderChanged: (callback: (event: any, data: { workspacePath: string; eventType: string; filename: string }) => void) => void;
             loadSettings: () => Promise<any>;
             saveSettings: (settings: any) => Promise<any>;
             loadRecentFiles: () => Promise<Array<{ filePath: string; workspacePath: string | null }>>;

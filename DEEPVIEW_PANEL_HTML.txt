@@ -1,0 +1,57 @@
+<!-- Add this before the Settings Panel in index.html -->
+
+<!-- Deep View Visualizer Panel -->
+<div id="deepview-container" class="hidden">
+    <div class="deepview-header">
+        <div class="deepview-title">
+            <span class="material-icons deepview-title-icon">visibility</span>
+            Deep View - Code Visualizer
+        </div>
+        <button id="deepview-close" class="deepview-close">
+            <span class="material-icons">close</span>
+        </button>
+    </div>
+    
+    <div class="deepview-controls">
+        <div class="deepview-controls-group">
+            <button id="deepview-play" class="deepview-btn primary" title="Play (Space)">
+                <span class="material-icons">play_arrow</span>
+            </button>
+            <button id="deepview-pause" class="deepview-btn primary hidden" title="Pause (Space)">
+                <span class="material-icons">pause</span>
+            </button>
+            <button id="deepview-step" class="deepview-btn" title="Step Forward (→)">
+                <span class="material-icons">skip_next</span>
+            </button>
+            <button id="deepview-reset" class="deepview-btn" title="Reset (Ctrl+R)">
+                <span class="material-icons">replay</span>
+            </button>
+        </div>
+        
+        <div class="deepview-divider"></div>
+        
+        <div class="deepview-speed-control">
+            <span class="deepview-speed-label">Speed</span>
+            <input type="range" id="deepview-speed" class="deepview-speed-slider" min="0" max="100" value="50">
+        </div>
+        
+        <span id="deepview-step-display" class="deepview-step-display">Ready</span>
+    </div>
+    
+    <div class="deepview-canvas-container">
+        <canvas id="deepview-canvas"></canvas>
+        
+        <div id="deepview-loading" class="deepview-loading hidden">
+            <div class="deepview-spinner"></div>
+            <span class="deepview-loading-text">Analyzing code...</span>
+        </div>
+        
+        <div id="deepview-empty" class="deepview-empty">
+            <span class="material-icons deepview-empty-icon">visibility_off</span>
+            <p class="deepview-empty-text">
+                Open a code file and click View → Deep View to visualize how your code executes
+            </p>
+            <span class="deepview-empty-hint">Ctrl+Shift+D</span>
+        </div>
+    </div>
+</div>

@@ -392,7 +392,7 @@ getCpuUsage();
 let cachedWorkspacePath: string | null = null;
 let cachedLineCount: number = 0;
 let lastCountTime: number = 0;
-const CACHE_DURATION = 30000; // Cache for 30 seconds
+const CACHE_DURATION = 5000; // Cache for 5 seconds (more responsive)
 const MAX_FILES_TO_COUNT = 5000; // Limit to prevent crashes
 const MAX_COUNT_TIME = 10000; // 10 second timeout
 let filesProcessed = 0;
@@ -521,7 +521,108 @@ function getWorkspaceLineCount(workspacePath: string | null): number {
     }
 }
 
-// IPC Handlers
+// File System Watcher for Real-time File Explorer Updates
+const workspaceWatchers = new Map<string, fs.FSWatcher>();
+const watcherDebounceTimers = new Map<string, NodeJS.Timeout>();
+const DEBOUNCE_DELAY = 300; // ms - prevents flooding on rapid changes
+
+function watchWorkspace(workspacePath: string): boolean {
+    try {
+        // Clean up existing watcher if any
+        unwatchWorkspace(workspacePath);
+
+        console.log(`📁 Starting file watcher for: ${workspacePath}`);
+
+        // Use fs.watch with recursive option (works on Windows)
+        const watcher = fs.watch(workspacePath, { recursive: true }, (eventType, filename) => {
+            if (!filename) return;
+
+            // Filter out temporary files and system files
+            const filenameLower = filename.toLowerCase();
+            if (
+                filenameLower.includes('~') ||
+                filenameLower.endsWith('.tmp') ||
+                filenameLower.endsWith('.swp') ||
+                filenameLower.startsWith('.') ||
+                filenameLower.includes('\\.git\\') ||
+                filenameLower.includes('\\node_modules\\')
+            ) {
+                return;
+            }
+
+            // Debounce: group rapid changes into single refresh
+            const debounceKey = workspacePath;
+
+            if (watcherDebounceTimers.has(debounceKey)) {
+                clearTimeout(watcherDebounceTimers.get(debounceKey)!);
+            }
+
+            const timer = setTimeout(() => {
+                watcherDebounceTimers.delete(debounceKey);
+
+                // Invalidate line count cache when files change
+                if (cachedWorkspacePath === workspacePath) {
+                    lastCountTime = 0; // Force recount on next request
+                }
+
+                // Notify renderer process of changes
+                if (mainWindow && !mainWindow.isDestroyed()) {
+                    console.log(`🔄 File system changed: ${eventType} - ${filename}`);
+                    mainWindow.webContents.send('folder:changed', {
+                        workspacePath,
+                        eventType,
+                        filename
+                    });
+                }
+            }, DEBOUNCE_DELAY);
+
+            watcherDebounceTimers.set(debounceKey, timer);
+        });
+
+        watcher.on('error', (error) => {
+            console.error('File watcher error:', error);
+            // Try to recover by restarting the watcher
+            setTimeout(() => {
+                if (workspaceWatchers.has(workspacePath)) {
+                    console.log('🔁 Attempting to restart file watcher...');
+                    watchWorkspace(workspacePath);
+                }
+            }, 5000);
+        });
+
+        workspaceWatchers.set(workspacePath, watcher);
+        return true;
+    } catch (error) {
+        console.error('Failed to start file watcher:', error);
+        return false;
+    }
+}
+
+function unwatchWorkspace(workspacePath: string): void {
+    const watcher = workspaceWatchers.get(workspacePath);
+    if (watcher) {
+        console.log(`📁 Stopping file watcher for: ${workspacePath}`);
+        watcher.close();
+        workspaceWatchers.delete(workspacePath);
+    }
+
+    // Clear any pending debounce timers
+    const timer = watcherDebounceTimers.get(workspacePath);
+    if (timer) {
+        clearTimeout(timer);
+        watcherDebounceTimers.delete(workspacePath);
+    }
+}
+
+// Clean up all watchers on app quit
+app.on('before-quit', () => {
+    console.log('🧹 Cleaning up file watchers...');
+    workspaceWatchers.forEach((watcher, path) => {
+        unwatchWorkspace(path);
+    });
+});
+
+
 ipcMain.handle('dialog:openFile', handleOpenFile);
 ipcMain.handle('dialog:openFolder', handleOpenFolder);
 
@@ -569,6 +670,133 @@ ipcMain.handle('folder:read', async (_event, folderPath: string) => {
     const tree = readDirectoryTree(folderPath);
     return tree;
 });
+
+// File watcher IPC handlers
+ipcMain.handle('folder:watch', async (_event, folderPath: string) => {
+    return watchWorkspace(folderPath);
+});
+
+ipcMain.handle('folder:unwatch', async (_event, folderPath: string) => {
+    unwatchWorkspace(folderPath);
+    return { success: true };
+});
+
+// File operation handlers
+ipcMain.handle('file:rename', async (_event, { oldPath, newPath }: { oldPath: string; newPath: string }) => {
+    try {
+        fs.renameSync(oldPath, newPath);
+        return { success: true };
+    } catch (e: any) {
+        return { success: false, error: e.message };
+    }
+});
+
+ipcMain.handle('file:delete', async (_event, filePath: string) => {
+    try {
+        // Use shell.trashItem for safe deletion (moves to recycle bin)
+        const { shell } = require('electron');
+        await shell.trashItem(filePath);
+        return { success: true };
+    } catch (e: any) {
+        return { success: false, error: e.message };
+    }
+});
+
+ipcMain.handle('file:createFile', async (_event, { dirPath, fileName }: { dirPath: string; fileName: string }) => {
+    try {
+        // Default to .txt if no extension provided
+        const finalFileName = fileName.includes('.') ? fileName : `${fileName}.txt`;
+        const fullPath = path.join(dirPath, finalFileName);
+
+        // Create empty file
+        fs.writeFileSync(fullPath, '');
+        return { success: true, path: fullPath, fileName: finalFileName };
+    } catch (e: any) {
+        return { success: false, error: e.message };
+    }
+});
+
+ipcMain.handle('file:createFolder', async (_event, { dirPath, folderName }: { dirPath: string; folderName: string }) => {
+    try {
+        const fullPath = path.join(dirPath, folderName);
+        fs.mkdirSync(fullPath, { recursive: true });
+        return { success: true, path: fullPath };
+    } catch (e: any) {
+        return { success: false, error: e.message };
+    }
+});
+
+ipcMain.handle('file:move', async (_event, { sourcePath, destPath }: { sourcePath: string; destPath: string }) => {
+    try {
+        // If destination is a directory, move file into it with same name
+        if (fs.existsSync(destPath) && fs.statSync(destPath).isDirectory()) {
+            const fileName = path.basename(sourcePath);
+            destPath = path.join(destPath, fileName);
+        }
+
+        fs.renameSync(sourcePath, destPath);
+        return { success: true, newPath: destPath };
+    } catch (e: any) {
+        return { success: false, error: e.message };
+    }
+});
+
+ipcMain.handle('file:copy', async (_event, { sourcePath, destPath }: { sourcePath: string; destPath: string }) => {
+    try {
+        // If destination is a directory, copy file into it with same name
+        if (fs.existsSync(destPath) && fs.statSync(destPath).isDirectory()) {
+            const fileName = path.basename(sourcePath);
+            destPath = path.join(destPath, fileName);
+        }
+
+        // Check if source is a directory
+        const stats = fs.statSync(sourcePath);
+        if (stats.isDirectory()) {
+            // Recursively copy directory
+            copyDirectorySync(sourcePath, destPath);
+        } else {
+            // Copy file
+            fs.copyFileSync(sourcePath, destPath);
+        }
+
+        return { success: true, newPath: destPath };
+    } catch (e: any) {
+        return { success: false, error: e.message };
+    }
+});
+
+// Helper function to copy directory recursively
+function copyDirectorySync(source: string, destination: string): void {
+    // Create destination directory
+    if (!fs.existsSync(destination)) {
+        fs.mkdirSync(destination, { recursive: true });
+    }
+
+    // Read all entries in the source directory
+    const entries = fs.readdirSync(source, { withFileTypes: true });
+
+    for (const entry of entries) {
+        const sourcePath = path.join(source, entry.name);
+        const destPath = path.join(destination, entry.name);
+
+        if (entry.isDirectory()) {
+            copyDirectorySync(sourcePath, destPath);
+        } else {
+            fs.copyFileSync(sourcePath, destPath);
+        }
+    }
+}
+
+ipcMain.handle('shell:showItemInFolder', async (_event, filePath: string) => {
+    try {
+        const { shell } = require('electron');
+        shell.showItemInFolder(filePath);
+        return { success: true };
+    } catch (e: any) {
+        return { success: false, error: e.message };
+    }
+});
+
 
 ipcMain.handle('settings:load', async () => {
     return loadSettings();
@@ -841,7 +1069,17 @@ ipcMain.handle('terminal:write', async (event, { id, data }) => {
             termData.inputBuffer = '';
 
             if (command && termData.process.stdin) {
-                termData.process.stdin.write(command + '\n');
+                try {
+                    // Check if stdin is still writable
+                    if (!termData.process.stdin.destroyed) {
+                        termData.process.stdin.write(command + '\n');
+                    } else {
+                        event.sender.send('terminal:data', { id, data: '\r\n\x1b[31mTerminal process has ended\x1b[0m\r\n' });
+                    }
+                } catch (e: any) {
+                    console.error('Terminal stdin write error:', e.message);
+                    event.sender.send('terminal:data', { id, data: '\r\n\x1b[31mTerminal error: ' + e.message + '\x1b[0m\r\n' });
+                }
             } else if (!command) {
                 // Empty command - just show new prompt
                 event.sender.send('terminal:data', { id, data: 'PS> ' });

@@ -13,6 +13,19 @@ declare global {
             writeFile: (path: string, content: string) => Promise<{ success: boolean; error?: string }>;
             fileExists: (path: string) => Promise<boolean>;
             readFolder: (path: string) => Promise<any[]>;
+            watchFolder: (path: string) => Promise<boolean>;
+            unwatchFolder: (path: string) => Promise<{ success: boolean }>;
+            onFolderChanged: (callback: (event: any, data: { workspacePath: string; eventType: string; filename: string }) => void) => void;
+
+            // File operations
+            renameFile: (oldPath: string, newPath: string) => Promise<{ success: boolean; error?: string }>;
+            deleteFile: (path: string) => Promise<{ success: boolean; error?: string }>;
+            createFile: (dirPath: string, fileName: string) => Promise<{ success: boolean; path?: string; fileName?: string; error?: string }>;
+            createFolder: (dirPath: string, folderName: string) => Promise<{ success: boolean; path?: string; error?: string }>;
+            moveFile: (sourcePath: string, destPath: string) => Promise<{ success: boolean; newPath?: string; error?: string }>;
+            copyFile: (sourcePath: string, destPath: string) => Promise<{ success: boolean; newPath?: string; error?: string }>;
+            showItemInFolder: (path: string) => Promise<{ success: boolean; error?: string }>;
+
             loadSettings: () => Promise<any>;
             saveSettings: (settings: any) => Promise<any>;
             loadRecentFiles: () => Promise<string[]>;

@@ -143,6 +143,8 @@ export class DiscordRPC {
                 'ini': 'ini',
                 'conf': 'conf',
                 'env': 'env',
+                'asm': 'binary',
+                's': 'binary',
 
                 // Frameworks/Tools
                 'dockerfile': 'docker',
@@ -187,11 +189,7 @@ export class DiscordRPC {
                 iconKey = 'text';
             }
 
-            // Format strings to match "Visual Studio" style:
-            // Details: "File [filename] : Line X, Col Y"
-            // State: "Solution [workspace]"
-
-            // Readable names for hover text
+            // Readable names for hover text - specific request: "on language it showd tell languare"
             const languageLabels: Record<string, string> = {
                 'typescript': 'TypeScript',
                 'reactts': 'TypeScript React',
@@ -205,9 +203,12 @@ export class DiscordRPC {
                 'java': 'Java',
                 'c': 'C',
                 'cpp': 'C++',
+                'cheader': 'C Header',
+                'hpp': 'C++ Header',
                 'html': 'HTML',
                 'css': 'CSS',
                 'scss': 'SCSS',
+                'sass': 'Sass',
                 'less': 'Less',
                 'json': 'JSON',
                 'markdown': 'Markdown',
@@ -225,33 +226,59 @@ export class DiscordRPC {
                 'node': 'Node.js',
                 'shell': 'Shell Script',
                 'powershell': 'PowerShell',
-                'text': 'Text'
+                'text': 'Text',
+                'godot': 'Godot',
+                'shaderlab': 'ShaderLab',
+                'vite': 'Vite',
+                'tailwind': 'Tailwind CSS',
+                'nextconfig': 'Next.js',
+                'tsconfig': 'TSConfig',
+                'binary': 'Assembly' // Override binary icon to say Assembly for now since we mapped asm -> binary
             };
 
-            // Format strings to match "Visual Studio Code" style:
-            // Details: "Editing [filename] [Line Info]"
-            // State: "[workspace]"
+            // Format strings to match the user's request:
+            // Large Image Text: just the language name (e.g. "TypeScript")
+            let langName = languageLabels[iconKey];
 
-            // If details string contains line info, append it
+            // If we don't have a label (e.g. unknown extension falling back to text), use extension name
+            if (!langName) {
+                if (iconKey === 'text' && ext !== 'txt') {
+                    langName = ext.toUpperCase(); // e.g. "ASM" or "MYLANG"
+                } else {
+                    langName = filename ? ext.toUpperCase() : 'File';
+                }
+            }
+
+            // Special case overrides for nicely formatted names of unmapped extensions
+            if (ext === 'asm' || ext === 's') langName = 'Assembly';
+
+            // Details: "Editing [filename]" (+ line info if present)
             let lineInfo = '';
             if (details && details.includes('Line')) {
-                lineInfo = ` ${details}`; // details = "Line X, Col Y"
+                // Extract "Line X, Col Y" part if user passes it in 'details'
+                // The user's mock showed "Editing bootstrap_chaos.asm Line..."
+                // existing 'details' arg seems to be just "Line X, Col Y" based on usage? 
+                // Let's assume 'details' IS the string "Line X, Col Y" or null.
+                // The previous code did: `if (details && details.includes('Line'))`
+                lineInfo = ` ${details}`;
             }
 
             const fileText = filename ? `Editing ${filename}${lineInfo}` : 'Idle';
-            const workspaceText = this.currentWorkspace || 'No Workspace';
 
-            // "Editing a TypeScript file"
-            const langName = languageLabels[iconKey] || 'File';
-            const hoverText = `Editing a ${langName} file`;
+            // State: "Project (Name)"
+            const workspaceName = this.currentWorkspace || 'No Project';
+            const stateText = `Project (${workspaceName})`;
+
+            // Small Image Text: "Quin Code"
+            const smallHoverText = 'Quin Code';
 
             await window.electronAPI.discord.setActivity({
                 details: fileText,
-                state: workspaceText,
+                state: stateText,
                 largeImageKey: iconKey,
-                largeImageText: hoverText,
-                smallImageKey: 'quin_logo_large',
-                smallImageText: 'Quin Deck Beta',
+                largeImageText: langName,
+                smallImageKey: 'quin_logo_large', // Ensuring this matches user's request "quin logo in small"
+                smallImageText: smallHoverText,
                 startTimestamp: this.startTimestamp
             });
         } catch (error) {

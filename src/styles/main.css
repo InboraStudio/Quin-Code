@@ -8,8 +8,8 @@
   /* Dark theme (default) */
   --bg-primary: #111111;
   --bg-secondary: #191919;
-  --bg-tertiary: #292929;
-  --bg-hover: #3e3e42;
+  --bg-tertiary: #181818;
+  --bg-hover: #2A2D2E;
   --bg-active: #094771;
 
   --text-primary: #cccccc;
@@ -49,10 +49,10 @@
   --tab-height: 35px;
 
   /* Special UI backgrounds */
-  --menubar-bg: #2D2D30;
+  --menubar-bg: #181818;
   --menubar-border: #1e1e1e;
   --tabs-bg: #2D2D30;
-  --editor-bg: #1e1e1e;
+  --editor-bg: ##181818;
   --guide-color: rgba(255, 255, 255, 0.2);
   --guide-color-light: rgba(255, 255, 255, 0.05);
 
@@ -2525,4 +2525,199 @@ body {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--accent-primary);
+}
+
+/* ===== File Explorer Context Menu ===== */
+.file-explorer-context-menu {
+  position: fixed;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  min-width: 200px;
+  padding: 6px;
+  z-index: 10000;
+  animation: contextMenuAppear 0.15s ease-out;
+}
+
+.file-explorer-context-menu.hidden {
+  display: none;
+}
+
+@keyframes contextMenuAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+  border-radius: 5px;
+  transition: background var(--transition-fast);
+  user-select: none;
+}
+
+.context-menu-item:hover:not(.disabled) {
+  background: var(--bg-hover);
+}
+
+.context-menu-item.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.context-menu-item .material-icons {
+  font-size: 16px;
+  color: var(--text-secondary);
+}
+
+.context-menu-separator {
+  height: 1px;
+  background: var(--border-color);
+  margin: 4px 0;
+}
+
+/* Inline rename input */
+.inline-rename-input {
+  background: var(--bg-primary);
+  border: 1px solid var(--accent-primary);
+  border-radius: 3px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: var(--font-family);
+  padding: 2px 4px;
+  width: 100%;
+  min-width: 100px;
+  outline: none;
+}
+
+.inline-rename-input:focus {
+  box-shadow: 0 0 0 2px rgba(0, 122, 204, 0.3);
+}
+
+/* ===== Drag and Drop Styles for File Explorer ===== */
+.tree-node.dragging {
+  opacity: 0.4;
+  background: var(--bg-tertiary);
+}
+
+.tree-node.drop-target {
+  background: rgba(0, 122, 204, 0.2);
+  border: 1px dashed var(--accent-primary);
+  border-radius: 4px;
+}
+
+.tree-node.drop-target .node-name {
+  color: var(--accent-primary);
+}
+
+/* ===== Split Editor Panes ===== */
+
+/* Container for all editor groups */
+#editor-groups-container {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  flex: 1;
+  gap: 0;
+}
+
+/* Layout modes */
+#editor-groups-container.layout-single {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+#editor-groups-container.layout-horizontal {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
+  gap: 4px;
+}
+
+#editor-groups-container.layout-vertical {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 4px;
+}
+
+#editor-groups-container.layout-grid {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 4px;
+}
+
+/* Individual editor group */
+.editor-group {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 250px;
+  min-height: 150px;
+  overflow: hidden;
+  background: var(--editor-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Active group highlighting */
+.editor-group.active {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 1px var(--accent-primary);
+  z-index: 1;
+}
+
+/* Tabs container within group */
+.editor-group .tabs-container-group {
+  height: 30px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--tabs-bg);
+  border-bottom: 1px solid var(--border-color);
+  scrollbar-width: thin;
+}
+
+.editor-group .tabs-container-group::-webkit-scrollbar {
+  height: 4px;
+}
+
+.editor-group .tabs-container-group::-webkit-scrollbar-track {
+  background: var(--tabs-bg);
+}
+
+.editor-group .tabs-container-group::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 2px;
+}
+
+.editor-group .tabs-container-group::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Editor container within group */
+.editor-group .editor-container-group {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Ensure tabs styling works within groups */
+.editor-group .tabs {
+  display: flex;
+  gap: 0;
+  height: 100%;
 }

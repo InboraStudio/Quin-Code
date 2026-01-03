@@ -24,6 +24,9 @@ export class FileExplorer {
     private treeContainer: HTMLElement | null = null;
     private rootPath: string | null = null;
     private tree: FileNode[] = [];
+    private contextMenu: HTMLElement | null = null;
+    private clipboard: { type: 'copy' | 'cut'; path: string } | null = null;
+    private draggedItemPath: string | null = null;
 
     constructor(tabManager: TabManager, imagePreview: ImagePreview, binaryViewer: BinaryViewer, modelViewer: ModelViewer, statusBar: StatusBar) {
         this.tabManager = tabManager;
@@ -35,16 +38,520 @@ export class FileExplorer {
 
     init(): void {
         this.treeContainer = document.getElementById('file-tree');
+        this.initContextMenu();
+
+        // Close context menu when clicking outside
+        document.addEventListener('click', (e) => {
+            if (this.contextMenu && !this.contextMenu.contains(e.target as Node)) {
+                this.hideContextMenu();
+            }
+        });
+    }
+
+    private initContextMenu(): void {
+        // Create context menu element
+        this.contextMenu = document.createElement('div');
+        this.contextMenu.className = 'file-explorer-context-menu hidden';
+        this.contextMenu.innerHTML = `
+            <div class="context-menu-item" data-action="new-file">
+                <span class="material-icons">insert_drive_file</span>
+                <span>New File</span>
+            </div>
+            <div class="context-menu-item" data-action="new-folder">
+                <span class="material-icons">create_new_folder</span>
+                <span>New Folder</span>
+            </div>
+            <div class="context-menu-separator"></div>
+            <div class="context-menu-item" data-action="rename">
+                <span class="material-icons">edit</span>
+                <span>Rename</span>
+            </div>
+            <div class="context-menu-item" data-action="delete">
+                <span class="material-icons">delete</span>
+                <span>Delete</span>
+            </div>
+            <div class="context-menu-separator"></div>
+            <div class="context-menu-item" data-action="copy">
+                <span class="material-icons">content_copy</span>
+                <span>Copy</span>
+            </div>
+            <div class="context-menu-item" data-action="cut">
+                <span class="material-icons">content_cut</span>
+                <span>Cut</span>
+            </div>
+            <div class="context-menu-item" data-action="paste">
+                <span class="material-icons">content_paste</span>
+                <span>Paste</span>
+            </div>
+            <div class="context-menu-separator"></div>
+            <div class="context-menu-item" data-action="copy-path">
+                <span class="material-icons">link</span>
+                <span>Copy Path</span>
+            </div>
+            <div class="context-menu-item" data-action="reveal">
+                <span class="material-icons">folder_open</span>
+                <span>Reveal in Explorer</span>
+            </div>
+        `;
+        document.body.appendChild(this.contextMenu);
+
+        // Add click handlers to context menu items
+        this.contextMenu.addEventListener('click', (e) => {
+            const target = (e.target as HTMLElement).closest('.context-menu-item') as HTMLElement;
+            if (target) {
+                const action = target.dataset.action;
+                const contextPath = this.contextMenu?.dataset.path || '';
+                const isDirectory = this.contextMenu?.dataset.isDirectory === 'true';
+
+                this.handleContextMenuAction(action!, contextPath, isDirectory);
+                this.hideContextMenu();
+            }
+        });
     }
 
     loadTree(rootPath: string, tree: FileNode[]): void {
+        // Unwatch previous workspace if any
+        if (this.rootPath) {
+            window.electronAPI.unwatchFolder(this.rootPath);
+        }
+
         this.rootPath = rootPath;
         this.tree = tree;
         this.render();
 
         // Update workspace line count
         this.updateWorkspaceLineCount();
+
+        // Start watching the new workspace for changes
+        this.startWatching();
     }
+
+    private startWatching(): void {
+        if (!this.rootPath) return;
+
+        // Start watching this workspace
+        window.electronAPI.watchFolder(this.rootPath).then(success => {
+            if (success) {
+                console.log('📁 File watcher started for workspace');
+            } else {
+                console.warn('⚠️ Failed to start file watcher');
+            }
+        });
+
+        // Listen for file system changes
+        window.electronAPI.onFolderChanged((_event, data) => {
+            // Only refresh if the change is in our current workspace
+            if (data.workspacePath === this.rootPath) {
+                console.log('🔄 Auto-refreshing file explorer...');
+                this.refreshTreeWithState();
+            }
+        });
+    }
+
+    private async refreshTreeWithState(): Promise<void> {
+        if (!this.rootPath) return;
+
+        // Store current expanded state
+        const expandedPaths = this.getExpandedPaths();
+
+        // Refresh the tree
+        const tree = await window.electronAPI.readFolder(this.rootPath);
+        this.tree = tree;
+        this.render();
+
+        // Restore expanded state
+        this.restoreExpandedPaths(expandedPaths);
+
+        // Update workspace line count when files change
+        this.updateWorkspaceLineCount();
+    }
+
+    private getExpandedPaths(): Set<string> {
+        const expandedPaths = new Set<string>();
+
+        const collectExpanded = (nodes: FileNode[]) => {
+            nodes.forEach(node => {
+                if (node.isDirectory && node.expanded) {
+                    expandedPaths.add(node.path);
+                    if (node.children) {
+                        collectExpanded(node.children);
+                    }
+                }
+            });
+        };
+
+        collectExpanded(this.tree);
+        return expandedPaths;
+    }
+
+    private restoreExpandedPaths(expandedPaths: Set<string>): void {
+        const restore = (nodes: FileNode[]) => {
+            nodes.forEach(node => {
+                if (node.isDirectory && expandedPaths.has(node.path)) {
+                    node.expanded = true;
+                    if (node.children) {
+                        restore(node.children);
+                    }
+                }
+            });
+        };
+
+        restore(this.tree);
+    }
+
+    private showContextMenu(x: number, y: number, path: string, isDirectory: boolean): void {
+        if (!this.contextMenu) return;
+
+        // Store context info
+        this.contextMenu.dataset.path = path;
+        this.contextMenu.dataset.isDirectory = String(isDirectory);
+
+        // Position the menu
+        this.contextMenu.style.left = `${x}px`;
+        this.contextMenu.style.top = `${y}px`;
+        this.contextMenu.classList.remove('hidden');
+
+        // Update paste item state
+        const pasteItem = this.contextMenu.querySelector('[data-action="paste"]') as HTMLElement;
+        if (pasteItem) {
+            if (this.clipboard && isDirectory) {
+                pasteItem.classList.remove('disabled');
+            } else {
+                pasteItem.classList.add('disabled');
+            }
+        }
+    }
+
+    private hideContextMenu(): void {
+        if (this.contextMenu) {
+            this.contextMenu.classList.add('hidden');
+        }
+    }
+
+    private async handleContextMenuAction(action: string, contextPath: string, isDirectory: boolean): Promise<void> {
+        try {
+            switch (action) {
+                case 'new-file':
+                    await this.createNewFile(isDirectory ? contextPath : this.getParentPath(contextPath));
+                    break;
+
+                case 'new-folder':
+                    await this.createNewFolder(isDirectory ? contextPath : this.getParentPath(contextPath));
+                    break;
+
+                case 'rename':
+                    await this.renameItem(contextPath);
+                    break;
+
+                case 'delete':
+                    await this.deleteItem(contextPath);
+                    break;
+
+                case 'copy':
+                    this.clipboard = { type: 'copy', path: contextPath };
+                    this.statusBar.showMessage(`Copied: ${contextPath.split(/[/\\\\]/).pop()}`, 2000);
+                    break;
+
+                case 'cut':
+                    this.clipboard = { type: 'cut', path: contextPath };
+                    this.statusBar.showMessage(`Cut: ${contextPath.split(/[/\\\\]/).pop()}`, 2000);
+                    break;
+
+                case 'paste':
+                    if (this.clipboard && isDirectory) {
+                        await this.pasteItem(contextPath);
+                    }
+                    break;
+
+                case 'copy-path':
+                    await navigator.clipboard.writeText(contextPath);
+                    this.statusBar.showMessage('Path copied to clipboard', 2000);
+                    break;
+
+                case 'reveal':
+                    const result = await window.electronAPI.showItemInFolder(contextPath);
+                    if (!result.success) {
+                        this.statusBar.showMessage(`Failed to reveal: ${result.error}`, 3000);
+                    }
+                    break;
+            }
+        } catch (error) {
+            console.error('Context menu action failed:', error);
+            this.statusBar.showMessage(`Action failed: ${error}`, 3000);
+        }
+    }
+
+    private async createNewFile(dirPath: string): Promise<void> {
+        // Create a temporary placeholder file entry in the tree and show inline input
+        const tempName = 'untitled.txt';
+
+        // First create the file, then allow rename
+        const result = await window.electronAPI.createFile(dirPath, tempName);
+        if (result.success && result.path) {
+            // File watcher will refresh, then we trigger inline rename
+            setTimeout(() => {
+                this.triggerInlineRename(result.path!, true);
+            }, 400);
+        } else {
+            this.statusBar.showMessage(`Failed to create file: ${result.error}`, 3000);
+        }
+    }
+
+    private async createNewFolder(dirPath: string): Promise<void> {
+        const tempName = 'New Folder';
+
+        const result = await window.electronAPI.createFolder(dirPath, tempName);
+        if (result.success && result.path) {
+            // File watcher will refresh, then we trigger inline rename
+            setTimeout(() => {
+                this.triggerInlineRename(result.path!, true);
+            }, 400);
+        } else {
+            this.statusBar.showMessage(`Failed to create folder: ${result.error}`, 3000);
+        }
+    }
+
+    private async renameItem(itemPath: string): Promise<void> {
+        this.triggerInlineRename(itemPath, false);
+    }
+
+    private triggerInlineRename(itemPath: string, selectAll: boolean): void {
+        // Find the node element by path
+        const nodeEls = this.treeContainer?.querySelectorAll('.tree-node');
+        if (!nodeEls) return;
+
+        let targetNode: HTMLElement | null = null;
+        nodeEls.forEach(el => {
+            const nameEl = el.querySelector('.node-name');
+            if (nameEl && (el as HTMLElement).dataset.path === itemPath) {
+                targetNode = el as HTMLElement;
+            }
+        });
+
+        // If not found by dataset, search by name matching
+        if (!targetNode) {
+            const fileName = itemPath.split(/[/\\]/).pop();
+            nodeEls.forEach(el => {
+                const nameEl = el.querySelector('.node-name');
+                if (nameEl && nameEl.textContent === fileName) {
+                    targetNode = el as HTMLElement;
+                }
+            });
+        }
+
+        if (!targetNode) {
+            this.statusBar.showMessage('Could not find item to rename', 2000);
+            return;
+        }
+
+        const nameEl = (targetNode as HTMLElement).querySelector('.node-name');
+        if (!nameEl) return;
+
+        const oldName = nameEl.textContent || '';
+        const parentPath = this.getParentPath(itemPath);
+
+        // Create inline input
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'inline-rename-input';
+        input.value = oldName;
+
+        // Replace name with input
+        nameEl.textContent = '';
+        nameEl.appendChild(input);
+
+        // Focus and select
+        input.focus();
+        if (selectAll) {
+            input.select();
+        } else {
+            // Select without extension
+            const dotIndex = oldName.lastIndexOf('.');
+            if (dotIndex > 0) {
+                input.setSelectionRange(0, dotIndex);
+            } else {
+                input.select();
+            }
+        }
+
+        const commitRename = async () => {
+            const newName = input.value.trim();
+            input.remove();
+            nameEl.textContent = newName || oldName;
+
+            if (!newName || newName === oldName) return;
+
+            const newPath = `${parentPath}${parentPath.includes('/') ? '/' : '\\'}${newName}`;
+            const result = await window.electronAPI.renameFile(itemPath, newPath);
+
+            if (result.success) {
+                this.statusBar.showMessage(`Renamed to: ${newName}`, 2000);
+            } else {
+                nameEl.textContent = oldName;
+                this.statusBar.showMessage(`Failed to rename: ${result.error}`, 3000);
+            }
+        };
+
+        const cancelRename = () => {
+            input.remove();
+            nameEl.textContent = oldName;
+        };
+
+        input.addEventListener('blur', () => commitRename());
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                input.blur();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                cancelRename();
+            }
+            e.stopPropagation();
+        });
+        input.addEventListener('click', (e) => e.stopPropagation());
+    }
+
+    private async deleteItem(path: string): Promise<void> {
+        const fileName = path.split(/[/\\]/).pop();
+        if (!confirm(`Move "${fileName}" to trash?`)) return;
+
+        const result = await window.electronAPI.deleteFile(path);
+        if (result.success) {
+            this.statusBar.showMessage(`Deleted: ${fileName}`, 2000);
+            // File watcher will auto-refresh
+        } else {
+            this.statusBar.showMessage(`Failed to delete: ${result.error}`, 3000);
+        }
+    }
+
+    private async pasteItem(destPath: string): Promise<void> {
+        if (!this.clipboard) return;
+
+        const sourcePath = this.clipboard.path;
+        const fileName = sourcePath.split(/[/\\\\]/).pop();
+
+        if (this.clipboard.type === 'copy') {
+            const result = await window.electronAPI.copyFile(sourcePath, destPath);
+            if (result.success) {
+                this.statusBar.showMessage(`Copied: ${fileName}`, 2000);
+                // File watcher will auto-refresh
+            } else {
+                this.statusBar.showMessage(`Failed to copy: ${result.error}`, 3000);
+            }
+        } else {
+            // Move file
+            const result = await window.electronAPI.moveFile(sourcePath, destPath);
+            if (result.success) {
+                this.statusBar.showMessage(`Moved: ${fileName}`, 2000);
+                this.clipboard = null; // Clear clipboard after cut operation
+                // File watcher will auto-refresh
+            } else {
+                this.statusBar.showMessage(`Failed to move: ${result.error}`, 3000);
+            }
+        }
+    }
+
+    private getParentPath(path: string): string {
+        return path.substring(0, path.lastIndexOf(path.includes('/') ? '/' : '\\'));
+    }
+
+    private setupDragHandlers(nodeEl: HTMLElement, node: FileNode): void {
+        // Drag start - store the dragged item path
+        nodeEl.addEventListener('dragstart', (e) => {
+            e.stopPropagation();
+            this.draggedItemPath = node.path;
+            nodeEl.classList.add('dragging');
+
+            // Set drag data
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', node.path);
+            }
+        });
+
+        // Drag end - cleanup
+        nodeEl.addEventListener('dragend', (e) => {
+            e.stopPropagation();
+            this.draggedItemPath = null;
+            nodeEl.classList.remove('dragging');
+
+            // Remove all drop-target classes
+            this.treeContainer?.querySelectorAll('.drop-target').forEach(el => {
+                el.classList.remove('drop-target');
+            });
+        });
+
+        // Only directories can be drop targets
+        if (node.isDirectory) {
+            // Drag over - allow drop
+            nodeEl.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                // Don't allow dropping on itself or its children
+                if (this.draggedItemPath && !this.isChildPath(this.draggedItemPath, node.path)) {
+                    if (e.dataTransfer) {
+                        e.dataTransfer.dropEffect = 'move';
+                    }
+                    nodeEl.classList.add('drop-target');
+                }
+            });
+
+            // Drag leave - remove visual feedback
+            nodeEl.addEventListener('dragleave', (e) => {
+                e.stopPropagation();
+                nodeEl.classList.remove('drop-target');
+            });
+
+            // Drop - move the file/folder
+            nodeEl.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                nodeEl.classList.remove('drop-target');
+
+                if (!this.draggedItemPath) return;
+
+                const sourcePath = this.draggedItemPath;
+                const destPath = node.path;
+
+                // Don't allow dropping on itself or its parent
+                if (sourcePath === destPath || this.isChildPath(sourcePath, destPath)) {
+                    return;
+                }
+
+                // Don't allow dropping into same parent folder
+                const sourceParent = this.getParentPath(sourcePath);
+                if (sourceParent === destPath) {
+                    return;
+                }
+
+                const fileName = sourcePath.split(/[/\\]/).pop();
+
+                try {
+                    const result = await window.electronAPI.moveFile(sourcePath, destPath);
+                    if (result.success) {
+                        this.statusBar.showMessage(`Moved: ${fileName}`, 2000);
+                        // File watcher will auto-refresh the tree
+                    } else {
+                        this.statusBar.showMessage(`Failed to move: ${result.error}`, 3000);
+                    }
+                } catch (error) {
+                    console.error('Drag and drop move failed:', error);
+                    this.statusBar.showMessage(`Move failed: ${error}`, 3000);
+                }
+
+                this.draggedItemPath = null;
+            });
+        }
+    }
+
+    // Check if targetPath is a child of sourcePath (to prevent dropping folder into itself)
+    private isChildPath(sourcePath: string, targetPath: string): boolean {
+        const normalizedSource = sourcePath.replace(/\\/g, '/').toLowerCase();
+        const normalizedTarget = targetPath.replace(/\\/g, '/').toLowerCase();
+        return normalizedTarget.startsWith(normalizedSource + '/');
+    }
+
 
     private render(): void {
         if (!this.treeContainer) return;
@@ -86,6 +593,9 @@ export class FileExplorer {
         nodes.forEach(node => {
             const nodeEl = document.createElement('div');
             nodeEl.className = `tree-node ${node.isDirectory ? 'directory' : 'file'}`;
+            nodeEl.setAttribute('draggable', 'true');
+            nodeEl.dataset.path = node.path;
+            nodeEl.dataset.isDirectory = String(node.isDirectory);
             // Removed manual padding - using CSS structural indentation instead
 
             if (node.isDirectory) {
@@ -131,6 +641,16 @@ export class FileExplorer {
                     }
                 });
 
+                // Add context menu
+                nodeEl.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.showContextMenu(e.clientX, e.clientY, node.path, true);
+                });
+
+                // Drag and Drop handlers for directories
+                this.setupDragHandlers(nodeEl, node);
+
                 container.appendChild(nodeEl);
 
                 // Render children if expanded
@@ -159,6 +679,16 @@ export class FileExplorer {
                     e.stopPropagation();
                     await this.openFile(node.path, node.name);
                 });
+
+                // Add context menu
+                nodeEl.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    this.showContextMenu(e.clientX, e.clientY, node.path, false);
+                });
+
+                // Drag handlers for files (files can only be dragged, not dropped onto)
+                this.setupDragHandlers(nodeEl, node);
 
                 container.appendChild(nodeEl);
             }

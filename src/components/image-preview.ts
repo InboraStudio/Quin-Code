@@ -12,6 +12,7 @@ export class ImagePreview {
     private isDragging: boolean = false;
     private dragStart: { x: number; y: number } = { x: 0, y: 0 };
     private translate: { x: number; y: number } = { x: 0, y: 0 };
+    private editorToHide: HTMLElement | null = null;
 
     // PDF-specific properties
     private pdfDocument: any = null;
@@ -210,11 +211,18 @@ export class ImagePreview {
     }
 
     // Show image inline in the editor area (called by TabManager)
-    showInline(imageData: string, fileName: string, filePath: string, fileSize: number): void {
+    showInline(imageData: string, fileName: string, filePath: string, fileSize: number, parent: HTMLElement, editorToHide: HTMLElement): void {
         if (!this.container) {
             this.createContainer();
             this.setupEventListeners();
         }
+
+        // Reparent container if needed
+        if (this.container && this.container.parentElement !== parent) {
+            parent.appendChild(this.container);
+        }
+
+        this.editorToHide = editorToHide;
 
         this.currentImagePath = filePath;
         this.currentMode = 'image';
@@ -256,18 +264,26 @@ export class ImagePreview {
             this.container?.classList.remove('hidden');
 
             // Hide the editor container
-            const editorContainer = document.getElementById('editor-container');
-            editorContainer?.classList.add('hidden');
+            if (this.editorToHide) {
+                this.editorToHide.classList.add('hidden');
+            }
         }
     }
 
 
     // Show PDF inline in the editor area (called by TabManager)
-    async showPdf(pdfData: ArrayBuffer, fileName: string, filePath: string, fileSize: number): Promise<void> {
+    async showPdf(pdfData: ArrayBuffer, fileName: string, filePath: string, fileSize: number, parent: HTMLElement, editorToHide: HTMLElement): Promise<void> {
         if (!this.container) {
             this.createContainer();
             this.setupEventListeners();
         }
+
+        // Reparent container
+        if (this.container && this.container.parentElement !== parent) {
+            parent.appendChild(this.container);
+        }
+
+        this.editorToHide = editorToHide;
 
         this.currentImagePath = filePath;
         this.currentMode = 'pdf';
@@ -324,8 +340,9 @@ export class ImagePreview {
             this.container?.classList.remove('hidden');
 
             // Hide the editor container
-            const editorContainer = document.getElementById('editor-container');
-            editorContainer?.classList.add('hidden');
+            if (this.editorToHide) {
+                this.editorToHide.classList.add('hidden');
+            }
         } catch (error) {
             console.error('Error loading PDF:', error);
         }
@@ -408,8 +425,10 @@ export class ImagePreview {
         this.container?.classList.add('hidden');
 
         // Show the editor container
-        const editorContainer = document.getElementById('editor-container');
-        editorContainer?.classList.remove('hidden');
+        if (this.editorToHide) {
+            this.editorToHide.classList.remove('hidden');
+            this.editorToHide = null;
+        }
 
         // Hide PDF controls
         const pdfControls = this.container?.querySelectorAll('.pdf-controls');
@@ -437,8 +456,14 @@ export class ImagePreview {
         // Read the image file as base64
         const result = await window.electronAPI.readImage(filePath);
         if (result.success && result.dataUrl) {
-            // Use showInline to display
-            this.showInline(result.dataUrl, fileName, filePath, result.size || 0);
+            // Use showInline to display - Default to global editor container for legacy calls
+            // This assumes legacy calls happen on the main view
+            const editorArea = document.getElementById('editor-area');
+            const editorContainer = document.getElementById('editor-container');
+
+            if (editorArea && editorContainer) {
+                this.showInline(result.dataUrl, fileName, filePath, result.size || 0, editorArea, editorContainer);
+            }
         } else {
             console.error('Failed to load image:', result.error);
         }
