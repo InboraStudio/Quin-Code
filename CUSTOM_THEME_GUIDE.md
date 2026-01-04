@@ -45,7 +45,7 @@ rules: [
 
 ```typescript
 colors: {
-    'editor.background': '#282C34',           // Editor background
+    'editor.background': '#0055ffff',           // Editor background
     'editor.foreground': '#D7DAE0',           // Default text color
     'editor.lineHighlightBackground': '#ffc2de1f', // Current line highlight
     'editor.selectionBackground': '#505663',  // Selected text background

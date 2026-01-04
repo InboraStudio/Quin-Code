@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy"
-        content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: file:; worker-src 'self' blob:; connect-src 'self' blob:;">
+        content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' data: https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: file: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://unpkg.com https://staticimgly.com;">
     <title>QuinCode Editor</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,8 +14,11 @@
     <link rel="stylesheet" href="./src/styles/main.css">
     <link rel="stylesheet" href="./src/styles/terminal.css">
     <link rel="stylesheet" href="./src/styles/shortcuts-panel.css">
+    <link rel="stylesheet" href="./src/styles/binary-viewer.css">
     <link rel="stylesheet" href="./src/styles/model-viewer.css">
+    <link rel="stylesheet" href="./src/styles/audio-viewer.css">
     <link rel="stylesheet" href="./src/styles/algorithm-visualizer.css">
+    <link rel="stylesheet" href="./src/styles/markdown-preview.css">
 </head>
 
 <body class="bg-background text-foreground antialiased overflow-hidden">
@@ -80,6 +83,7 @@
                     <img src="./utility Icons/icons8-moon-and-stars-100.png" alt="Theme"
                         class="icon-img theme-icon w-4 h-4 opacity-70">
                 </button>
+
             </div>
 
         </div>

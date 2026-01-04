@@ -97,6 +97,9 @@ export default defineConfig({
             '@': resolve(__dirname, 'src')
         }
     },
+    optimizeDeps: {
+        include: ['tui-image-editor']
+    },
     build: {
         // Copy public assets (including pdf.worker.min.js) to dist
         copyPublicDir: true,

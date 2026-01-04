@@ -7,21 +7,28 @@ import { FileExplorer } from './components/file-explorer';
 import { StatusBar } from './components/status-bar';
 import { FindReplace } from './components/find-replace';
 import { EditorManager } from './components/editor';
-import { KeybindingsManager } from './core/keybindings';
 import { ImagePreview } from './components/image-preview';
 import { BinaryViewer } from './components/binary-viewer';
 import { ModelViewer } from './components/model-viewer';
+import { AudioViewer } from './components/audio-viewer';
+import { MarkdownPreview } from './components/markdown-preview';
 import { MenuBarManager } from './components/menubar';
 import { LayoutManager } from './components/layout';
 import { DiscordRPC } from './tools/DiscordRPC';
 import { TerminalManager } from './components/terminal-manager';
 import { SystemMonitor } from './components/system-monitor';
 import { errorHandler, handleError, ErrorCategory, ErrorSeverity } from './utils/error-handler';
-import { shortcutsManager, ShortcutsManager } from './core/shortcuts-manager';
+import { shortcutsManager, ShortcutsManager, ShortcutSettings, PresetName } from './core/shortcuts-manager';
 import { ShortcutsPanel } from './components/shortcuts-panel';
 import { ShortcutsWelcome } from './components/shortcuts-welcome';
 import { AlgorithmVisualizer } from './components/algorithm-visualizer';
+import { UnsupportedFileWarning } from './components/unsupported-file-warning';
 
+// Extended settings interface for shortcuts
+interface ExtendedSettings {
+    shortcuts?: ShortcutSettings;
+    [key: string]: any;
+}
 // Initialize managers
 let settingsManager: SettingsManager;
 let themeManager: ThemeManager;
@@ -30,16 +37,18 @@ let fileExplorer: FileExplorer;
 let statusBar: StatusBar;
 let findReplace: FindReplace;
 let editorManager: EditorManager;
-let keybindingsManager: KeybindingsManager;
 let imagePreview: ImagePreview;
 let binaryViewer: BinaryViewer;
 let modelViewer: ModelViewer;
+let audioViewer: AudioViewer;
+let markdownPreview: MarkdownPreview;
 let menuBarManager: MenuBarManager;
 let terminalManager: TerminalManager;
 let systemMonitor: SystemMonitor;
 let shortcutsPanel: ShortcutsPanel;
 let shortcutsWelcome: ShortcutsWelcome;
 let algorithmVisualizer: AlgorithmVisualizer;
+let unsupportedFileWarning: UnsupportedFileWarning;
 
 // Monaco workers are handled by vite-plugin-monaco-editor
 
@@ -101,27 +110,29 @@ async function init() {
         modelViewer = new ModelViewer();
         modelViewer.init();
 
-        // Initialize tab manager (needs imagePreview, binaryViewer, and modelViewer)
-        tabManager = new TabManager(editorManager, settingsManager, imagePreview, binaryViewer, modelViewer);
+        // Initialize audio viewer
+        audioViewer = new AudioViewer();
+        audioViewer.init();
+
+        // Initialize markdown preview
+        markdownPreview = new MarkdownPreview();
+        markdownPreview.init();
+
+        // Initialize tab manager (needs imagePreview, binaryViewer, modelViewer, audioViewer, markdownPreview)
+        tabManager = new TabManager(editorManager, settingsManager, imagePreview, binaryViewer, modelViewer, audioViewer, markdownPreview);
         tabManager.init();
 
-        // Initialize file explorer (needs tabManager, imagePreview, binaryViewer, modelViewer, and statusBar)
-        fileExplorer = new FileExplorer(tabManager, imagePreview, binaryViewer, modelViewer, statusBar);
+        // Initialize unsupported file warning dialog
+        unsupportedFileWarning = new UnsupportedFileWarning();
+        unsupportedFileWarning.init();
+
+        // Initialize file explorer (needs tabManager, imagePreview, binaryViewer, modelViewer, statusBar, and unsupportedFileWarning)
+        fileExplorer = new FileExplorer(tabManager, imagePreview, binaryViewer, modelViewer, statusBar, unsupportedFileWarning);
         fileExplorer.init();
 
         // Initialize find/replace
         findReplace = new FindReplace(editorManager);
         findReplace.init();
-
-        // OLD KEYBINDINGS MANAGER - DISABLED (replaced by shortcuts-manager)
-        // keybindingsManager = new KeybindingsManager(
-        //     editorManager,
-        //     tabManager,
-        //     findReplace,
-        //     settingsManager,
-        //     themeManager
-        // );
-        // keybindingsManager.init();
 
         // Initialize custom menu bar
         menuBarManager = new MenuBarManager();
@@ -209,6 +220,8 @@ function setupUIListeners() {
     document.getElementById('btn-replace')?.addEventListener('click', () => findReplace.show('replace'));
     document.getElementById('btn-settings')?.addEventListener('click', () => toggleSettingsPanel());
     document.getElementById('btn-theme')?.addEventListener('click', () => themeManager.toggle());
+
+
 
     // Sidebar buttons
     document.getElementById('btn-open-folder')?.addEventListener('click', () => window.electronAPI.openFolder());
@@ -459,9 +472,9 @@ function hideWelcomeScreen() {
  * Initialize the shortcuts system and register action handlers
  */
 async function initializeShortcuts(): Promise<void> {
-    // Load shortcuts settings
-    const settings = settingsManager.getSettings();
-    const shortcutSettings = (settings as any).shortcuts;
+    // Load shortcuts settings with proper typing
+    const settings = settingsManager.getSettings() as ExtendedSettings;
+    const shortcutSettings = settings.shortcuts;
 
     if (shortcutSettings) {
         await shortcutsManager.init(shortcutSettings);
@@ -518,14 +531,14 @@ function registerShortcutActions(): void {
  * Check if this is the first run and show welcome screen
  */
 function checkFirstRun(): void {
-    const settings = settingsManager.getSettings();
-    const shortcutSettings = (settings as any).shortcuts;
+    const settings = settingsManager.getSettings() as ExtendedSettings;
+    const shortcutSettings = settings.shortcuts;
 
     // Show welcome if shortcuts haven't been set up yet (first run)
     // OR if showWelcome is explicitly true
     if (!shortcutSettings || !shortcutSettings.preset || shortcutSettings.showWelcome === true) {
         console.log('🎉 First launch detected - showing shortcuts welcome screen');
-        shortcutsWelcome.show(async (preset) => {
+        shortcutsWelcome.show(async (preset: PresetName) => {
             console.log(`✅ User selected preset: ${preset}`);
             // Save the shortcut settings
             await settingsManager.update({
@@ -535,7 +548,7 @@ function checkFirstRun(): void {
                     customOverrides: {},
                     showWelcome: false
                 }
-            } as any);
+            });
 
             // Reload shortcuts with selected preset
             await shortcutsManager.switchPreset(preset);
@@ -575,7 +588,6 @@ export {
     statusBar,
     findReplace,
     editorManager,
-    // keybindingsManager, // Disabled - replaced by shortcuts-manager
     imagePreview,
     systemMonitor,
     hideWelcomeScreen,

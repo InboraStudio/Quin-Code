@@ -31,6 +31,17 @@ export class TerminalManager {
         window.addEventListener('toggle-terminal', () => {
             this.togglePanel();
         });
+
+        // Listen for theme changes to update terminal colors
+        window.addEventListener('theme-changed', () => {
+            this.updateAllThemes();
+        });
+    }
+
+    public updateAllThemes(): void {
+        this.terminals.forEach(terminal => {
+            terminal.updateTheme();
+        });
     }
 
     private setupEventListeners(): void {
@@ -80,12 +91,28 @@ export class TerminalManager {
                 document.body.style.userSelect = 'none';
             };
 
+            let animationFrameId: number | null = null;
+
             const mousemoveHandler = (e: MouseEvent) => {
                 if (!isResizing || !this.panel) return;
-                const deltaY = startY - e.clientY;
-                const newHeight = Math.max(100, Math.min(window.innerHeight * 0.8, startHeight + deltaY));
-                this.panel.style.height = `${newHeight}px`;
-                this.resizeAll();
+
+                // Prevent excessive updates
+                if (animationFrameId) return;
+
+                animationFrameId = requestAnimationFrame(() => {
+                    if (!this.panel) return;
+                    const deltaY = startY - e.clientY;
+                    const newHeight = Math.max(100, Math.min(window.innerHeight * 0.8, startHeight + deltaY));
+                    this.panel.style.height = `${newHeight}px`;
+
+                    try {
+                        this.resizeAll();
+                    } catch (err) {
+                        console.error('Error resizing terminals:', err);
+                    }
+
+                    animationFrameId = null;
+                });
             };
 
             const mouseupHandler = () => {

@@ -205,7 +205,7 @@ export class EditorManager {
             ],
             colors: {
                 // Editor colors
-                'editor.background': '#282C34',
+                'editor.background': '#181818',
                 'editor.foreground': '#D7DAE0',
                 'editor.lineHighlightBackground': '#ffc2de1f',
                 'editor.selectionBackground': '#505663',
@@ -232,13 +232,13 @@ export class EditorManager {
                 'editor.findMatchHighlightBackground': '#5f2d3a',
 
                 // Widgets
-                'editorWidget.background': '#21252B',
-                'editorWidget.border': '#181A1F',
-                'editorSuggestWidget.background': '#21252B',
-                'editorSuggestWidget.border': '#181A1F',
+                'editorWidget.background': '#1f1f1f',
+                'editorWidget.border': '#2d2d2d',
+                'editorSuggestWidget.background': '#1f1f1f',
+                'editorSuggestWidget.border': '#2d2d2d',
                 'editorSuggestWidget.selectedBackground': '#2C313A',
-                'editorHoverWidget.background': '#21252B',
-                'editorHoverWidget.border': '#181A1F',
+                'editorHoverWidget.background': '#1f1f1f',
+                'editorHoverWidget.border': '#2d2d2d',
 
                 // Errors and warnings
                 'editorError.foreground': '#f3518c',

@@ -2,8 +2,10 @@
 
 import { TabManager } from './tabs';
 import { ImagePreview } from './image-preview';
+import { MarkdownPreview } from './markdown-preview';
 import { BinaryViewer } from './binary-viewer';
 import { ModelViewer } from './model-viewer';
+import { UnsupportedFileWarning } from './unsupported-file-warning';
 import { getFileIcon, getFolderIcon } from '../utils/file-icons';
 import { StatusBar } from './status-bar';
 
@@ -21,6 +23,7 @@ export class FileExplorer {
     private binaryViewer: BinaryViewer;
     private modelViewer: ModelViewer;
     private statusBar: StatusBar;
+    private unsupportedFileWarning: UnsupportedFileWarning;
     private treeContainer: HTMLElement | null = null;
     private rootPath: string | null = null;
     private tree: FileNode[] = [];
@@ -28,12 +31,20 @@ export class FileExplorer {
     private clipboard: { type: 'copy' | 'cut'; path: string } | null = null;
     private draggedItemPath: string | null = null;
 
-    constructor(tabManager: TabManager, imagePreview: ImagePreview, binaryViewer: BinaryViewer, modelViewer: ModelViewer, statusBar: StatusBar) {
+    constructor(
+        tabManager: TabManager,
+        imagePreview: ImagePreview,
+        binaryViewer: BinaryViewer,
+        modelViewer: ModelViewer,
+        statusBar: StatusBar,
+        unsupportedFileWarning: UnsupportedFileWarning
+    ) {
         this.tabManager = tabManager;
         this.imagePreview = imagePreview;
         this.binaryViewer = binaryViewer;
         this.modelViewer = modelViewer;
         this.statusBar = statusBar;
+        this.unsupportedFileWarning = unsupportedFileWarning;
     }
 
     init(): void {
@@ -737,7 +748,38 @@ export class FileExplorer {
                 this.statusBar.showMessage(`❌ Failed to open ${fileName}: ${result.error || 'Unknown error'}`, 4000);
                 console.error('Failed to read PDF:', result.error);
             }
+        } else if (this.isAudioFile(fileName)) {
+            // Read audio and open as audio tab (simplified HTML5 audio player)
+            const result = await window.electronAPI.readBinary(filePath);
+            if (result.success && result.data) {
+                this.tabManager.openAudioFile(filePath, result.data, result.size || 0);
+            } else {
+                // USER-FACING ERROR NOTIFICATION
+                this.statusBar.showMessage(`❌ Failed to open ${fileName}: ${result.error || 'Unknown error'}`, 4000);
+                console.error('Failed to read audio:', result.error);
+            }
+        } else if (MarkdownPreview.isMarkdownFile(fileName)) {
+            // Read as text but open with markdown preview
+            const result = await window.electronAPI.readFile(filePath);
+            if (result.success && result.content !== undefined) {
+                this.tabManager.openMarkdownFile(filePath, result.content);
+            } else {
+                this.statusBar.showMessage(`❌ Failed to open ${fileName}: ${result.error || 'Unknown error'}`, 4000);
+                console.error('Failed to read markdown:', result.error);
+            }
         } else {
+            // Check for potentially unsupported files before opening
+            const warningInfo = UnsupportedFileWarning.shouldWarn(fileName);
+
+            if (warningInfo) {
+                warningInfo.filePath = filePath;
+                const choice = await this.unsupportedFileWarning.show(warningInfo);
+
+                if (choice === 'cancel') {
+                    return; // User chose not to open
+                }
+            }
+
             // Open with text editor
             const result = await window.electronAPI.readFile(filePath);
             if (result.success && result.content !== undefined) {
@@ -748,6 +790,11 @@ export class FileExplorer {
                 console.error('Failed to read file:', result.error);
             }
         }
+    }
+
+    private isAudioFile(fileName: string): boolean {
+        const audioExtensions = ['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac', '.opus', '.wma', '.webm'];
+        return audioExtensions.some(ext => fileName.toLowerCase().endsWith(ext));
     }
 
     // Use shared utility

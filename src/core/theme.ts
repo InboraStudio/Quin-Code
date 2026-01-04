@@ -37,6 +37,9 @@ export class ThemeManager {
         document.body.classList.remove('theme-dark', 'theme-light');
         document.body.classList.add(`theme-${theme}`);
         this.updateThemeButton();
+
+        // Notify other components
+        window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme } }));
     }
 
     private updateThemeButton(): void {

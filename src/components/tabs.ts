@@ -6,6 +6,8 @@ import { SettingsManager } from '../core/settings';
 import { ImagePreview } from './image-preview';
 import { BinaryViewer } from './binary-viewer';
 import { ModelViewer } from './model-viewer';
+import { AudioViewer } from './audio-viewer';
+import { MarkdownPreview } from './markdown-preview';
 import { EditorGroup, Tab } from './editor-group';
 
 export class TabManager {
@@ -18,6 +20,8 @@ export class TabManager {
     private imagePreview: ImagePreview;
     private binaryViewer: BinaryViewer;
     private modelViewer: ModelViewer;
+    private audioViewer: AudioViewer;
+    private markdownPreview: MarkdownPreview;
 
     private splitViewContainer: HTMLElement | null = null;
 
@@ -26,13 +30,17 @@ export class TabManager {
         settingsManager: SettingsManager,
         imagePreview: ImagePreview,
         binaryViewer: BinaryViewer,
-        modelViewer: ModelViewer
+        modelViewer: ModelViewer,
+        audioViewer: AudioViewer,
+        markdownPreview: MarkdownPreview
     ) {
         this.mainEditorManager = editorManager;
         this.settingsManager = settingsManager;
         this.imagePreview = imagePreview;
         this.binaryViewer = binaryViewer;
         this.modelViewer = modelViewer;
+        this.audioViewer = audioViewer;
+        this.markdownPreview = markdownPreview;
     }
 
     init(): void {
@@ -84,6 +92,8 @@ export class TabManager {
             this.imagePreview,
             this.binaryViewer,
             this.modelViewer,
+            this.audioViewer,
+            this.markdownPreview,
             {
                 tabsContainer: existingTabsContainer,
                 editorContainer: existingEditorContainer,
@@ -131,19 +141,28 @@ export class TabManager {
     }
 
     openImageFile(filePath: string, imageData: string, imageSize: number): void {
-        // Find existing tab? Or open in active group
-        // Just delegate to active group
-        // Note: EditorGroup currently doesn't implement openImageFile properly yet in my snippet
-        // But let's assume it does or we add it safely.
-        // Since I made a simplified EditorGroup, I should ensure it handles this.
-        // Fallback: Just log or todo.
-        console.warn('Image support pending refactor in split view');
+        this.activeGroup?.openImageFile(filePath, imageData, imageSize);
     }
 
-    // ... Stubbing other open methods ...
-    openPdfFile(f: string, d: ArrayBuffer, s: number) { console.warn('PDF pending'); }
-    openBinaryFile(f: string, d: ArrayBuffer, s: number) { console.warn('Binary pending'); }
-    openModelFile(f: string, d: ArrayBuffer, s: number) { console.warn('Model pending'); }
+    openPdfFile(filePath: string, pdfData: ArrayBuffer, pdfSize: number): void {
+        this.activeGroup?.openPdfFile(filePath, pdfData, pdfSize);
+    }
+
+    openBinaryFile(filePath: string, binaryData: ArrayBuffer, binarySize: number): void {
+        this.activeGroup?.openBinaryFile(filePath, binaryData, binarySize);
+    }
+
+    openModelFile(filePath: string, modelData: ArrayBuffer, modelSize: number): void {
+        this.activeGroup?.openModelFile(filePath, modelData, modelSize);
+    }
+
+    openAudioFile(filePath: string, audioData: ArrayBuffer, audioSize: number): void {
+        this.activeGroup?.openAudioFile(filePath, audioData, audioSize);
+    }
+
+    openMarkdownFile(filePath: string, content: string): void {
+        this.activeGroup?.openMarkdownFile(filePath, content);
+    }
 
     saveCurrentTab(): Promise<void> {
         // We need to implement save logic in EditorGroup or call back
@@ -204,7 +223,9 @@ export class TabManager {
             this.statusBarShim(),
             this.imagePreview,
             this.binaryViewer,
-            this.modelViewer
+            this.modelViewer,
+            this.audioViewer,
+            this.markdownPreview
         );
 
         newGroup.init();

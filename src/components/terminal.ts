@@ -23,27 +23,7 @@ export class TerminalInstance {
             cursorBlink: true,
             fontSize: 14,
             fontFamily: 'Consolas, "Courier New", monospace',
-            theme: {
-                background: '#111111',
-                foreground: '#cccccc',
-                cursor: '#ffffff',
-                black: '#000000',
-                red: '#cd3131',
-                green: '#0dbc79',
-                yellow: '#e5e510',
-                blue: '#2472c8',
-                magenta: '#bc3fbc',
-                cyan: '#11a8cd',
-                white: '#e5e5e5',
-                brightBlack: '#666666',
-                brightRed: '#f14c4c',
-                brightGreen: '#23d18b',
-                brightYellow: '#f5f543',
-                brightBlue: '#3b8eea',
-                brightMagenta: '#d670d6',
-                brightCyan: '#29b8db',
-                brightWhite: '#ffffff'
-            },
+            theme: this.getThemeFromCSS(),
             scrollback: 1000,
             convertEol: true
         });
@@ -89,10 +69,11 @@ export class TerminalInstance {
 
         // Create the terminal process with error handling
         try {
+            // Detect appropriate shell based on platform
             window.electronAPI.terminal.create({
                 id: this.id,
-                cwd: this.cwd,
-                shell: 'powershell.exe'
+                cwd: this.cwd
+                // Let backend decide the shell (defaults to PowerShell on Windows)
             }).catch((error: any) => {
                 console.error('Failed to create terminal process:', error);
                 if (!this.isDisposed) {
@@ -173,6 +154,44 @@ export class TerminalInstance {
         } catch (error) {
             console.error('Error disposing terminal:', error);
         }
+    }
+
+    public updateTheme(): void {
+        const theme = this.getThemeFromCSS();
+        this.term.options.theme = theme;
+    }
+
+    private getThemeFromCSS(): any {
+        const styles = getComputedStyle(document.body);
+
+        // Helper to get color or fallback
+        const getCol = (varName: string, fallback: string) => {
+            const val = styles.getPropertyValue(varName).trim();
+            return val || fallback;
+        };
+
+        return {
+            background: getCol('--editor-background', '#1e1e1e'),
+            foreground: getCol('--text-color', '#cccccc'),
+            cursor: getCol('--text-color', '#ffffff'),
+            selectionBackground: getCol('--selection-background', 'rgba(255, 255, 255, 0.3)'),
+            black: '#000000',
+            red: '#cd3131',
+            green: '#0dbc79',
+            yellow: '#e5e510',
+            blue: '#2472c8',
+            magenta: '#bc3fbc',
+            cyan: '#11a8cd',
+            white: '#e5e5e5',
+            brightBlack: '#666666',
+            brightRed: '#f14c4c',
+            brightGreen: '#23d18b',
+            brightYellow: '#f5f543',
+            brightBlue: '#3b8eea',
+            brightMagenta: '#d670d6',
+            brightCyan: '#29b8db',
+            brightWhite: '#ffffff'
+        };
     }
 
     public get element(): HTMLElement {

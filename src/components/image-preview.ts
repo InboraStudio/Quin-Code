@@ -1,9 +1,23 @@
 // Image Preview Component - Multi-format image viewer with zoom and pan
 import * as pdfjsLib from 'pdfjs-dist';
+import { FormatConverter } from './format-converter';
+import { BackgroundRemover } from './background-remover';
+import { ExportHub } from './export-hub';
+import { TuiImageEditor } from './image-editor';
 
-// Configure worker to load from public directory (static asset)
-// Use relative path to work in both dev and production modes
-pdfjsLib.GlobalWorkerOptions.workerSrc = './pdf.worker.min.js';
+// Configure worker path - must work in both dev (localhost) and production (file://)
+// In Electron, use the public directory for static assets
+const getWorkerPath = (): string => {
+    // Check if running in Electron production (file:// protocol)
+    if (typeof window !== 'undefined' && window.location.protocol === 'file:') {
+        // Production: worker is in the same directory as the HTML file
+        return './pdf.worker.min.js';
+    }
+    // Development: Vite serves from public directory
+    return '/pdf.worker.min.js';
+};
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = getWorkerPath();
 
 export class ImagePreview {
     private container: HTMLElement | null = null;
@@ -13,6 +27,11 @@ export class ImagePreview {
     private dragStart: { x: number; y: number } = { x: 0, y: 0 };
     private translate: { x: number; y: number } = { x: 0, y: 0 };
     private editorToHide: HTMLElement | null = null;
+    private formatConverter: FormatConverter = new FormatConverter();
+    private backgroundRemover: BackgroundRemover = new BackgroundRemover();
+    private exportHub: ExportHub = new ExportHub();
+    private imageEditor: TuiImageEditor = new TuiImageEditor();
+    private currentImageData: string | null = null;
 
     // PDF-specific properties
     private pdfDocument: any = null;
@@ -69,8 +88,20 @@ export class ImagePreview {
                     <button class="image-preview-btn" id="fullscreen" title="Fullscreen (F)">
                         <span class="material-icons">fullscreen</span>
                     </button>
+                    <button class="image-preview-btn" id="convert-format" title="Convert Format">
+                        <span class="material-icons">transform</span>
+                    </button>
+                    <button class="image-preview-btn" id="remove-bg" title="Remove Background">
+                        <span class="material-icons">auto_fix_high</span>
+                    </button>
+                    <button class="image-preview-btn" id="edit-image" title="Edit Image (Shift+E)">
+                        <span class="material-icons">edit</span>
+                    </button>
                 </div>
             </div>
+            <button class="export-hub-trigger" id="export-hub-btn" title="Export & Convert (E)">
+                <span class="material-icons">ios_share</span>
+            </button>
             <div class="image-preview-content">
                 <div class="image-preview-wrapper">
                     <img class="image-preview-img" src="" alt="Preview">
@@ -115,6 +146,9 @@ export class ImagePreview {
         const zoomOutBtn = this.container.querySelector('#zoom-out');
         const resetZoomBtn = this.container.querySelector('#reset-zoom');
         const fullscreenBtn = this.container.querySelector('#fullscreen');
+        const convertBtn = this.container.querySelector('#convert-format');
+        const removeBgBtn = this.container.querySelector('#remove-bg');
+        const exportHubBtn = this.container.querySelector('#export-hub-btn');
         const closeBtn = this.container.querySelector('#close-preview');
         const imageWrapper = this.container.querySelector('.image-preview-wrapper');
         const imageElement = this.container.querySelector('.image-preview-img') as HTMLImageElement;
@@ -131,6 +165,23 @@ export class ImagePreview {
         // Fullscreen
         fullscreenBtn?.addEventListener('click', () => this.toggleFullscreen());
 
+        // Convert format
+        convertBtn?.addEventListener('click', () => this.openFormatConverter());
+
+        // Remove background
+        removeBgBtn?.addEventListener('click', () => this.openBackgroundRemover());
+
+        // Edit image
+        const editImageBtn = this.container.querySelector('#edit-image');
+        console.log('Edit button element found:', editImageBtn);
+        editImageBtn?.addEventListener('click', () => {
+            console.log('Edit button CLICKED!');
+            this.openImageEditor();
+        });
+
+        // Export hub
+        exportHubBtn?.addEventListener('click', () => this.openExportHub());
+
         // PDF page navigation
         prevPageBtn?.addEventListener('click', () => this.previousPage());
         nextPageBtn?.addEventListener('click', () => this.nextPage());
@@ -142,6 +193,8 @@ export class ImagePreview {
                 if (e.key === '-') this.zoomOut();
                 if (e.key === '0') this.resetZoom();
                 if (e.key === 'f' || e.key === 'F') this.toggleFullscreen();
+                if (e.key === 'e' || e.key === 'E') this.openExportHub();
+                if (e.key === 'E' && e.shiftKey) this.openImageEditor();
 
                 // PDF page navigation shortcuts
                 if (this.currentMode === 'pdf') {
@@ -253,6 +306,7 @@ export class ImagePreview {
 
             // Set image source using base64 data URL
             imageElement.src = imageData;
+            this.currentImageData = imageData;
             nameElement.textContent = fileName;
 
             // Update file size
@@ -547,6 +601,189 @@ export class ImagePreview {
             this.container?.requestFullscreen();
         } else {
             document.exitFullscreen();
+        }
+    }
+
+    private async openFormatConverter(): Promise<void> {
+        if (!this.currentImagePath || !this.currentImageData) {
+            console.error('No image loaded to convert');
+            return;
+        }
+
+        // Only allow for images (not PDF mode)
+        if (this.currentMode !== 'image') {
+            console.error('Format conversion currently only supported for images');
+            return;
+        }
+
+        const fileName = this.currentImagePath.split(/[/\\]/).pop() || 'image';
+
+        const result = await this.formatConverter.showModal({
+            sourceType: 'image',
+            sourcePath: this.currentImagePath,
+            sourceData: this.currentImageData,
+            fileName: fileName
+        });
+
+        if (result.success && result.outputPath) {
+            // Optionally reload the converted image
+            console.log('Image converted successfully:', result.outputPath);
+            // Could emit an event here to refresh the file in the editor
+        }
+    }
+
+    private async openBackgroundRemover(): Promise<void> {
+        if (!this.currentImagePath || !this.currentImageData) {
+            console.error('No image loaded for background removal');
+            return;
+        }
+
+        // Only allow for images (not PDF mode)
+        if (this.currentMode !== 'image') {
+            console.error('Background removal only supported for images');
+            return;
+        }
+
+        const result = await this.backgroundRemover.showModal(
+            this.currentImageData,
+            this.currentImagePath
+        );
+
+        if (result.success && result.outputPath) {
+            console.log('Background removed successfully:', result.outputPath);
+            // Could emit an event here to refresh the file explorer
+        }
+    }
+
+    private async openExportHub(): Promise<void> {
+        if (!this.currentImagePath) {
+            console.error('No file loaded for export');
+            return;
+        }
+
+        if (this.currentMode === 'image') {
+            if (!this.currentImageData) {
+                console.error('No image data available');
+                return;
+            }
+
+            // Get image dimensions
+            const imageElement = this.container?.querySelector('.image-preview-img') as HTMLImageElement;
+            const width = imageElement?.naturalWidth || 0;
+            const height = imageElement?.naturalHeight || 0;
+
+            const fileName = this.currentImagePath.split(/[\/\\]/).pop() || 'image';
+            const sizeEl = this.container?.querySelector('#image-size');
+            const sizeText = sizeEl?.textContent || '0 Bytes';
+            const fileSize = this.parseSizeString(sizeText);
+
+            const result = await this.exportHub.showModal({
+                type: 'image',
+                sourcePath: this.currentImagePath,
+                sourceData: this.currentImageData,
+                fileName: fileName,
+                fileSize: fileSize,
+                width: width,
+                height: height
+            });
+
+            if (result.success && result.outputPath) {
+                console.log('Image exported successfully:', result.outputPath);
+                // Emit event to refresh file explorer
+                window.dispatchEvent(new CustomEvent('file-created', { detail: { path: result.outputPath } }));
+            }
+        } else if (this.currentMode === 'pdf') {
+            const fileName = this.currentImagePath.split(/[\/\\]/).pop() || 'document.pdf';
+            const sizeEl = this.container?.querySelector('#image-size');
+            const sizeText = sizeEl?.textContent || '0 Bytes';
+            const fileSize = this.parseSizeString(sizeText);
+
+            // For PDF export, we would need the PDF data
+            console.warn('PDF export is not yet fully implemented');
+            // TODO: Implement PDF export once PDF data handling is added
+        }
+    }
+
+    private parseSizeString(sizeStr: string): number {
+        const parts = sizeStr.trim().split(' ');
+        if (parts.length !== 2) return 0;
+
+        const value = parseFloat(parts[0]);
+        const unit = parts[1].toUpperCase();
+
+        const multipliers: { [key: string]: number } = {
+            'BYTES': 1,
+            'KB': 1024,
+            'MB': 1024 * 1024,
+            'GB': 1024 * 1024 * 1024
+        };
+
+        return value * (multipliers[unit] || 1);
+    }
+
+    private async openImageEditor(): Promise<void> {
+        console.log('openImageEditor called!');
+        console.log('Current image path:', this.currentImagePath);
+        console.log('Current image data:', this.currentImageData ? 'exists' : 'null');
+        console.log('Current mode:', this.currentMode);
+
+        if (!this.currentImagePath || !this.currentImageData) {
+            console.error('No image loaded for editing');
+            return;
+        }
+
+        // Only allow for images (not PDF mode)
+        if (this.currentMode !== 'image') {
+            console.error('Image editor only supported for images');
+            return;
+        }
+
+        const imageElement = this.container?.querySelector('.image-preview-img') as HTMLImageElement;
+        const width = imageElement?.naturalWidth || 0;
+        const height = imageElement?.naturalHeight || 0;
+
+        console.log('Opening image editor with dimensions:', width, 'x', height);
+
+        const result = await this.imageEditor.showModal({
+            imagePath: this.currentImagePath,
+            imageData: this.currentImageData,
+            width: width,
+            height: height
+        });
+
+        if (result.success && result.imageData) {
+            console.log('Image edited successfully, saving to disk...');
+
+            // Convert base64 to binary and save
+            try {
+                // Remove data URL prefix if present
+                const base64Data = result.imageData.replace(/^data:image\/\w+;base64,/, '');
+                const binaryData = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0));
+
+                // Save the edited image back to the original file
+                const saveResult = await window.electronAPI.writeBinary(
+                    this.currentImagePath,
+                    Array.from(binaryData)
+                );
+
+                if (saveResult.success) {
+                    // Update the preview with edited image
+                    this.currentImageData = result.imageData;
+                    if (imageElement) {
+                        imageElement.src = result.imageData;
+                    }
+                    console.log('Image saved successfully to:', this.currentImagePath);
+
+                    // Emit event to refresh file explorer
+                    window.dispatchEvent(new CustomEvent('file-modified', {
+                        detail: { path: this.currentImagePath }
+                    }));
+                } else {
+                    console.error('Failed to save edited image:', saveResult.error);
+                }
+            } catch (error) {
+                console.error('Error processing edited image:', error);
+            }
         }
     }
 

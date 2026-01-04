@@ -1,6 +1,11 @@
 /* QuinCode Editor - Main Stylesheet */
 
 @import url('./binary-viewer.css');
+@import url('./format-converter.css');
+@import url('./background-remover.css');
+@import url('./export-hub.css');
+@import url('./image-editor.css');
+
 
 
 /* ===== CSS Variables (Theme System) ===== */
@@ -52,7 +57,7 @@
   --menubar-bg: #181818;
   --menubar-border: #1e1e1e;
   --tabs-bg: #2D2D30;
-  --editor-bg: ##181818;
+  --editor-bg: #181818;
   --guide-color: rgba(255, 255, 255, 0.2);
   --guide-color-light: rgba(255, 255, 255, 0.05);
 
@@ -1416,7 +1421,7 @@ body {
   top: 0;
   overflow: hidden;
   z-index: 1;
-  background: #1e1e1e;
+  background: #181818;
   /* Match active tab */
   border: none;
   border-radius: 0;
@@ -2720,4 +2725,274 @@ body {
   display: flex;
   gap: 0;
   height: 100%;
+}
+
+/* ===== Unsupported File Warning Dialog ===== */
+.unsupported-file-warning {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.unsupported-file-warning.hidden {
+  display: none;
+}
+
+.ufw-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  /* Simpler darker overlay */
+  animation: ufwFadeIn 0.2s ease-out;
+}
+
+.ufw-dialog {
+  position: relative;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+  /* Cleaner shadow */
+  min-width: 420px;
+  max-width: 500px;
+  animation: ufwSlideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  /* VS Code curve */
+  /* Remove border-radius for cleaner VS Code look or keep small */
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes ufwFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ufwSlideIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Header - simplified */
+.ufw-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px 0 20px;
+  /* Merged visually with content */
+  /* No background color */
+}
+
+.ufw-warning-icon {
+  font-size: 20px;
+  color: #cca700;
+  /* VS Code warning yellow */
+  flex-shrink: 0;
+}
+
+.ufw-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  /* Optional stylization */
+  letter-spacing: 0.5px;
+}
+
+/* Content */
+.ufw-content {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ufw-body-text {
+  margin-bottom: 8px;
+}
+
+.ufw-filename {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  padding: 8px 12px;
+  background: var(--bg-primary);
+  /* Darker inset */
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  /* Default radius */
+  word-break: break-all;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ufw-filename::before {
+  content: 'FILE';
+  font-size: 9px;
+  padding: 2px 4px;
+  background: var(--bg-tertiary);
+  border-radius: 2px;
+  color: var(--text-muted);
+}
+
+.ufw-reason {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.ufw-description {
+  color: var(--text-secondary);
+}
+
+/* Actions */
+.ufw-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 20px;
+  /* No background color typically, or subtle */
+}
+
+.ufw-btn {
+  padding: 6px 14px;
+  border-radius: 4px;
+  /* Standard VS Code radius */
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  min-width: 80px;
+  text-align: center;
+}
+
+.ufw-btn-cancel {
+  background: var(--button-secondary-bg, var(--bg-tertiary));
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.ufw-btn-cancel:hover {
+  background: var(--bg-hover);
+}
+
+.ufw-btn-open {
+  background: var(--accent-primary);
+  /* Use theme accent instead of forced orange */
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ufw-btn-open:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.ufw-btn-open:focus {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* Light theme overrides */
+[data-theme="light"] .ufw-dialog {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+[data-theme="light"] .ufw-warning-icon {
+  color: #bfa100;
+}
+
+[data-theme="light"] .ufw-filename {
+  background: #f3f3f3;
+}
+
+/* Responsive */
+@media (max-width: 520px) {
+  .ufw-dialog {
+    width: 90%;
+    min-width: 0;
+  }
+}
+
+/* ===== Export Hub Trigger Button ===== */
+.export-hub-trigger {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #007acc 0%, #0063a5 100%);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(0, 122, 204, 0.4);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 100;
+  opacity: 0.9;
+}
+
+.export-hub-trigger:hover {
+  opacity: 1;
+  transform: scale(1.1) rotate(5deg);
+  box-shadow: 0 6px 24px rgba(0, 122, 204, 0.6);
+}
+
+.export-hub-trigger:active {
+  transform: scale(0.95) rotate(5deg);
+}
+
+.export-hub-trigger .material-icons {
+  font-size: 28px;
+  animation: pulse-icon 2s ease-in-out infinite;
+}
+
+@keyframes pulse-icon {
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+/* Light theme adjustments */
+[data-theme="light"] .export-hub-trigger {
+  box-shadow: 0 4px 16px rgba(0, 122, 204, 0.3);
+}
+
+[data-theme="light"] .export-hub-trigger:hover {
+  box-shadow: 0 6px 24px rgba(0, 122, 204, 0.5);
 }

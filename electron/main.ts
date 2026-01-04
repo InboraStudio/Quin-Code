@@ -57,11 +57,11 @@ const DEFAULT_SETTINGS = {
 };
 
 // Load settings
-function loadSettings(): typeof DEFAULT_SETTINGS {
+async function loadSettings(): Promise<typeof DEFAULT_SETTINGS> {
     ensureUserDataDir();
     try {
         if (fs.existsSync(SETTINGS_PATH)) {
-            const data = fs.readFileSync(SETTINGS_PATH, 'utf-8');
+            const data = await fs.promises.readFile(SETTINGS_PATH, 'utf-8');
             return { ...DEFAULT_SETTINGS, ...JSON.parse(data) };
         }
     } catch (e) {
@@ -71,9 +71,9 @@ function loadSettings(): typeof DEFAULT_SETTINGS {
 }
 
 // Save settings
-function saveSettings(settings: typeof DEFAULT_SETTINGS) {
+async function saveSettings(settings: typeof DEFAULT_SETTINGS): Promise<void> {
     ensureUserDataDir();
-    fs.writeFileSync(SETTINGS_PATH, JSON.stringify(settings, null, 2));
+    await fs.promises.writeFile(SETTINGS_PATH, JSON.stringify(settings, null, 2), 'utf-8');
 }
 
 // Recent file entry interface
@@ -125,9 +125,12 @@ function addToRecentFiles(filePath: string, workspacePath: string | null = null)
 }
 
 let mainWindow: BrowserWindow | null = null;
-let settings = loadSettings();
+let settings = DEFAULT_SETTINGS; // Start with defaults, load async on app ready
 
-function createWindow() {
+async function createWindow() {
+    // Load settings before creating window
+    settings = await loadSettings();
+
     mainWindow = new BrowserWindow({
         width: settings.window.width,
         height: settings.window.height,
@@ -158,7 +161,7 @@ function createWindow() {
             const [width, height] = mainWindow.getSize();
             settings.window.width = width;
             settings.window.height = height;
-            saveSettings(settings);
+            saveSettings(settings); // Fire and forget - no need to await in event handler
         }
     });
 
@@ -265,10 +268,15 @@ async function handleOpenFile() {
 
     if (!result.canceled && result.filePaths.length > 0) {
         const filePath = result.filePaths[0];
-        const content = fs.readFileSync(filePath, 'utf-8');
-        // No workspace context when opening a single file
-        addToRecentFiles(filePath, null);
-        mainWindow?.webContents.send('file:opened', { path: filePath, content });
+        try {
+            const content = await fs.promises.readFile(filePath, 'utf-8');
+            // No workspace context when opening a single file
+            addToRecentFiles(filePath, null);
+            mainWindow?.webContents.send('file:opened', { path: filePath, content });
+        } catch (error: any) {
+            console.error('Failed to read file:', error);
+            dialog.showErrorBox('Error Opening File', error.message);
+        }
     }
 }
 
@@ -524,12 +532,17 @@ function getWorkspaceLineCount(workspacePath: string | null): number {
 // File System Watcher for Real-time File Explorer Updates
 const workspaceWatchers = new Map<string, fs.FSWatcher>();
 const watcherDebounceTimers = new Map<string, NodeJS.Timeout>();
+const watcherRetryCount = new Map<string, number>(); // Track restart attempts
 const DEBOUNCE_DELAY = 300; // ms - prevents flooding on rapid changes
+const MAX_WATCHER_RETRIES = 3; // Prevent infinite restart loop
 
 function watchWorkspace(workspacePath: string): boolean {
     try {
         // Clean up existing watcher if any
         unwatchWorkspace(workspacePath);
+
+        // Reset retry count on new watch attempt
+        watcherRetryCount.set(workspacePath, 0);
 
         console.log(`📁 Starting file watcher for: ${workspacePath}`);
 
@@ -581,13 +594,20 @@ function watchWorkspace(workspacePath: string): boolean {
 
         watcher.on('error', (error) => {
             console.error('File watcher error:', error);
-            // Try to recover by restarting the watcher
-            setTimeout(() => {
-                if (workspaceWatchers.has(workspacePath)) {
-                    console.log('🔁 Attempting to restart file watcher...');
-                    watchWorkspace(workspacePath);
-                }
-            }, 5000);
+            // Try to recover by restarting the watcher with retry limit
+            const retries = watcherRetryCount.get(workspacePath) || 0;
+            if (retries < MAX_WATCHER_RETRIES && workspaceWatchers.has(workspacePath)) {
+                watcherRetryCount.set(workspacePath, retries + 1);
+                console.log(`🔁 Attempting to restart file watcher (attempt ${retries + 1}/${MAX_WATCHER_RETRIES})...`);
+                setTimeout(() => {
+                    if (workspaceWatchers.has(workspacePath)) {
+                        watchWorkspace(workspacePath);
+                    }
+                }, 5000);
+            } else {
+                console.error(`❌ File watcher failed after ${MAX_WATCHER_RETRIES} retries, giving up.`);
+                watcherRetryCount.delete(workspacePath);
+            }
         });
 
         workspaceWatchers.set(workspacePath, watcher);
@@ -635,7 +655,7 @@ ipcMain.handle('dialog:saveFile', async (_event, { defaultPath, content }) => {
     });
 
     if (!result.canceled && result.filePath) {
-        fs.writeFileSync(result.filePath, content);
+        await fs.promises.writeFile(result.filePath, content, 'utf-8');
         // No workspace context for save as dialog
         addToRecentFiles(result.filePath, null);
         return result.filePath;
@@ -645,7 +665,7 @@ ipcMain.handle('dialog:saveFile', async (_event, { defaultPath, content }) => {
 
 ipcMain.handle('file:read', async (_event, filePath: string, workspacePath?: string | null) => {
     try {
-        const content = fs.readFileSync(filePath, 'utf-8');
+        const content = await fs.promises.readFile(filePath, 'utf-8');
         addToRecentFiles(filePath, workspacePath || null);
         return { success: true, content };
     } catch (e: any) {
@@ -655,7 +675,7 @@ ipcMain.handle('file:read', async (_event, filePath: string, workspacePath?: str
 
 ipcMain.handle('file:write', async (_event, { path: filePath, content }) => {
     try {
-        fs.writeFileSync(filePath, content);
+        await fs.promises.writeFile(filePath, content, 'utf-8');
         return { success: true };
     } catch (e: any) {
         return { success: false, error: e.message };
@@ -663,7 +683,12 @@ ipcMain.handle('file:write', async (_event, { path: filePath, content }) => {
 });
 
 ipcMain.handle('file:exists', async (_event, filePath: string) => {
-    return fs.existsSync(filePath);
+    try {
+        await fs.promises.access(filePath);
+        return true;
+    } catch {
+        return false;
+    }
 });
 
 ipcMain.handle('folder:read', async (_event, folderPath: string) => {
@@ -684,7 +709,7 @@ ipcMain.handle('folder:unwatch', async (_event, folderPath: string) => {
 // File operation handlers
 ipcMain.handle('file:rename', async (_event, { oldPath, newPath }: { oldPath: string; newPath: string }) => {
     try {
-        fs.renameSync(oldPath, newPath);
+        await fs.promises.rename(oldPath, newPath);
         return { success: true };
     } catch (e: any) {
         return { success: false, error: e.message };
@@ -709,7 +734,7 @@ ipcMain.handle('file:createFile', async (_event, { dirPath, fileName }: { dirPat
         const fullPath = path.join(dirPath, finalFileName);
 
         // Create empty file
-        fs.writeFileSync(fullPath, '');
+        await fs.promises.writeFile(fullPath, '', 'utf-8');
         return { success: true, path: fullPath, fileName: finalFileName };
     } catch (e: any) {
         return { success: false, error: e.message };
@@ -719,7 +744,7 @@ ipcMain.handle('file:createFile', async (_event, { dirPath, fileName }: { dirPat
 ipcMain.handle('file:createFolder', async (_event, { dirPath, folderName }: { dirPath: string; folderName: string }) => {
     try {
         const fullPath = path.join(dirPath, folderName);
-        fs.mkdirSync(fullPath, { recursive: true });
+        await fs.promises.mkdir(fullPath, { recursive: true });
         return { success: true, path: fullPath };
     } catch (e: any) {
         return { success: false, error: e.message };
@@ -729,12 +754,17 @@ ipcMain.handle('file:createFolder', async (_event, { dirPath, folderName }: { di
 ipcMain.handle('file:move', async (_event, { sourcePath, destPath }: { sourcePath: string; destPath: string }) => {
     try {
         // If destination is a directory, move file into it with same name
-        if (fs.existsSync(destPath) && fs.statSync(destPath).isDirectory()) {
-            const fileName = path.basename(sourcePath);
-            destPath = path.join(destPath, fileName);
+        try {
+            const destStat = await fs.promises.stat(destPath);
+            if (destStat.isDirectory()) {
+                const fileName = path.basename(sourcePath);
+                destPath = path.join(destPath, fileName);
+            }
+        } catch {
+            // destPath doesn't exist, which is fine
         }
 
-        fs.renameSync(sourcePath, destPath);
+        await fs.promises.rename(sourcePath, destPath);
         return { success: true, newPath: destPath };
     } catch (e: any) {
         return { success: false, error: e.message };
@@ -744,19 +774,24 @@ ipcMain.handle('file:move', async (_event, { sourcePath, destPath }: { sourcePat
 ipcMain.handle('file:copy', async (_event, { sourcePath, destPath }: { sourcePath: string; destPath: string }) => {
     try {
         // If destination is a directory, copy file into it with same name
-        if (fs.existsSync(destPath) && fs.statSync(destPath).isDirectory()) {
-            const fileName = path.basename(sourcePath);
-            destPath = path.join(destPath, fileName);
+        try {
+            const destStat = await fs.promises.stat(destPath);
+            if (destStat.isDirectory()) {
+                const fileName = path.basename(sourcePath);
+                destPath = path.join(destPath, fileName);
+            }
+        } catch {
+            // destPath doesn't exist, which is fine
         }
 
         // Check if source is a directory
-        const stats = fs.statSync(sourcePath);
+        const stats = await fs.promises.stat(sourcePath);
         if (stats.isDirectory()) {
             // Recursively copy directory
-            copyDirectorySync(sourcePath, destPath);
+            await copyDirectoryAsync(sourcePath, destPath);
         } else {
             // Copy file
-            fs.copyFileSync(sourcePath, destPath);
+            await fs.promises.copyFile(sourcePath, destPath);
         }
 
         return { success: true, newPath: destPath };
@@ -765,24 +800,22 @@ ipcMain.handle('file:copy', async (_event, { sourcePath, destPath }: { sourcePat
     }
 });
 
-// Helper function to copy directory recursively
-function copyDirectorySync(source: string, destination: string): void {
+// Helper function to copy directory recursively (async)
+async function copyDirectoryAsync(source: string, destination: string): Promise<void> {
     // Create destination directory
-    if (!fs.existsSync(destination)) {
-        fs.mkdirSync(destination, { recursive: true });
-    }
+    await fs.promises.mkdir(destination, { recursive: true });
 
     // Read all entries in the source directory
-    const entries = fs.readdirSync(source, { withFileTypes: true });
+    const entries = await fs.promises.readdir(source, { withFileTypes: true });
 
     for (const entry of entries) {
         const sourcePath = path.join(source, entry.name);
         const destPath = path.join(destination, entry.name);
 
         if (entry.isDirectory()) {
-            copyDirectorySync(sourcePath, destPath);
+            await copyDirectoryAsync(sourcePath, destPath);
         } else {
-            fs.copyFileSync(sourcePath, destPath);
+            await fs.promises.copyFile(sourcePath, destPath);
         }
     }
 }
@@ -799,12 +832,12 @@ ipcMain.handle('shell:showItemInFolder', async (_event, filePath: string) => {
 
 
 ipcMain.handle('settings:load', async () => {
-    return loadSettings();
+    return await loadSettings();
 });
 
 ipcMain.handle('settings:save', async (_event, newSettings) => {
     settings = { ...settings, ...newSettings };
-    saveSettings(settings);
+    await saveSettings(settings);
     return settings;
 });
 
@@ -931,6 +964,17 @@ ipcMain.handle('file:readBinary', async (_event, filePath: string) => {
     }
 });
 
+// Write binary file (for format converter)
+ipcMain.handle('file:writeBinary', async (_event, { path: filePath, data }: { path: string; data: number[] }) => {
+    try {
+        const buffer = Buffer.from(data);
+        fs.writeFileSync(filePath, buffer);
+        return { success: true };
+    } catch (e: any) {
+        return { success: false, error: e.message };
+    }
+});
+
 // Terminal Management
 import { spawn } from 'child_process';
 
@@ -1008,16 +1052,34 @@ ipcMain.handle('terminal:create', async (event, { id, cwd, shell }) => {
                     .replace(/\x1b\[\d*;?\d*H/g, ''); // Remove cursor positioning
             };
 
+            // Error handling for streams to prevent main process crashes (EPIPE)
+            const handleStreamError = (err: any) => {
+                console.warn('Terminal stream error (handled):', err.message);
+                // Don't kill the whole app, just log it. The process exit handler will clean up.
+            };
+
+            terminalProcess.stdin?.on('error', handleStreamError);
+            terminalProcess.stdout?.on('error', handleStreamError);
+            terminalProcess.stderr?.on('error', handleStreamError);
+
             terminalProcess.stdout?.on('data', (data) => {
-                const cleaned = cleanOutput(data.toString());
-                if (cleaned.trim() || cleaned.includes('\n')) {
-                    event.sender.send('terminal:data', { id, data: cleaned });
+                try {
+                    const cleaned = cleanOutput(data.toString());
+                    if (cleaned.trim() || cleaned.includes('\n')) {
+                        event.sender.send('terminal:data', { id, data: cleaned });
+                    }
+                } catch (e) {
+                    console.error('Error processing terminal output:', e);
                 }
             });
 
             terminalProcess.stderr?.on('data', (data) => {
-                const cleaned = cleanOutput(data.toString());
-                event.sender.send('terminal:data', { id, data: cleaned });
+                try {
+                    const cleaned = cleanOutput(data.toString());
+                    event.sender.send('terminal:data', { id, data: cleaned });
+                } catch (e) {
+                    // Ignore encoding errors on stderr
+                }
             });
 
             terminalProcess.on('exit', (code) => {
@@ -1027,12 +1089,16 @@ ipcMain.handle('terminal:create', async (event, { id, cwd, shell }) => {
 
             terminalProcess.on('error', (err) => {
                 console.error('Terminal process error:', err);
-                event.sender.send('terminal:data', { id, data: `\r\n\x1b[31mTerminal error: ${err.message}\x1b[0m\r\n` });
+                if (!event.sender.isDestroyed()) {
+                    event.sender.send('terminal:data', { id, data: `\r\n\x1b[31mTerminal error: ${err.message}\x1b[0m\r\n` });
+                }
             });
 
             // Send initial prompt indicator
             setTimeout(() => {
-                event.sender.send('terminal:data', { id, data: `PS ${terminalCwd}> ` });
+                if (!event.sender.isDestroyed()) {
+                    event.sender.send('terminal:data', { id, data: `PS ${terminalCwd}> ` });
+                }
             }, 500);
 
             return { success: true, mode: 'child_process' };
@@ -1070,9 +1136,11 @@ ipcMain.handle('terminal:write', async (event, { id, data }) => {
 
             if (command && termData.process.stdin) {
                 try {
-                    // Check if stdin is still writable
-                    if (!termData.process.stdin.destroyed) {
-                        termData.process.stdin.write(command + '\n');
+                    // Check if stdin is still writable and OPEN
+                    if (termData.process.stdin.writable && !termData.process.stdin.destroyed) {
+                        termData.process.stdin.write(command + '\n', (err: any) => {
+                            if (err) console.error('Write error:', err);
+                        });
                     } else {
                         event.sender.send('terminal:data', { id, data: '\r\n\x1b[31mTerminal process has ended\x1b[0m\r\n' });
                     }

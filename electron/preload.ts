@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     readImage: (path: string) => ipcRenderer.invoke('file:readImage', path),
     writeImage: (path: string, dataUrl: string) => ipcRenderer.invoke('file:writeImage', { path, dataUrl }),
     readBinary: (path: string) => ipcRenderer.invoke('file:readBinary', path),
+    writeBinary: (path: string, data: number[]) => ipcRenderer.invoke('file:writeBinary', { path, data }),
     writeFile: (path: string, content: string) =>
         ipcRenderer.invoke('file:write', { path, content }),
     fileExists: (path: string) => ipcRenderer.invoke('file:exists', path),
@@ -107,6 +108,7 @@ declare global {
             readImage: (path: string) => Promise<{ success: boolean; dataUrl?: string; size?: number; mimeType?: string; error?: string }>;
             writeImage: (path: string, dataUrl: string) => Promise<{ success: boolean; error?: string }>;
             readBinary: (path: string) => Promise<{ success: boolean; data?: ArrayBuffer; size?: number; error?: string }>;
+            writeBinary: (path: string, data: number[]) => Promise<{ success: boolean; error?: string }>;
             writeFile: (path: string, content: string) => Promise<{ success: boolean; error?: string }>;
             fileExists: (path: string) => Promise<boolean>;
             readFolder: (path: string) => Promise<any[]>;

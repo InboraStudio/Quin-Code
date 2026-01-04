@@ -36,11 +36,20 @@ export interface ShortcutSettings {
     showWelcome: boolean;
 }
 
+export interface ImageToolsSettings {
+    backgroundRemoval: {
+        quality: 'low' | 'medium' | 'high';
+        outputFormat: 'png' | 'webp';
+        autoPreview: boolean;
+    };
+}
+
 export interface AppSettings {
     editor: EditorSettings;
     theme: ThemeSettings;
     window: WindowSettings;
     shortcuts?: ShortcutSettings;
+    imageTools?: ImageToolsSettings;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -67,6 +76,13 @@ const DEFAULT_SETTINGS: AppSettings = {
         preset: 'default',
         customOverrides: {},
         showWelcome: true
+    },
+    imageTools: {
+        backgroundRemoval: {
+            quality: 'medium',
+            outputFormat: 'png',
+            autoPreview: true
+        }
     }
 };
 
@@ -94,6 +110,13 @@ export class SettingsManager {
                 preset: loaded?.shortcuts?.preset || defaults.shortcuts?.preset || 'default',
                 customOverrides: loaded?.shortcuts?.customOverrides || defaults.shortcuts?.customOverrides || {},
                 showWelcome: loaded?.shortcuts?.showWelcome !== undefined ? loaded.shortcuts.showWelcome : (defaults.shortcuts?.showWelcome ?? true)
+            },
+            imageTools: {
+                backgroundRemoval: {
+                    quality: loaded?.imageTools?.backgroundRemoval?.quality || defaults.imageTools?.backgroundRemoval?.quality || 'medium',
+                    outputFormat: loaded?.imageTools?.backgroundRemoval?.outputFormat || defaults.imageTools?.backgroundRemoval?.outputFormat || 'png',
+                    autoPreview: loaded?.imageTools?.backgroundRemoval?.autoPreview ?? defaults.imageTools?.backgroundRemoval?.autoPreview ?? true
+                }
             }
         };
     }

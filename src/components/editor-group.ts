@@ -6,6 +6,8 @@ import { StatusBar } from './status-bar';
 import { ImagePreview } from './image-preview';
 import { BinaryViewer } from './binary-viewer';
 import { ModelViewer } from './model-viewer';
+import { AudioViewer } from './audio-viewer';
+import { MarkdownPreview } from './markdown-preview';
 import { getFileIcon } from '../utils/file-icons';
 
 export interface Tab {
@@ -15,7 +17,7 @@ export interface Tab {
     content: string;
     isModified: boolean;
     isActive: boolean;
-    type: 'text' | 'image' | 'pdf' | 'binary' | 'model3d';
+    type: 'text' | 'image' | 'pdf' | 'binary' | 'model3d' | 'audio' | 'markdown';
     imageData?: string;
     imageSize?: number;
     pdfData?: ArrayBuffer;
@@ -24,6 +26,9 @@ export interface Tab {
     binarySize?: number;
     modelData?: ArrayBuffer;
     modelSize?: number;
+    audioData?: ArrayBuffer;
+    audioSize?: number;
+    viewMode?: 'preview' | 'code'; // For Markdown
 }
 
 export class EditorGroup {
@@ -37,9 +42,17 @@ export class EditorGroup {
     private imagePreview: ImagePreview;
     private binaryViewer: BinaryViewer;
     private modelViewer: ModelViewer;
+
+    private audioViewer: AudioViewer;
+    private markdownPreview: MarkdownPreview;
+    private markdownCodeHeader: HTMLElement | null = null;
     private tabsContainer: HTMLElement | null = null;
     private editorContainer: HTMLElement | null = null;
     private untitledCounter: number = 1;
+    // Event handlers stored for cleanup
+    private wheelHandler: ((e: WheelEvent) => void) | null = null;
+    private mousedownHandler: (() => void) | null = null;
+    private changeUnsubscribe: (() => void) | null = null;
 
     constructor(
         id: string,
@@ -49,6 +62,9 @@ export class EditorGroup {
         imagePreview: ImagePreview,
         binaryViewer: BinaryViewer,
         modelViewer: ModelViewer,
+
+        audioViewer: AudioViewer,
+        markdownPreview: MarkdownPreview,
         existing?: {
             tabsContainer: HTMLElement;
             editorContainer: HTMLElement;
@@ -62,6 +78,8 @@ export class EditorGroup {
         this.imagePreview = imagePreview;
         this.binaryViewer = binaryViewer;
         this.modelViewer = modelViewer;
+        this.audioViewer = audioViewer;
+        this.markdownPreview = markdownPreview;
 
         if (existing) {
             this.tabsContainer = existing.tabsContainer;
@@ -142,17 +160,18 @@ export class EditorGroup {
             await this.editorManager.init(this.editorContainer);
         }
 
-        // Setup scroll listener for tabs
-        this.tabsContainer?.addEventListener('wheel', (e) => {
+        // Setup scroll listener for tabs (store handler for cleanup)
+        this.wheelHandler = (e: WheelEvent) => {
             if (this.tabsContainer && this.tabsContainer.scrollWidth > this.tabsContainer.clientWidth) {
                 e.preventDefault();
                 const scrollSpeed = Math.abs(e.deltaY) > 50 ? e.deltaY * 1.2 : e.deltaY;
                 this.tabsContainer.scrollLeft += scrollSpeed;
             }
-        }, { passive: false });
+        };
+        this.tabsContainer?.addEventListener('wheel', this.wheelHandler, { passive: false });
 
-        // Listen for editor content changes
-        this.editorManager.onChange((_content, isModified) => {
+        // Listen for editor content changes (store unsubscribe for cleanup)
+        this.changeUnsubscribe = this.editorManager.onChange((_content, isModified) => {
             if (this.activeTabId) {
                 const tab = this.tabs.find(t => t.id === this.activeTabId);
                 if (tab && tab.type === 'text') {
@@ -163,12 +182,36 @@ export class EditorGroup {
             }
         });
 
-        // Click to focus group
-        this.container.addEventListener('mousedown', () => {
+        // Click to focus group (store handler for cleanup)
+        this.mousedownHandler = () => {
             // Dispatch event to notify parent manager to set active group
             const event = new CustomEvent('group-activated', { detail: { groupId: this.id } });
             window.dispatchEvent(event);
-        }, true);
+        };
+        this.container.addEventListener('mousedown', this.mousedownHandler, true);
+        this.container.addEventListener('mousedown', this.mousedownHandler, true);
+
+        // Listen for markdown edit requests
+        window.addEventListener('markdown-edit', ((e: CustomEvent) => {
+            if (this.activeTabId) {
+                const tab = this.tabs.find(t => t.id === this.activeTabId);
+                if (tab && tab.filePath === e.detail.path) {
+                    this.toggleMarkdownView(tab, 'code');
+                }
+            }
+        }) as EventListener);
+
+        // Listen for markdown toggle requests (e.g. keybinding or UI)
+        window.addEventListener('markdown-toggle-view', ((e: CustomEvent) => {
+            if (this.activeTabId) {
+                const tab = this.tabs.find(t => t.id === this.activeTabId);
+                // Only toggle if it's the active tab's file or generic toggle for active tab
+                if (tab && tab.type === 'markdown') {
+                    const newMode = tab.viewMode === 'preview' ? 'code' : 'preview';
+                    this.toggleMarkdownView(tab, newMode);
+                }
+            }
+        }) as EventListener);
     }
 
     createNewTab(): void {
@@ -192,7 +235,222 @@ export class EditorGroup {
         this.editorManager.focus();
     }
 
+    toggleMarkdownView(tab: Tab, mode: 'preview' | 'code'): void {
+        // Safe Switching Logic:
+        // 1. If we are currently in 'code' mode, we MUST save the editor content to tab.content.
+        if (tab.viewMode === 'code') {
+            this.saveCurrentTabContent();
+        }
+
+        // 2. We are about to call setActiveTab, which triggers saveCurrentTabContent.
+        // If we are switching TO 'code', saveCurrentTabContent will see the new 'code' mode
+        // and try to save the (empty) editor content, overwriting our data.
+        // To prevent this, we temporarily clear activeTabId so saveCurrentTabContent skips.
+        if (this.activeTabId === tab.id) {
+            this.activeTabId = null;
+        }
+
+        tab.viewMode = mode;
+        this.setActiveTab(tab.id);
+        this.notifyTabChange(tab);
+    }
+
+    private notifyTabChange(tab: Tab): void {
+        const event = new CustomEvent('editor-tab-changed', {
+            detail: {
+                type: tab.type,
+                viewMode: tab.viewMode,
+                fileName: tab.fileName
+            }
+        });
+        window.dispatchEvent(event);
+    }
+
     openFile(filePath: string, content: string): void {
+        const existingTab = this.tabs.find(t => t.filePath === filePath);
+        if (existingTab) {
+            this.setActiveTab(existingTab.id);
+            return;
+        }
+
+        const id = this.generateId();
+        const fileName = filePath.split(/[/\\]/).pop() || filePath;
+
+        // Detect Markdown files automatically
+        const isMarkdown = MarkdownPreview.isMarkdownFile(fileName);
+
+
+
+        const tab: Tab = {
+            id,
+            filePath,
+            fileName,
+            content,
+            isModified: false,
+            isActive: true,
+            type: isMarkdown ? 'markdown' : 'text',
+            viewMode: isMarkdown ? 'preview' : undefined
+        };
+
+
+
+        this.saveCurrentTabContent();
+        this.tabs.push(tab);
+        this.setActiveTab(id);
+
+        // Only set editor content if it's text (Markdown uses preview)
+        // Actually setActiveTab handles this: if markdown, it shows preview. 
+        // If we want to support switching to edit mode, we might need content in editor too?
+        // setActiveTab for 'markdown' does NOT call editorManager.setContent. 
+        // EditorGroup acts as the "Controller". 
+        // If it is markdown, setActiveTab calls markdownPreview.showInline.
+        // If it is text, setActiveTab calls editorManager.setContent.
+
+        // However, we call editorManager.setContent and focus here for text.
+        if (!isMarkdown) {
+            this.editorManager.setContent(content, filePath);
+            this.editorManager.focus();
+        } else {
+            // Markdown content is handled by setActiveTab -> markdownPreview.showInline
+        }
+    }
+
+    openImageFile(filePath: string, imageData: string, imageSize: number): void {
+        const existingTab = this.tabs.find(t => t.filePath === filePath);
+        if (existingTab) {
+            this.setActiveTab(existingTab.id);
+            return;
+        }
+
+        const id = this.generateId();
+        const fileName = filePath.split(/[/\\]/).pop() || filePath;
+
+        const tab: Tab = {
+            id,
+            filePath,
+            fileName,
+            content: '',
+            imageData,
+            imageSize,
+            isModified: false,
+            isActive: true,
+            type: 'image'
+        };
+
+        this.saveCurrentTabContent();
+        this.tabs.push(tab);
+        this.setActiveTab(id);
+    }
+
+    openPdfFile(filePath: string, pdfData: ArrayBuffer, pdfSize: number): void {
+        const existingTab = this.tabs.find(t => t.filePath === filePath);
+        if (existingTab) {
+            this.setActiveTab(existingTab.id);
+            return;
+        }
+
+        const id = this.generateId();
+        const fileName = filePath.split(/[/\\]/).pop() || filePath;
+
+        const tab: Tab = {
+            id,
+            filePath,
+            fileName,
+            content: '',
+            pdfData,
+            pdfSize,
+            isModified: false,
+            isActive: true,
+            type: 'pdf'
+        };
+
+        this.saveCurrentTabContent();
+        this.tabs.push(tab);
+        this.setActiveTab(id);
+    }
+
+    openBinaryFile(filePath: string, binaryData: ArrayBuffer, binarySize: number): void {
+        const existingTab = this.tabs.find(t => t.filePath === filePath);
+        if (existingTab) {
+            this.setActiveTab(existingTab.id);
+            return;
+        }
+
+        const id = this.generateId();
+        const fileName = filePath.split(/[/\\]/).pop() || filePath;
+
+        const tab: Tab = {
+            id,
+            filePath,
+            fileName,
+            content: '',
+            binaryData,
+            binarySize,
+            isModified: false,
+            isActive: true,
+            type: 'binary'
+        };
+
+        this.saveCurrentTabContent();
+        this.tabs.push(tab);
+        this.setActiveTab(id);
+    }
+
+    openModelFile(filePath: string, modelData: ArrayBuffer, modelSize: number): void {
+        const existingTab = this.tabs.find(t => t.filePath === filePath);
+        if (existingTab) {
+            this.setActiveTab(existingTab.id);
+            return;
+        }
+
+        const id = this.generateId();
+        const fileName = filePath.split(/[/\\]/).pop() || filePath;
+
+        const tab: Tab = {
+            id,
+            filePath,
+            fileName,
+            content: '',
+            modelData,
+            modelSize,
+            isModified: false,
+            isActive: true,
+            type: 'model3d'
+        };
+
+        this.saveCurrentTabContent();
+        this.tabs.push(tab);
+        this.setActiveTab(id);
+    }
+
+    openAudioFile(filePath: string, audioData: ArrayBuffer, audioSize: number): void {
+        const existingTab = this.tabs.find(t => t.filePath === filePath);
+        if (existingTab) {
+            this.setActiveTab(existingTab.id);
+            return;
+        }
+
+        const id = this.generateId();
+        const fileName = filePath.split(/[/\\]/).pop() || filePath;
+
+        const tab: Tab = {
+            id,
+            filePath,
+            fileName,
+            content: '',
+            audioData,
+            audioSize,
+            isModified: false,
+            isActive: true,
+            type: 'audio'
+        };
+
+        this.saveCurrentTabContent();
+        this.tabs.push(tab);
+        this.setActiveTab(id);
+    }
+
+    openMarkdownFile(filePath: string, content: string): void {
         const existingTab = this.tabs.find(t => t.filePath === filePath);
         if (existingTab) {
             this.setActiveTab(existingTab.id);
@@ -209,14 +467,12 @@ export class EditorGroup {
             content,
             isModified: false,
             isActive: true,
-            type: 'text'
+            type: 'markdown'
         };
 
         this.saveCurrentTabContent();
         this.tabs.push(tab);
         this.setActiveTab(id);
-        this.editorManager.setContent(content, filePath);
-        this.editorManager.focus();
     }
 
     // ... Support for other file types ...
@@ -226,7 +482,7 @@ export class EditorGroup {
     private saveCurrentTabContent(): void {
         if (this.activeTabId) {
             const currentTab = this.tabs.find(t => t.id === this.activeTabId);
-            if (currentTab && currentTab.type === 'text') {
+            if (currentTab && (currentTab.type === 'text' || (currentTab.type === 'markdown' && currentTab.viewMode === 'code'))) {
                 currentTab.content = this.editorManager.getContent();
                 currentTab.isModified = this.editorManager.isContentModified();
                 currentTab.isActive = false;
@@ -253,6 +509,8 @@ export class EditorGroup {
                 this.imagePreview.hide();
                 this.binaryViewer.hide();
                 this.modelViewer.hide();
+                this.audioViewer.hide();
+                this.markdownPreview.hide();
 
                 this.editorManager.setContent(tab.content, tab.filePath || undefined);
             }
@@ -268,6 +526,8 @@ export class EditorGroup {
                 );
                 this.binaryViewer.hide();
                 this.modelViewer.hide();
+                this.audioViewer.hide();
+                this.markdownPreview.hide();
             }
             // Handle PDF
             else if (tab.type === 'pdf' && tab.pdfData && this.editorContainer) {
@@ -281,9 +541,130 @@ export class EditorGroup {
                 );
                 this.binaryViewer.hide();
                 this.modelViewer.hide();
+                this.audioViewer.hide();
+            }
+            // Handle Binary
+            else if (tab.type === 'binary' && tab.binaryData && this.editorContainer) {
+                this.binaryViewer.showBinary(
+                    tab.binaryData,
+                    tab.fileName,
+                    tab.filePath || '',
+                    tab.binarySize || 0
+                );
+                this.imagePreview.hide();
+                this.modelViewer.hide();
+                this.audioViewer.hide();
+            }
+            // Handle 3D Model
+            else if (tab.type === 'model3d' && tab.modelData && this.editorContainer) {
+                this.modelViewer.showModel(
+                    tab.modelData,
+                    tab.fileName,
+                    tab.filePath || '',
+                    tab.modelSize || 0
+                );
+                this.imagePreview.hide();
+                this.binaryViewer.hide();
+                this.audioViewer.hide();
+            }
+            // Handle Audio
+            else if (tab.type === 'audio' && tab.audioData && this.editorContainer) {
+                try {
+                    this.audioViewer.showAudio(
+                        tab.audioData,
+                        tab.fileName,
+                        tab.filePath || '',
+                        tab.audioSize || 0,
+                        this.container,
+                        this.editorContainer
+                    );
+                    this.imagePreview.hide();
+                    this.binaryViewer.hide();
+                    this.modelViewer.hide();
+                } catch (error) {
+                    console.error('Failed to show audio viewer:', error);
+                    // Fall back to showing error in editor
+                    if (this.editorContainer) this.editorContainer.classList.remove('hidden');
+                    this.editorManager.setContent(`Error loading audio file: ${error}`, undefined);
+                }
+            }
+            // Handle Markdown
+            else if (tab.type === 'markdown' && this.editorContainer) {
+                if (tab.viewMode === 'code') {
+                    // Show Editor
+                    if (this.editorContainer) this.editorContainer.classList.remove('hidden');
+                    this.markdownPreview.hide();
+                    this.imagePreview.hide();
+                    this.binaryViewer.hide();
+                    this.modelViewer.hide();
+                    this.audioViewer.hide();
+
+                    this.editorManager.setContent(tab.content, tab.filePath || undefined);
+
+                    // Show Markdown Code Header
+                    this.ensureMarkdownCodeHeader();
+                    if (this.markdownCodeHeader) {
+                        this.markdownCodeHeader.style.display = 'flex';
+                        const nameEl = this.markdownCodeHeader.querySelector('.markdown-preview-name');
+                        if (nameEl) nameEl.textContent = tab.fileName + ' (Source)';
+                    }
+                } else {
+                    // Show Preview
+                    this.markdownPreview.showInline(
+                        tab.content,
+                        tab.fileName,
+                        tab.filePath || '',
+                        this.container,
+                        this.editorContainer
+                    );
+                    this.imagePreview.hide();
+                    this.binaryViewer.hide();
+                    this.modelViewer.hide();
+                    this.audioViewer.hide();
+                    // Hide header in preview mode
+                    if (this.markdownCodeHeader) this.markdownCodeHeader.style.display = 'none';
+                }
             }
 
             this.renderTabs();
+            this.notifyTabChange(tab);
+        }
+    }
+
+    private ensureMarkdownCodeHeader(): void {
+        if (this.markdownCodeHeader) return;
+
+        // Create header reusing markdown-preview.css classes
+        const header = document.createElement('div');
+        header.className = 'markdown-preview-header';
+        header.style.display = 'none'; // Hidden by default
+        header.style.borderBottom = '1px solid var(--border-color)';
+        header.innerHTML = `
+            <div class="markdown-preview-title">
+                <span class="material-icons preview-icon">code</span>
+                <span class="markdown-preview-name">Source</span>
+            </div>
+            <div class="markdown-preview-controls">
+                 <button class="markdown-preview-btn" id="md-code-preview-btn" title="Switch to Preview">
+                    <span class="material-icons">visibility</span>
+                </button>
+            </div>
+        `;
+
+        const btn = header.querySelector('#md-code-preview-btn');
+        btn?.addEventListener('click', () => {
+            if (this.activeTabId) {
+                const tab = this.tabs.find(t => t.id === this.activeTabId);
+                if (tab && tab.type === 'markdown') {
+                    this.toggleMarkdownView(tab, 'preview');
+                }
+            }
+        });
+
+        // Insert before editor container
+        if (this.editorContainer && this.container) {
+            this.container.insertBefore(header, this.editorContainer);
+            this.markdownCodeHeader = header;
         }
     }
 
@@ -291,7 +672,9 @@ export class EditorGroup {
         const tab = this.tabs.find(t => t.id === this.activeTabId);
         if (!tab) return;
 
-        tab.content = this.editorManager.getContent();
+        if (tab.type === 'text' || (tab.type === 'markdown' && tab.viewMode === 'code')) {
+            tab.content = this.editorManager.getContent();
+        }
 
         if (tab.filePath) {
             // Save to existing file
@@ -339,6 +722,14 @@ export class EditorGroup {
             }
         }
 
+        // Clear binary data to prevent memory leaks
+        tab.imageData = undefined;
+        tab.pdfData = undefined;
+        tab.binaryData = undefined;
+        tab.modelData = undefined;
+        tab.audioData = undefined;
+        tab.content = '';
+
         this.tabs.splice(tabIndex, 1);
 
         if (tab.isActive && this.tabs.length > 0) {
@@ -347,7 +738,6 @@ export class EditorGroup {
         } else if (this.tabs.length === 0) {
             this.activeTabId = null;
             this.editorManager.setContent('', undefined);
-            // Optionally: Close the group if it's not the last one?
         }
 
         this.renderTabs();
@@ -389,7 +779,7 @@ export class EditorGroup {
     }
 
     private generateId(): string {
-        return `tab-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+        return `tab-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
     }
 
     getActiveTab(): Tab | null {
@@ -397,6 +787,31 @@ export class EditorGroup {
     }
 
     dispose(): void {
+        // Remove event listeners to prevent memory leaks
+        if (this.wheelHandler && this.tabsContainer) {
+            this.tabsContainer.removeEventListener('wheel', this.wheelHandler);
+            this.wheelHandler = null;
+        }
+        if (this.mousedownHandler) {
+            this.container.removeEventListener('mousedown', this.mousedownHandler, true);
+            this.mousedownHandler = null;
+        }
+        if (this.changeUnsubscribe) {
+            this.changeUnsubscribe();
+            this.changeUnsubscribe = null;
+        }
+
+        // Clear all tab data
+        this.tabs.forEach(tab => {
+            tab.imageData = undefined;
+            tab.pdfData = undefined;
+            tab.binaryData = undefined;
+            tab.modelData = undefined;
+            tab.audioData = undefined;
+            tab.content = '';
+        });
+        this.tabs = [];
+
         this.editorManager.dispose();
         this.container.remove();
     }
