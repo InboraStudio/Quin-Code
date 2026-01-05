@@ -5,6 +5,7 @@
 @import url('./background-remover.css');
 @import url('./export-hub.css');
 @import url('./image-editor.css');
+@import url('./drag-drop.css');
 
 
 
@@ -2060,95 +2061,7 @@ body {
   color: var(--text-primary);
 }
 
-/* ===== Settings Panel ===== */
-.settings-panel {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-  z-index: 200;
-  width: 400px;
-  max-height: 80vh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
 
-.settings-panel.hidden {
-  display: none;
-}
-
-.settings-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.settings-header h2 {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.settings-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-}
-
-.setting-group {
-  margin-bottom: 24px;
-}
-
-.setting-group h3 {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-secondary);
-  margin-bottom: 12px;
-}
-
-.setting-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 0;
-}
-
-.setting-item label {
-  font-size: 13px;
-  color: var(--text-primary);
-}
-
-.setting-item input[type="number"],
-.setting-item select {
-  width: 100px;
-  padding: 6px 10px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  color: var(--text-primary);
-  font-size: 13px;
-}
-
-.setting-item input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent-primary);
-}
-
-.settings-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 16px 20px;
-  border-top: 1px solid var(--border-color);
-}
 
 /* ===== Buttons ===== */
 .primary-btn {
@@ -2274,9 +2187,7 @@ body {
   animation: slideIn var(--transition-normal);
 }
 
-.settings-panel:not(.hidden) {
-  animation: fadeIn var(--transition-normal);
-}
+
 
 /* ===== Overlay (for modals) ===== */
 .overlay {

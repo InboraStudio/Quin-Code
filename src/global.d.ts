@@ -27,6 +27,10 @@ declare global {
             copyFile: (sourcePath: string, destPath: string) => Promise<{ success: boolean; newPath?: string; error?: string }>;
             showItemInFolder: (path: string) => Promise<{ success: boolean; error?: string }>;
 
+            // Drag and Drop APIs
+            checkIsDirectory: (path: string) => Promise<{ isDirectory: boolean; error?: string }>;
+            openFolderInNewWindow: (folderPath: string) => Promise<{ success: boolean; error?: string }>;
+
             loadSettings: () => Promise<any>;
             saveSettings: (settings: any) => Promise<any>;
             loadRecentFiles: () => Promise<string[]>;

@@ -19,6 +19,14 @@ export interface EditorSettings {
     };
 }
 
+export interface FeaturesSettings {
+    showWorkspaceLines: boolean;
+    showMemoryUsage: boolean;
+    showCPUUsage: boolean;
+    showDiscord: boolean;
+    showMinimap: boolean; // Moving minimap here too effectively, or syncing it
+}
+
 export interface ThemeSettings {
     current: string;
     customThemePath?: string;  // Optional path to custom VS Code theme JSON
@@ -50,6 +58,7 @@ export interface AppSettings {
     window: WindowSettings;
     shortcuts?: ShortcutSettings;
     imageTools?: ImageToolsSettings;
+    features?: FeaturesSettings;
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -83,6 +92,13 @@ const DEFAULT_SETTINGS: AppSettings = {
             outputFormat: 'png',
             autoPreview: true
         }
+    },
+    features: {
+        showWorkspaceLines: true,
+        showMemoryUsage: true,
+        showCPUUsage: true,
+        showDiscord: true,
+        showMinimap: true
     }
 };
 
@@ -117,6 +133,13 @@ export class SettingsManager {
                     outputFormat: loaded?.imageTools?.backgroundRemoval?.outputFormat || defaults.imageTools?.backgroundRemoval?.outputFormat || 'png',
                     autoPreview: loaded?.imageTools?.backgroundRemoval?.autoPreview ?? defaults.imageTools?.backgroundRemoval?.autoPreview ?? true
                 }
+            },
+            features: {
+                showWorkspaceLines: loaded?.features?.showWorkspaceLines ?? defaults.features?.showWorkspaceLines ?? true,
+                showMemoryUsage: loaded?.features?.showMemoryUsage ?? defaults.features?.showMemoryUsage ?? true,
+                showCPUUsage: loaded?.features?.showCPUUsage ?? defaults.features?.showCPUUsage ?? true,
+                showDiscord: loaded?.features?.showDiscord ?? defaults.features?.showDiscord ?? true,
+                showMinimap: loaded?.features?.showMinimap ?? defaults.features?.showMinimap ?? true
             }
         };
     }

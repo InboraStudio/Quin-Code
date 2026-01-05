@@ -23,6 +23,11 @@ import { ShortcutsPanel } from './components/shortcuts-panel';
 import { ShortcutsWelcome } from './components/shortcuts-welcome';
 import { AlgorithmVisualizer } from './components/algorithm-visualizer';
 import { UnsupportedFileWarning } from './components/unsupported-file-warning';
+import { SettingsPanel } from './components/settings-panel';
+import { GlobalSearch } from './components/global-search';
+import { DragDropHandler } from './components/drag-drop-handler';
+import './styles/global-search.css';
+import './styles/drag-drop.css';
 
 // Extended settings interface for shortcuts
 interface ExtendedSettings {
@@ -49,6 +54,9 @@ let shortcutsPanel: ShortcutsPanel;
 let shortcutsWelcome: ShortcutsWelcome;
 let algorithmVisualizer: AlgorithmVisualizer;
 let unsupportedFileWarning: UnsupportedFileWarning;
+let settingsPanel: SettingsPanel;
+let globalSearch: GlobalSearch;
+let dragDropHandler: DragDropHandler;
 
 // Monaco workers are handled by vite-plugin-monaco-editor
 
@@ -66,7 +74,7 @@ async function init() {
         themeManager.init();
 
         // Initialize status bar
-        statusBar = new StatusBar();
+        statusBar = new StatusBar(settingsManager);
 
         // Initialize Discord RPC
         const discordRpc = DiscordRPC.getInstance();
@@ -161,6 +169,19 @@ async function init() {
         shortcutsWelcome = new ShortcutsWelcome();
         shortcutsWelcome.init();
 
+        // Initialize settings panel
+        settingsPanel = new SettingsPanel(settingsManager, themeManager, editorManager);
+        settingsPanel.init();
+
+        // Initialize global search
+        globalSearch = new GlobalSearch(tabManager);
+        (window as any).globalSearch = globalSearch; // Make accessible globally
+        (window as any).fileExplorer = fileExplorer; // For search result handling
+
+        // Initialize drag and drop handler
+        dragDropHandler = new DragDropHandler(fileExplorer, tabManager, statusBar);
+        dragDropHandler.init();
+
         // Initialize algorithm visualizer (non-blocking)
         try {
             algorithmVisualizer = new AlgorithmVisualizer();
@@ -218,7 +239,7 @@ function setupUIListeners() {
     document.getElementById('btn-save')?.addEventListener('click', () => tabManager.saveCurrentTab());
     document.getElementById('btn-find')?.addEventListener('click', () => findReplace.show('find'));
     document.getElementById('btn-replace')?.addEventListener('click', () => findReplace.show('replace'));
-    document.getElementById('btn-settings')?.addEventListener('click', () => toggleSettingsPanel());
+    document.getElementById('btn-settings')?.addEventListener('click', () => settingsPanel.toggle());
     document.getElementById('btn-theme')?.addEventListener('click', () => themeManager.toggle());
 
 
@@ -243,119 +264,9 @@ function setupUIListeners() {
         // Note: Code loading will happen when user explicitly clicks "Play" in the visualizer
         // This avoids needing to access editor/tab internals
     });
-
-    // Settings panel
-    document.getElementById('settings-close')?.addEventListener('click', () => hideSettingsPanel());
-    document.getElementById('settings-save')?.addEventListener('click', () => saveSettingsFromPanel());
-    document.getElementById('settings-reset')?.addEventListener('click', () => resetSettings());
-
-    // Settings inputs
-    setupSettingsInputListeners();
 }
 
-function setupSettingsInputListeners() {
-    const fontSizeInput = document.getElementById('setting-font-size') as HTMLInputElement;
-    const tabSizeInput = document.getElementById('setting-tab-size') as HTMLInputElement;
-    const wordWrapInput = document.getElementById('setting-word-wrap') as HTMLSelectElement;
-    const minimapInput = document.getElementById('setting-minimap') as HTMLInputElement;
-    const autosaveInput = document.getElementById('setting-autosave') as HTMLInputElement;
-    const themeInput = document.getElementById('setting-theme') as HTMLSelectElement;
 
-    // Background image settings
-    const bgEnabledInput = document.getElementById('setting-bg-enabled') as HTMLInputElement;
-    const bgPositionInput = document.getElementById('setting-bg-position') as HTMLSelectElement;
-    const bgOpacityInput = document.getElementById('setting-bg-opacity') as HTMLInputElement;
-    const bgSizeInput = document.getElementById('setting-bg-size') as HTMLInputElement;
-    const bgOpacityValue = document.getElementById('bg-opacity-value');
-    const bgSizeValue = document.getElementById('bg-size-value');
-
-    // Load current settings into inputs
-    const settings = settingsManager.getSettings();
-    fontSizeInput.value = settings.editor.fontSize.toString();
-    tabSizeInput.value = settings.editor.tabSize.toString();
-    wordWrapInput.value = settings.editor.wordWrap;
-    minimapInput.checked = settings.editor.minimap;
-    autosaveInput.checked = settings.editor.autoSave;
-    themeInput.value = settings.theme.current;
-
-    // Load background image settings
-    if (settings.editor.backgroundImage) {
-        bgEnabledInput.checked = settings.editor.backgroundImage.enabled;
-        bgPositionInput.value = settings.editor.backgroundImage.position;
-        bgOpacityInput.value = settings.editor.backgroundImage.opacity.toString();
-        bgSizeInput.value = settings.editor.backgroundImage.size.toString();
-        if (bgOpacityValue) bgOpacityValue.textContent = settings.editor.backgroundImage.opacity.toString();
-        if (bgSizeValue) bgSizeValue.textContent = settings.editor.backgroundImage.size.toString();
-    }
-
-    // Update slider value displays
-    bgOpacityInput?.addEventListener('input', (e) => {
-        if (bgOpacityValue) bgOpacityValue.textContent = (e.target as HTMLInputElement).value;
-    });
-    bgSizeInput?.addEventListener('input', (e) => {
-        if (bgSizeValue) bgSizeValue.textContent = (e.target as HTMLInputElement).value;
-    });
-}
-
-function toggleSettingsPanel() {
-    const panel = document.getElementById('settings-panel');
-    panel?.classList.toggle('hidden');
-    if (!panel?.classList.contains('hidden')) {
-        setupSettingsInputListeners();
-    }
-}
-
-function hideSettingsPanel() {
-    document.getElementById('settings-panel')?.classList.add('hidden');
-}
-
-async function saveSettingsFromPanel() {
-    const fontSizeInput = document.getElementById('setting-font-size') as HTMLInputElement;
-    const tabSizeInput = document.getElementById('setting-tab-size') as HTMLInputElement;
-    const wordWrapInput = document.getElementById('setting-word-wrap') as HTMLSelectElement;
-    const minimapInput = document.getElementById('setting-minimap') as HTMLInputElement;
-    const autosaveInput = document.getElementById('setting-autosave') as HTMLInputElement;
-    const themeInput = document.getElementById('setting-theme') as HTMLSelectElement;
-
-    // Background image settings
-    const bgEnabledInput = document.getElementById('setting-bg-enabled') as HTMLInputElement;
-    const bgPositionInput = document.getElementById('setting-bg-position') as HTMLSelectElement;
-    const bgOpacityInput = document.getElementById('setting-bg-opacity') as HTMLInputElement;
-    const bgSizeInput = document.getElementById('setting-bg-size') as HTMLInputElement;
-
-    const newSettings = {
-        editor: {
-            ...settingsManager.getSettings().editor,
-            fontSize: parseInt(fontSizeInput.value) || 14,
-            tabSize: parseInt(tabSizeInput.value) || 2,
-            wordWrap: wordWrapInput.value,
-            minimap: minimapInput.checked,
-            autoSave: autosaveInput.checked,
-            backgroundImage: {
-                enabled: bgEnabledInput.checked,
-                imagePath: './editor-backgrounds/editor-bg.png',
-                position: bgPositionInput.value,
-                opacity: parseInt(bgOpacityInput.value) || 30,
-                size: parseInt(bgSizeInput.value) || 40
-            }
-        },
-        theme: {
-            current: themeInput.value
-        }
-    };
-
-    await settingsManager.update(newSettings);
-    editorManager.applySettings();
-    themeManager.setTheme(themeInput.value);
-    hideSettingsPanel();
-}
-
-async function resetSettings() {
-    await settingsManager.reset();
-    setupSettingsInputListeners();
-    editorManager.applySettings();
-    themeManager.init();
-}
 
 function setupIPCListeners() {
     // Menu events
@@ -375,6 +286,9 @@ function setupIPCListeners() {
     window.electronAPI.onFolderOpened((_event, data) => {
         fileExplorer.loadTree(data.path, data.tree);
         hideWelcomeScreen();
+
+        // Set current workspace path globally for search
+        (window as any).currentWorkspacePath = data.path;
 
         // Dispatch custom event for terminal manager to set default CWD
         window.dispatchEvent(new CustomEvent('folder-opened', { detail: { path: data.path } }));
@@ -508,8 +422,12 @@ function registerShortcutActions(): void {
         sidebar?.classList.toggle('collapsed');
     });
     shortcutsManager.registerAction('view.toggleTerminal', () => terminalManager.togglePanel());
-    shortcutsManager.registerAction('view.settings', () => toggleSettingsPanel());
+    shortcutsManager.registerAction('view.settings', () => settingsPanel.toggle());
     shortcutsManager.registerAction('view.shortcuts', () => shortcutsPanel.show());
+
+    // Search
+    shortcutsManager.registerAction('search.quickOpen', () => globalSearch.open('file'));
+    shortcutsManager.registerAction('search.globalSearch', () => globalSearch.open('all'));
 
     // Navigation
     shortcutsManager.registerAction('navigation.nextTab', () => tabManager.nextTab());
@@ -593,5 +511,6 @@ export {
     hideWelcomeScreen,
     shortcutsPanel,
     shortcutsWelcome,
-    showShortcutsPanel
+    showShortcutsPanel,
+    globalSearch
 };

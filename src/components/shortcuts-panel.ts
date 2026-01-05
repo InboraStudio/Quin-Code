@@ -11,6 +11,8 @@ export class ShortcutsPanel {
     private recordingKeys: boolean = false;
     private recordedKeys: ShortcutKeys | null = null;
     private shortcutsManager: ShortcutsManager;
+    private keyRecordingHandler: ((e: KeyboardEvent) => void) | null = null;
+    private escapeHandler: ((e: KeyboardEvent) => void) | null = null;
 
     constructor(manager?: ShortcutsManager) {
         this.shortcutsManager = manager || shortcutsManager;
@@ -394,8 +396,8 @@ export class ShortcutsPanel {
             }
         });
 
-        // Key recording
-        document.addEventListener('keydown', (e) => {
+        // Key recording - using bound handler for proper cleanup
+        this.keyRecordingHandler = (e: KeyboardEvent) => {
             if (this.recordingKeys && this.editingShortcutId) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -427,10 +429,11 @@ export class ShortcutsPanel {
                 this.recordingKeys = false;
                 this.saveEditing();
             }
-        });
+        };
+        document.addEventListener('keydown', this.keyRecordingHandler);
 
-        // Escape to close
-        document.addEventListener('keydown', (e) => {
+        // Escape to close - using bound handler for proper cleanup
+        this.escapeHandler = (e: KeyboardEvent) => {
             if (e.key === 'Escape' && this.isVisible && !this.recordingKeys) {
                 if (this.editingShortcutId) {
                     this.cancelEditing();
@@ -438,7 +441,8 @@ export class ShortcutsPanel {
                     this.hide();
                 }
             }
-        });
+        };
+        document.addEventListener('keydown', this.escapeHandler);
     }
 
     /**
@@ -521,5 +525,33 @@ export class ShortcutsPanel {
      */
     getIsVisible(): boolean {
         return this.isVisible;
+    }
+
+    /**
+     * Dispose and cleanup resources
+     */
+    dispose(): void {
+        // Remove document event listeners
+        if (this.keyRecordingHandler) {
+            document.removeEventListener('keydown', this.keyRecordingHandler);
+            this.keyRecordingHandler = null;
+        }
+        if (this.escapeHandler) {
+            document.removeEventListener('keydown', this.escapeHandler);
+            this.escapeHandler = null;
+        }
+
+        // Remove container from DOM
+        if (this.container) {
+            this.container.remove();
+            this.container = null;
+        }
+
+        // Reset state
+        this.isVisible = false;
+        this.searchTerm = '';
+        this.editingShortcutId = null;
+        this.recordingKeys = false;
+        this.recordedKeys = null;
     }
 }

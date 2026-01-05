@@ -1,16 +1,23 @@
-// Status Bar Component - Display file info, cursor position, language, etc.
+import { SettingsManager, AppSettings } from '../core/settings';
 
 export class StatusBar {
+    private settingsManager: SettingsManager;
     private filePathEl: HTMLElement | null = null;
     private cursorEl: HTMLElement | null = null;
     private selectionEl: HTMLElement | null = null;
     private languageEl: HTMLElement | null = null;
     private encodingEl: HTMLElement | null = null;
     private eolEl: HTMLElement | null = null;
+    private workspaceLinesEl: HTMLElement | null = null;
+    private ramEl: HTMLElement | null = null;
+    private cpuEl: HTMLElement | null = null;
+    private discordEl: HTMLElement | null = null;
     private messageTimeout: number | null = null;
 
-    constructor() {
+    constructor(settingsManager: SettingsManager) {
+        this.settingsManager = settingsManager;
         this.initElements();
+        this.setupSettingsListener();
     }
 
     private initElements(): void {
@@ -20,6 +27,37 @@ export class StatusBar {
         this.languageEl = document.getElementById('status-language');
         this.encodingEl = document.getElementById('status-encoding');
         this.eolEl = document.getElementById('status-eol');
+
+        // Feature elements
+        this.workspaceLinesEl = document.getElementById('status-workspace-lines');
+        this.ramEl = document.getElementById('status-ram');
+        this.cpuEl = document.getElementById('status-cpu');
+        this.discordEl = document.getElementById('status-discord');
+    }
+
+    private setupSettingsListener(): void {
+        this.settingsManager.onChange((settings) => {
+            this.updateVisibility(settings);
+        });
+        // Initial update
+        this.updateVisibility(this.settingsManager.getSettings());
+    }
+
+    private updateVisibility(settings: AppSettings): void {
+        if (!settings.features) return;
+
+        if (this.workspaceLinesEl) {
+            this.workspaceLinesEl.style.display = settings.features.showWorkspaceLines ? '' : 'none';
+        }
+        if (this.ramEl) {
+            this.ramEl.style.display = settings.features.showMemoryUsage ? '' : 'none';
+        }
+        if (this.cpuEl) {
+            this.cpuEl.style.display = settings.features.showCPUUsage ? '' : 'none';
+        }
+        if (this.discordEl) {
+            this.discordEl.style.display = settings.features.showDiscord ? '' : 'none';
+        }
     }
 
     setFilePath(path: string): void {

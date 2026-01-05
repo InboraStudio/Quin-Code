@@ -30,6 +30,7 @@ export class FileExplorer {
     private contextMenu: HTMLElement | null = null;
     private clipboard: { type: 'copy' | 'cut'; path: string } | null = null;
     private draggedItemPath: string | null = null;
+    private zoomLevel: number = 1.0;
 
     constructor(
         tabManager: TabManager,
@@ -49,6 +50,27 @@ export class FileExplorer {
 
     init(): void {
         this.treeContainer = document.getElementById('file-tree');
+
+        // Restore zoom level
+        const savedZoom = localStorage.getItem('file-explorer-zoom');
+        if (savedZoom) {
+            this.zoomLevel = parseFloat(savedZoom);
+            this.applyZoom();
+        }
+
+        // Add zoom listener
+        this.treeContainer?.addEventListener('wheel', (e) => {
+            if (e.ctrlKey) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.deltaY > 0) {
+                    this.zoomOut();
+                } else {
+                    this.zoomIn();
+                }
+            }
+        }, { passive: false });
+
         this.initContextMenu();
 
         // Close context menu when clicking outside
@@ -57,6 +79,23 @@ export class FileExplorer {
                 this.hideContextMenu();
             }
         });
+
+        // Initialize buttons
+        const openFolderBtn = document.getElementById('btn-open-folder');
+        if (openFolderBtn) {
+            openFolderBtn.addEventListener('click', () => {
+                window.electronAPI.openFolder();
+            });
+        }
+
+        const searchFilesBtn = document.getElementById('btn-search-files');
+        if (searchFilesBtn) {
+            searchFilesBtn.addEventListener('click', () => {
+                if ((window as any).globalSearch) {
+                    (window as any).globalSearch.open('file');
+                }
+            });
+        }
     }
 
     private initContextMenu(): void {
@@ -564,6 +603,27 @@ export class FileExplorer {
     }
 
 
+    private zoomIn(): void {
+        if (this.zoomLevel < 2.0) {
+            this.zoomLevel = Math.min(2.0, this.zoomLevel + 0.1);
+            this.applyZoom();
+        }
+    }
+
+    private zoomOut(): void {
+        if (this.zoomLevel > 0.5) {
+            this.zoomLevel = Math.max(0.5, this.zoomLevel - 0.1);
+            this.applyZoom();
+        }
+    }
+
+    private applyZoom(): void {
+        if (this.treeContainer) {
+            (this.treeContainer.style as any).zoom = this.zoomLevel;
+            localStorage.setItem('file-explorer-zoom', this.zoomLevel.toString());
+        }
+    }
+
     private render(): void {
         if (!this.treeContainer) return;
 
@@ -580,6 +640,11 @@ export class FileExplorer {
             });
             return;
         }
+
+
+
+        // Empty state open folder button
+        const emptyOpenBtn = document.getElementById('btn-open-folder-empty');
 
         // Show root folder name
         const rootName = this.rootPath?.split(/[/\\]/).pop() || 'Project';
@@ -860,6 +925,33 @@ export class FileExplorer {
             containerEl.setAttribute('data-status', status);
             containerEl.removeAttribute('data-progress');
             containerEl.setAttribute('title', 'Total Lines of Code');
+        }
+    }
+
+    /**
+     * Dispose and cleanup resources
+     */
+    dispose(): void {
+        // Unwatch workspace
+        if (this.rootPath) {
+            window.electronAPI.unwatchFolder(this.rootPath);
+        }
+
+        // Remove context menu
+        if (this.contextMenu) {
+            this.contextMenu.remove();
+            this.contextMenu = null;
+        }
+
+        // Clear state
+        this.rootPath = null;
+        this.tree = [];
+        this.clipboard = null;
+        this.draggedItemPath = null;
+
+        // Clear tree container
+        if (this.treeContainer) {
+            this.treeContainer.innerHTML = '';
         }
     }
 }

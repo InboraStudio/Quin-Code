@@ -55,8 +55,8 @@ export class AlgorithmVisualizer {
      * Initialize the visualizer
      */
     async init(): Promise<void> {
-        this.container = document.getElementById('deepview-container');
-        if (!this.container) {
+        this.container = document.getElementById('deepview-container'); 
+        if (!this.container) { 
             console.error('DeepView container not found');
             return;
         }

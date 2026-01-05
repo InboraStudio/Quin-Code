@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="./src/styles/audio-viewer.css">
     <link rel="stylesheet" href="./src/styles/algorithm-visualizer.css">
     <link rel="stylesheet" href="./src/styles/markdown-preview.css">
+    <link rel="stylesheet" href="./src/styles/settings-panel.css">
 </head>
 
 <body class="bg-background text-foreground antialiased overflow-hidden">
@@ -223,11 +224,19 @@
                 class="w-64 flex flex-col border-r border-border bg-muted/20 shrink-0 transition-all duration-300">
                 <div class="sidebar-header flex items-center justify-between p-3 border-b border-border">
                     <span class="sidebar-title text-sm font-semibold text-foreground">Explorer</span>
-                    <button id="btn-open-folder" class="sidebar-btn hover:bg-accent rounded-md p-1 transition-colors"
-                        title="Open Folder">
-                        <img src="./utility Icons/icons8-browse-folder-100.png" alt="Folder"
-                            class="icon-img-sm w-4 h-4 opacity-70">
-                    </button>
+                    <div class="flex items-center gap-1">
+                        <button id="btn-search-files"
+                            class="sidebar-btn hover:bg-accent rounded-md p-1 transition-colors"
+                            title="Search Files (Ctrl+P)">
+                            <img src="./utility Icons/icons8-search-100.png" alt="Search"
+                                class="icon-img-sm w-4 h-4 opacity-70">
+                        </button>
+                        <button id="btn-open-folder"
+                            class="sidebar-btn hover:bg-accent rounded-md p-1 transition-colors" title="Open Folder">
+                            <img src="./utility Icons/icons8-browse-folder-100.png" alt="Folder"
+                                class="icon-img-sm w-4 h-4 opacity-70">
+                        </button>
+                    </div>
                 </div>
                 <div id="file-tree" class="file-tree flex-1 overflow-y-auto p-1">
                     <div class="empty-state flex flex-col items-center justify-center h-full p-4 text-center">
@@ -390,133 +399,7 @@
         </button>
     </div>
 
-    <!-- Settings Panel (hidden by default) -->
-    <div id="settings-panel"
-        class="settings-panel hidden fixed inset-0 z-[200] bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div
-            class="settings-content w-full max-w-lg border border-border bg-background shadow-lg sm:rounded-lg flex flex-col max-h-[90vh]">
-            <div class="settings-header flex items-center justify-between p-6 pb-2 border-b border-border">
-                <h2 class="text-lg font-semibold leading-none tracking-tight flex items-center gap-2">
-                    <img src="./utility Icons/icons8-settings-100.png" alt="Settings"
-                        class="icon-img-sm w-5 h-5 opacity-70">
-                    Settings
-                </h2>
-                <button id="settings-close" class="close-btn p-2 hover:bg-accent rounded-md transition-colors">
-                    <img src="./utility Icons/icons8-close-100.png" alt="Close" class="icon-img-xs w-4 h-4 opacity-70">
-                </button>
-            </div>
 
-            <div class="settings-scroll-area overflow-y-auto p-6 space-y-8 flex-1">
-                <div class="setting-group space-y-4">
-                    <h3 class="text-sm font-medium text-muted-foreground">Editor</h3>
-                    <div class="setting-item space-y-2">
-                        <label for="setting-font-size"
-                            class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Font
-                            Size</label>
-                        <input type="number" id="setting-font-size" min="8" max="32" value="14"
-                            class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" />
-                    </div>
-                    <div class="setting-item space-y-2">
-                        <label for="setting-tab-size"
-                            class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Tab
-                            Size</label>
-                        <input type="number" id="setting-tab-size" min="1" max="8" value="2"
-                            class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" />
-                    </div>
-                    <div class="setting-item space-y-2">
-                        <label for="setting-word-wrap"
-                            class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Word
-                            Wrap</label>
-                        <select id="setting-word-wrap"
-                            class="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
-                            <option value="off">Off</option>
-                            <option value="on" selected>On</option>
-                            <option value="wordWrapColumn">Column</option>
-                        </select>
-                    </div>
-                    <div class="setting-item flex items-center justify-between rounded-lg border p-3 shadow-sm">
-                        <label for="setting-minimap"
-                            class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Show
-                            Minimap</label>
-                        <input type="checkbox" id="setting-minimap" checked
-                            class="h-4 w-4 rounded border-primary text-primary shadow focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" />
-                    </div>
-                    <div class="setting-item flex items-center justify-between rounded-lg border p-3 shadow-sm">
-                        <label for="setting-autosave"
-                            class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Auto
-                            Save</label>
-                        <input type="checkbox" id="setting-autosave" checked
-                            class="h-4 w-4 rounded border-primary text-primary shadow focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" />
-                    </div>
-                </div>
-
-                <div class="setting-group space-y-4">
-                    <h3 class="text-sm font-medium text-muted-foreground">Background Image</h3>
-                    <div class="setting-item flex items-center justify-between rounded-lg border p-3 shadow-sm">
-                        <label for="setting-bg-enabled"
-                            class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Enable
-                            Background</label>
-                        <input type="checkbox" id="setting-bg-enabled"
-                            class="h-4 w-4 rounded border-primary text-primary shadow focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" />
-                    </div>
-                    <div class="setting-item space-y-2">
-                        <label for="setting-bg-position"
-                            class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Position</label>
-                        <select id="setting-bg-position"
-                            class="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
-                            <option value="bottom-right" selected>Bottom Right</option>
-                            <option value="bottom-left">Bottom Left</option>
-                            <option value="bottom-center">Bottom Center</option>
-                            <option value="top-right">Top Right</option>
-                            <option value="top-left">Top Left</option>
-                            <option value="center">Center</option>
-                        </select>
-                    </div>
-                    <div class="setting-item space-y-2">
-                        <label for="setting-bg-opacity"
-                            class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Opacity
-                            (<span id="bg-opacity-value">30</span>%)</label>
-                        <input type="range" id="setting-bg-opacity" min="0" max="100" value="30"
-                            class="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary" />
-                    </div>
-                    <div class="setting-item space-y-2">
-                        <label for="setting-bg-size"
-                            class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Size
-                            (<span id="bg-size-value">40</span>%)</label>
-                        <input type="range" id="setting-bg-size" min="10" max="100" value="40"
-                            class="w-full h-2 bg-secondary rounded-lg appearance-none cursor-pointer accent-primary" />
-                    </div>
-                    <div class="setting-item">
-                        <span class="text-xs text-muted-foreground bg-muted p-2 rounded block">Place image at: <code
-                                class="bg-black/20 px-1 rounded">editor-backgrounds/editor-bg.png</code></span>
-                    </div>
-                </div>
-
-                <div class="setting-group space-y-4">
-                    <h3 class="text-sm font-medium text-muted-foreground">Theme</h3>
-                    <div class="setting-item space-y-2">
-                        <label for="setting-theme"
-                            class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">Color
-                            Theme</label>
-                        <select id="setting-theme"
-                            class="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50">
-                            <option value="dark" selected>Dark</option>
-                            <option value="light">Light</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <div class="settings-footer p-6 pt-2 border-t border-border flex justify-end gap-2">
-                <button id="settings-reset"
-                    class="secondary-btn h-9 px-4 py-2 inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-input bg-transparent shadow-sm hover:bg-accent hover:text-accent-foreground">Reset
-                    to Defaults</button>
-                <button id="settings-save"
-                    class="primary-btn h-9 px-4 py-2 inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow hover:bg-primary/90">Save
-                    Settings</button>
-            </div>
-        </div>
-    </div>
 
     <!-- Deep View Visualizer Panel -->
     <div id="deepview-container" class="hidden">

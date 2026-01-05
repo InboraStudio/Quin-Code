@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     moveFile: (sourcePath: string, destPath: string) => ipcRenderer.invoke('file:move', { sourcePath, destPath }),
     copyFile: (sourcePath: string, destPath: string) => ipcRenderer.invoke('file:copy', { sourcePath, destPath }),
     showItemInFolder: (path: string) => ipcRenderer.invoke('shell:showItemInFolder', path),
+    checkIsDirectory: (path: string) => ipcRenderer.invoke('file:checkIsDirectory', path),
+    openFolderInNewWindow: (folderPath: string) => ipcRenderer.invoke('folder:openInNewWindow', folderPath),
 
     // Settings
     loadSettings: () => ipcRenderer.invoke('settings:load'),
@@ -43,6 +45,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
         ipcRenderer.invoke('file:search', { directory, pattern, options }),
     countFiles: (directory: string, maxDepth?: number) =>
         ipcRenderer.invoke('file:countFiles', { directory, maxDepth }),
+
+    // Global Search APIs
+    search: {
+        init: (workspacePath: string) =>
+            ipcRenderer.invoke('search:init', workspacePath),
+        query: (workspace: string, query: string, options?: any) =>
+            ipcRenderer.invoke('search:query', { workspace, query, options }),
+        updateFile: (workspace: string, filePath: string) =>
+            ipcRenderer.invoke('search:updateFile', { workspace, filePath }),
+    },
 
 
     // System monitoring
@@ -119,6 +131,10 @@ declare global {
             saveSettings: (settings: any) => Promise<any>;
             loadRecentFiles: () => Promise<Array<{ filePath: string; workspacePath: string | null }>>;
             clearRecentFiles: () => Promise<Array<{ filePath: string; workspacePath: string | null }>>;
+
+            // Drag and Drop APIs
+            checkIsDirectory: (path: string) => Promise<{ isDirectory: boolean; error?: string }>;
+            openFolderInNewWindow: (folderPath: string) => Promise<{ success: boolean; error?: string }>;
 
             // Fast search (Rust-powered)
             searchFiles: (directory: string, pattern: string, options?: {

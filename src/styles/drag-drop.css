@@ -1,0 +1,700 @@
+/* ===== Drag and Drop Styles - Premium IDE Edition ===== */
+/* Polished, animated, and native-feeling drag & drop UI */
+
+/* ===== Drop Zone Overlay ===== */
+.dd-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 50000;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    /* Centering fix */
+    align-items: center;
+    justify-content: center;
+}
+
+.dd-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.dd-backdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.4);
+    /* Darker, more cinematic */
+    backdrop-filter: blur(12px);
+    /* Heavy premium blur */
+    transition: backdrop-filter 0.5s ease;
+}
+
+.dd-overlay.active .dd-backdrop {
+    backdrop-filter: blur(16px);
+}
+
+.dd-zone {
+    position: relative;
+    width: 480px;
+    padding: 60px 40px;
+    background: rgba(30, 30, 35, 0.6);
+    /* Very subtle fill */
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    border-radius: 24px;
+    text-align: center;
+    transition: all 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+    box-shadow: 0 0 0 0 rgba(0, 122, 204, 0);
+    transform: scale(0.95) translateY(10px);
+    overflow: hidden;
+}
+
+/* Glass shine effect */
+.dd-zone::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+    transition: 0.5s;
+}
+
+.dd-overlay.active .dd-zone {
+    transform: scale(1) translateY(0);
+    background: rgba(30, 30, 35, 0.85);
+    border-color: rgba(255, 255, 255, 0.3);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.dd-zone.drag-over {
+    border-color: var(--accent-primary);
+    border-style: solid;
+    background: rgba(35, 35, 40, 0.95);
+    box-shadow:
+        0 30px 80px rgba(0, 0, 0, 0.6),
+        0 0 0 4px rgba(0, 122, 204, 0.1),
+        inset 0 0 40px rgba(0, 122, 204, 0.1);
+    transform: scale(1.02);
+}
+
+.dd-zone.drag-over::before {
+    left: 100%;
+    transition: 0.8s ease-in-out;
+}
+
+.dd-icon {
+    font-size: 64px;
+    background: linear-gradient(135deg, var(--accent-primary) 0%, #60a5fa 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 24px;
+    filter: drop-shadow(0 4px 12px rgba(0, 122, 204, 0.3));
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.dd-zone.drag-over .dd-icon {
+    transform: scale(1.1) rotate(-5deg);
+}
+
+.dd-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 12px;
+    letter-spacing: -0.5px;
+}
+
+.dd-subtitle {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    max-width: 300px;
+    margin: 0 auto;
+}
+
+.dd-hint {
+    margin-top: 32px;
+    padding: 10px 18px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 50px;
+    /* Pill shape */
+    font-size: 13px;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: 0.3s;
+}
+
+.dd-zone.drag-over .dd-hint {
+    background: rgba(0, 122, 204, 0.1);
+    border-color: rgba(0, 122, 204, 0.2);
+    color: var(--accent-primary);
+}
+
+/* ===== Workspace Dialog (The User's Feedback Target) ===== */
+.ws-dialog {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 60000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    font-family: var(--font-family);
+}
+
+.ws-dialog.hidden {
+    display: none;
+}
+
+.ws-dialog.active {
+    pointer-events: auto;
+}
+
+/* Dialog Overlay */
+.ws-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.75);
+    /* Deeper darkness */
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+
+.ws-dialog.active .ws-overlay {
+    opacity: 1;
+}
+
+/* Dialog Panel */
+.ws-panel {
+    position: relative;
+    width: 480px;
+    /* Slightly wider */
+    background: rgba(25, 25, 28, 0.85);
+    /* Highly transparent but dark */
+    backdrop-filter: blur(24px) saturate(180%);
+    /* Pro glass effect */
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    /* Subtle highlight */
+    border-radius: 18px;
+    box-shadow:
+        0 40px 100px -20px rgba(0, 0, 0, 0.8),
+        0 4px 24px rgba(0, 0, 0, 0.4);
+    transform: scale(0.95) translateY(10px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.ws-dialog.active .ws-panel {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+}
+
+/* Header */
+.ws-header {
+    padding: 24px 28px 16px 28px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.ws-header-icon {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(0, 122, 204, 0.2) 0%, rgba(30, 30, 35, 0) 100%);
+    border: 1px solid rgba(0, 122, 204, 0.2);
+    border-radius: 12px;
+    flex-shrink: 0;
+}
+
+.ws-header-icon .material-icons {
+    font-size: 24px;
+    color: var(--accent-primary);
+    filter: drop-shadow(0 0 8px rgba(0, 122, 204, 0.4));
+}
+
+.ws-header-content {
+    flex: 1;
+}
+
+.ws-header-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 4px;
+}
+
+.ws-header-subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.ws-close-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: -4px;
+    margin-right: -8px;
+}
+
+.ws-close-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+}
+
+/* Body */
+.ws-body {
+    padding: 8px 28px 28px 28px;
+}
+
+/* Path Preview - Simplified */
+.ws-path-preview {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    border-radius: 10px;
+    margin-bottom: 24px;
+}
+
+.ws-path-icon {
+    font-size: 18px;
+    color: #e0bb6b;
+    /* Muted gold folder */
+}
+
+.ws-path-info {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.ws-path-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.ws-path-full {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    opacity: 0.7;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Interactive Options */
+.ws-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ws-option {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+/* Subtle glow gradient on hover, not full block */
+.ws-option::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(255, 255, 255, 0.03) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.ws-option:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.1);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+.ws-option:hover::after {
+    opacity: 1;
+}
+
+.ws-option:active {
+    transform: translateY(0);
+}
+
+/* Primary Option (Replace) Styling */
+.ws-option.primary {
+    background: rgba(0, 122, 204, 0.08);
+    border: 1px solid rgba(0, 122, 204, 0.3);
+}
+
+.ws-option.primary:hover {
+    background: rgba(0, 122, 204, 0.15);
+    border-color: rgba(0, 122, 204, 0.5);
+    box-shadow:
+        0 8px 24px rgba(0, 122, 204, 0.15),
+        0 0 0 1px rgba(0, 122, 204, 0.1) inset;
+}
+
+.ws-option-icon {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    flex-shrink: 0;
+    transition: all 0.2s;
+}
+
+.ws-option.primary .ws-option-icon {
+    background: rgba(0, 122, 204, 0.2);
+    color: #fff;
+}
+
+/* Icon Colors */
+.ws-option[data-action="new-window"] .ws-option-icon {
+    color: #4ec9b0;
+}
+
+.ws-option[data-action="add-folder"] .ws-option-icon {
+    color: #dcdcaa;
+}
+
+.ws-option:hover .ws-option-icon {
+    transform: scale(1.1);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.ws-option-content {
+    flex: 1;
+    z-index: 1;
+}
+
+.ws-option-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.ws-option:hover .ws-option-title {
+    color: #fff;
+}
+
+.ws-option-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.ws-option-arrow {
+    font-size: 18px;
+    color: rgba(255, 255, 255, 0.2);
+    transition: all 0.2s;
+}
+
+.ws-option:hover .ws-option-arrow {
+    color: #fff;
+    transform: translateX(2px);
+}
+
+/* Footer */
+.ws-footer {
+    padding: 16px 28px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(0, 0, 0, 0.2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.ws-footer-hint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.ws-key {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+}
+
+.ws-cancel-btn {
+    padding: 8px 16px;
+    border-radius: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.ws-cancel-btn:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* ===== Multiple Files Dialog (Matching Premium Style) ===== */
+.mf-dialog {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 60000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    font-family: var(--font-family);
+}
+
+.mf-dialog.hidden {
+    display: none;
+}
+
+.mf-dialog.active {
+    pointer-events: auto;
+}
+
+.mf-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.mf-dialog.active .mf-overlay {
+    opacity: 1;
+}
+
+.mf-panel {
+    position: relative;
+    width: 550px;
+    max-height: 80vh;
+    background: rgba(25, 25, 28, 0.9);
+    backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6);
+    transform: scale(0.95) translateY(20px);
+    opacity: 0;
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.mf-dialog.active .mf-panel {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+}
+
+.mf-header {
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.mf-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.mf-header-icon {
+    font-size: 20px;
+    color: var(--accent-primary);
+}
+
+.mf-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.mf-count {
+    padding: 2px 8px;
+    background: rgba(0, 122, 204, 0.2);
+    border: 1px solid rgba(0, 122, 204, 0.3);
+    color: var(--accent-primary);
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.mf-body {
+    padding: 16px 24px;
+    overflow-y: auto;
+}
+
+.mf-file-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    margin-bottom: 4px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    transition: 0.2s;
+}
+
+.mf-file-item:hover {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.05);
+}
+
+.mf-file-name {
+    font-size: 13px;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.mf-file-path {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.mf-footer {
+    padding: 16px 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(0, 0, 0, 0.2);
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.mf-btn {
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: 0.2s;
+}
+
+.mf-btn-cancel {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mf-btn-cancel:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+}
+
+.mf-btn-open {
+    background: var(--accent-primary);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(0, 122, 204, 0.25);
+}
+
+.mf-btn-open:hover {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(0, 122, 204, 0.4);
+}
+
+/* Light Theme Adjustments */
+[data-theme="light"] .dd-zone,
+[data-theme="light"] .ws-panel,
+[data-theme="light"] .mf-panel {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .ws-header-title,
+[data-theme="light"] .mf-title,
+[data-theme="light"] .ws-option-title {
+    color: #222;
+}
+
+[data-theme="light"] .ws-option {
+    background: rgba(0, 0, 0, 0.02);
+    border-color: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .ws-option:hover {
+    background: #fff;
+    border-color: rgba(0, 0, 0, 0.1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .ws-option-icon {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .ws-option.primary {
+    background: rgba(0, 122, 204, 0.04);
+    border-color: rgba(0, 122, 204, 0.2);
+}
+
+[data-theme="light"] .ws-option-arrow {
+    color: rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="light"] .ws-option:hover .ws-option-arrow {
+    color: rgba(0, 0, 0, 0.6);
+}

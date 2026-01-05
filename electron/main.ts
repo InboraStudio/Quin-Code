@@ -26,6 +26,32 @@ const USER_DATA_PATH = path.join(app.getPath('userData'), 'QuinCode');
 const SETTINGS_PATH = path.join(USER_DATA_PATH, 'settings.json');
 const RECENT_FILES_PATH = path.join(USER_DATA_PATH, 'recent-files.json');
 
+// Path validation utilities for production security
+function isValidPath(filePath: string): boolean {
+    if (!filePath || typeof filePath !== 'string') return false;
+    // Check for path traversal patterns
+    const normalized = path.normalize(filePath);
+    // Block obvious traversal attempts
+    if (normalized.includes('..') && !path.isAbsolute(filePath)) {
+        return false;
+    }
+    // Must be an absolute path
+    return path.isAbsolute(normalized);
+}
+
+function validateFilePath(filePath: string): { valid: boolean; error?: string } {
+    if (!filePath) {
+        return { valid: false, error: 'File path is required' };
+    }
+    if (typeof filePath !== 'string') {
+        return { valid: false, error: 'File path must be a string' };
+    }
+    if (!isValidPath(filePath)) {
+        return { valid: false, error: 'Invalid file path' };
+    }
+    return { valid: true };
+}
+
 // Ensure user data directory exists
 function ensureUserDataDir() {
     if (!fs.existsSync(USER_DATA_PATH)) {
@@ -127,8 +153,46 @@ function addToRecentFiles(filePath: string, workspacePath: string | null = null)
 let mainWindow: BrowserWindow | null = null;
 let settings = DEFAULT_SETTINGS; // Start with defaults, load async on app ready
 
+function runBenchmarks() {
+    console.log('--- STARTING SYSTEM STATS BENCHMARK ---');
+    const iterations = 100;
+
+    // JS Baseline
+    const startJs = process.hrtime.bigint();
+    for (let i = 0; i < iterations; i++) {
+        const totalMem = os.totalmem();
+        const freeMem = os.freemem();
+        const usedMem = totalMem - freeMem;
+        const memUsagePercent = (usedMem / totalMem) * 100;
+        getCpuUsage();
+    }
+    const endJs = process.hrtime.bigint();
+    const durationJs = Number(endJs - startJs) / 1_000_000; // ms
+
+    console.log(`[Benchmark] JS System Stats (${iterations} runs): ${durationJs.toFixed(3)} ms`);
+
+    // Rust Native
+    if (native && native.getSystemStats) {
+        const startRust = process.hrtime.bigint();
+        for (let i = 0; i < iterations; i++) {
+            native.getSystemStats();
+        }
+        const endRust = process.hrtime.bigint();
+        const durationRust = Number(endRust - startRust) / 1_000_000; // ms
+
+        console.log(`[Benchmark] Rust System Stats (${iterations} runs): ${durationRust.toFixed(3)} ms`);
+        console.log(`[Benchmark] Result: Rust is ${(durationJs / durationRust).toFixed(2)}x faster`);
+    } else {
+        console.log(`[Benchmark] Rust Native not loaded.`);
+    }
+    console.log('--- END BENCHMARK ---');
+}
+
 async function createWindow() {
-    // Load settings before creating window
+    // Run benchmarks
+    runBenchmarks();
+
+    // Load settings...
     settings = await loadSettings();
 
     mainWindow = new BrowserWindow({
@@ -375,6 +439,31 @@ function getCpuUsage(): number {
 }
 
 function getSystemStats() {
+    // Try to use Rust native module
+    if (native && native.getSystemStats) {
+        try {
+            const stats = native.getSystemStats();
+            // NAPI i64 returns BigInt, convert to Number for math (safe for RAM sizes)
+            const totalMem = Number(stats.totalMemory);
+            const usedMem = Number(stats.usedMemory);
+            const freeMem = Number(stats.freeMemory);
+
+            return {
+                ram: {
+                    total: totalMem,
+                    used: usedMem,
+                    free: freeMem,
+                    usagePercent: Math.round((usedMem / totalMem) * 100 * 10) / 10
+                },
+                cpu: {
+                    usagePercent: Math.round(stats.cpuUsage * 10) / 10
+                }
+            };
+        } catch (e) {
+            console.warn('Rust system stats failed, falling back to JS:', e);
+        }
+    }
+
     const totalMem = os.totalmem();
     const freeMem = os.freemem();
     const usedMem = totalMem - freeMem;
@@ -664,6 +753,11 @@ ipcMain.handle('dialog:saveFile', async (_event, { defaultPath, content }) => {
 });
 
 ipcMain.handle('file:read', async (_event, filePath: string, workspacePath?: string | null) => {
+    // Validate path for security
+    const validation = validateFilePath(filePath);
+    if (!validation.valid) {
+        return { success: false, error: validation.error };
+    }
     try {
         const content = await fs.promises.readFile(filePath, 'utf-8');
         addToRecentFiles(filePath, workspacePath || null);
@@ -674,6 +768,11 @@ ipcMain.handle('file:read', async (_event, filePath: string, workspacePath?: str
 });
 
 ipcMain.handle('file:write', async (_event, { path: filePath, content }) => {
+    // Validate path for security
+    const validation = validateFilePath(filePath);
+    if (!validation.valid) {
+        return { success: false, error: validation.error };
+    }
     try {
         await fs.promises.writeFile(filePath, content, 'utf-8');
         return { success: true };
@@ -692,6 +791,11 @@ ipcMain.handle('file:exists', async (_event, filePath: string) => {
 });
 
 ipcMain.handle('folder:read', async (_event, folderPath: string) => {
+    // Validate path for security
+    const validation = validateFilePath(folderPath);
+    if (!validation.valid) {
+        return [];
+    }
     const tree = readDirectoryTree(folderPath);
     return tree;
 });
@@ -708,6 +812,15 @@ ipcMain.handle('folder:unwatch', async (_event, folderPath: string) => {
 
 // File operation handlers
 ipcMain.handle('file:rename', async (_event, { oldPath, newPath }: { oldPath: string; newPath: string }) => {
+    // Validate both paths for security
+    const oldValidation = validateFilePath(oldPath);
+    const newValidation = validateFilePath(newPath);
+    if (!oldValidation.valid) {
+        return { success: false, error: oldValidation.error };
+    }
+    if (!newValidation.valid) {
+        return { success: false, error: newValidation.error };
+    }
     try {
         await fs.promises.rename(oldPath, newPath);
         return { success: true };
@@ -717,6 +830,11 @@ ipcMain.handle('file:rename', async (_event, { oldPath, newPath }: { oldPath: st
 });
 
 ipcMain.handle('file:delete', async (_event, filePath: string) => {
+    // Validate path for security
+    const validation = validateFilePath(filePath);
+    if (!validation.valid) {
+        return { success: false, error: validation.error };
+    }
     try {
         // Use shell.trashItem for safe deletion (moves to recycle bin)
         const { shell } = require('electron');
@@ -728,9 +846,16 @@ ipcMain.handle('file:delete', async (_event, filePath: string) => {
 });
 
 ipcMain.handle('file:createFile', async (_event, { dirPath, fileName }: { dirPath: string; fileName: string }) => {
+    // Validate directory path for security
+    const validation = validateFilePath(dirPath);
+    if (!validation.valid) {
+        return { success: false, error: validation.error };
+    }
+    // Sanitize filename - remove path traversal attempts
+    const sanitizedFileName = fileName.replace(/[\/\\]/g, '_');
     try {
         // Default to .txt if no extension provided
-        const finalFileName = fileName.includes('.') ? fileName : `${fileName}.txt`;
+        const finalFileName = sanitizedFileName.includes('.') ? sanitizedFileName : `${sanitizedFileName}.txt`;
         const fullPath = path.join(dirPath, finalFileName);
 
         // Create empty file
@@ -830,6 +955,36 @@ ipcMain.handle('shell:showItemInFolder', async (_event, filePath: string) => {
     }
 });
 
+// Check if path is a directory (for drag and drop)
+ipcMain.handle('file:checkIsDirectory', async (_event, filePath: string) => {
+    try {
+        const stats = await fs.promises.stat(filePath);
+        return { isDirectory: stats.isDirectory() };
+    } catch (e: any) {
+        return { isDirectory: false, error: e.message };
+    }
+});
+
+// Open folder in new window (for drag and drop)
+ipcMain.handle('folder:openInNewWindow', async (_event, folderPath: string) => {
+    try {
+        // Spawn a new instance of the app with the folder path as argument
+        const { spawn } = require('child_process');
+        const exePath = app.getPath('exe');
+
+        // Start new process with the folder path
+        spawn(exePath, [folderPath], {
+            detached: true,
+            stdio: 'ignore'
+        }).unref();
+
+        return { success: true };
+    } catch (e: any) {
+        console.error('Failed to open folder in new window:', e);
+        return { success: false, error: e.message };
+    }
+});
+
 
 ipcMain.handle('settings:load', async () => {
     return await loadSettings();
@@ -889,6 +1044,90 @@ ipcMain.handle('file:countFiles', async (_event, { directory, maxDepth }) => {
         }
     } else {
         return { success: false, error: 'Native module not available' };
+    }
+});
+
+// Global Search IPC Handlers
+ipcMain.handle('search:init', async (_event, workspacePath: string) => {
+    if (native && native.initSearchIndex) {
+        try {
+            const result = native.initSearchIndex(workspacePath);
+            console.log('✅ Search index initialized:', result);
+            return { success: true };
+        } catch (e: any) {
+            console.error('Failed to initialize search index:', e);
+            return { success: false, error: e.message };
+        }
+    } else {
+        // Fallback: return success but with warning
+        console.warn('⚠️ Rust native module not available for search');
+        return { success: true, warning: 'Search will use fallback mode' };
+    }
+});
+
+ipcMain.handle('search:query', async (_event, { workspace, query, options }) => {
+    console.log(`[Search] Received query: "${query}" in workspace: ${workspace}`);
+    console.log(`[Search] Native module available: ${!!native}`);
+    console.log(`[Search] executeSearch function: ${native && native.executeSearch ? 'yes' : 'no'}`);
+
+    if (native && native.executeSearch) {
+        try {
+            const start = Date.now();
+            const results = native.executeSearch(workspace, query, options);
+            const elapsed = Date.now() - start;
+            console.log(`🔍 Search query "${query}" completed in ${elapsed}ms (${results.length} results)`);
+            return { success: true, results, time: elapsed };
+        } catch (e: any) {
+            console.error('Search query failed:', e);
+            return { success: false, error: e.message };
+        }
+    } else {
+        // Fallback: basic file search using existing readDirectoryTree
+        console.log('[Search] Using JavaScript fallback mode');
+        try {
+            console.log(`[Search] Reading directory tree for: ${workspace}`);
+            const tree = readDirectoryTree(workspace);
+            console.log(`[Search] Tree loaded, searching for: ${query}`);
+            const results: any[] = [];
+
+            function searchTree(nodes: any[], query: string) {
+                for (const node of nodes) {
+                    if (!node.isDirectory && node.name.toLowerCase().includes(query.toLowerCase())) {
+                        results.push({
+                            resultType: 'file',
+                            path: node.path,
+                            name: node.name,
+                            score: 100
+                        });
+                    }
+                    if (node.children) {
+                        searchTree(node.children, query);
+                    }
+                }
+            }
+
+            searchTree(tree, query);
+            console.log(`[Search] Fallback found ${results.length} results`);
+            return { success: true, results, time: 0 };
+        } catch (e: any) {
+            console.error('[Search] Fallback failed:', e);
+            return { success: false, error: e.message };
+        }
+    }
+});
+
+ipcMain.handle('search:updateFile', async (_event, { workspace, filePath }) => {
+    if (native && native.updateFileInIndex) {
+        try {
+            native.updateFileInIndex(workspace, filePath);
+            return { success: true };
+        } catch (e: any) {
+            console.error('Failed to update file in index:', e);
+            return { success: false, error: e.message };
+        }
+    } else {
+        // No-op in fallback mode
+        return { success: true };
     }
 });
 
@@ -1183,12 +1422,39 @@ ipcMain.handle('terminal:kill', async (_event, { id }) => {
             // node-pty
             terminal.kill();
         } else if (terminal.process) {
-            // child_process
-            terminal.process.kill();
+            // child_process cleanup
+            try {
+                // Remove all listeners to prevent EPIPE during kill
+                terminal.process.stdout?.removeAllListeners();
+                terminal.process.stderr?.removeAllListeners();
+                terminal.process.stdin?.removeAllListeners();
+
+                // Destroy streams
+                terminal.process.stdin?.destroy();
+                terminal.process.stdout?.destroy();
+                terminal.process.stderr?.destroy();
+
+                terminal.process.kill();
+            } catch (e) {
+                console.error('Error killing terminal process:', e);
+            }
         }
         terminals.delete(id);
     }
     return { success: true };
+});
+
+// Global error handler to prevent app crashes from pipe errors
+process.on('uncaughtException', (error) => {
+    // Check for EPIPE or stream-related errors
+    if (error.message.includes('EPIPE') || error.message.includes('read EPIPE')) {
+        console.warn('Supressed EPIPE error:', error.message);
+        return; // Ignore
+    }
+
+    // Log other errors but try to keep running if possible
+    console.error('Uncaught Exception:', error);
+    // Only exit if critical? Electron usually keeps running unless we exit.
 });
 
 // Discord RPC

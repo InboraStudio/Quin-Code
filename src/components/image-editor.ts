@@ -2,7 +2,7 @@ import ImageEditor from 'tui-image-editor';
 
 export interface EditorOptions {
     imagePath: string;
-    imageData: string; // base64
+    imageData: string; // base64 
     width: number;
     height: number;
 }
