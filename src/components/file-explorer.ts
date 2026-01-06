@@ -28,9 +28,21 @@ export class FileExplorer {
     private rootPath: string | null = null;
     private tree: FileNode[] = [];
     private contextMenu: HTMLElement | null = null;
-    private clipboard: { type: 'copy' | 'cut'; path: string } | null = null;
+    private clipboard: { type: 'copy' | 'cut'; paths: string[] } | null = null;
     private draggedItemPath: string | null = null;
     private zoomLevel: number = 1.0;
+
+    // Multi-selection state
+    private selectedPaths: Set<string> = new Set();
+    private lastFocusedPath: string | null = null;
+
+    // Hover tracking for smooth animations
+    private hoverIndicator: HTMLElement | null = null;
+    private boundMouseMoveHandler: ((e: MouseEvent) => void) | null = null;
+    private boundMouseLeaveHandler: (() => void) | null = null;
+    private lastHoveredNode: HTMLElement | null = null;
+    private tooltipElement: HTMLElement | null = null;
+    private tooltipTimeout: NodeJS.Timeout | null = null;
 
     constructor(
         tabManager: TabManager,
@@ -95,6 +107,155 @@ export class FileExplorer {
                     (window as any).globalSearch.open('file');
                 }
             });
+        }
+
+        // Create hover indicator and setup tracking
+        this.createHoverIndicator();
+        this.setupHoverTracking();
+
+        // Keyboard navigation
+        this.treeContainer?.setAttribute('tabindex', '0'); // Make focusable
+        this.treeContainer?.addEventListener('keydown', (e) => this.handleKeyDown(e));
+
+        // Clear selection when clicking empty space
+        this.treeContainer?.addEventListener('click', (e) => {
+            if (e.target === this.treeContainer) {
+                this.clearSelection();
+            }
+        });
+    }
+
+    private createHoverIndicator(): void {
+        if (!this.treeContainer) return;
+
+        this.hoverIndicator = document.createElement('div');
+        this.hoverIndicator.className = 'tree-hover-indicator';
+        this.hoverIndicator.style.display = 'none';
+        this.treeContainer.appendChild(this.hoverIndicator);
+    }
+
+    private setupHoverTracking(): void {
+        if (!this.treeContainer) return;
+
+        this.boundMouseMoveHandler = (e: MouseEvent) => {
+            const target = e.target as HTMLElement;
+            const nodeEl = target.closest('.tree-node') as HTMLElement;
+
+            if (nodeEl && this.treeContainer?.contains(nodeEl)) {
+                this.updateHoverIndicator(nodeEl);
+            } else {
+                this.hideHoverIndicator();
+            }
+        };
+
+        this.boundMouseLeaveHandler = () => {
+            this.hideHoverIndicator();
+        };
+
+        this.treeContainer.addEventListener('mousemove', this.boundMouseMoveHandler);
+        this.treeContainer.addEventListener('mouseleave', this.boundMouseLeaveHandler);
+    }
+
+    private updateHoverIndicator(nodeEl: HTMLElement): void {
+        if (!this.hoverIndicator || !this.treeContainer) return;
+
+        // Get node bounds relative to container
+        const nodeRect = nodeEl.getBoundingClientRect();
+        const containerRect = this.treeContainer.getBoundingClientRect();
+
+        const top = nodeRect.top - containerRect.top + this.treeContainer.scrollTop;
+        const height = nodeRect.height;
+
+        // Position the indicator
+        this.hoverIndicator.style.display = 'block';
+        this.hoverIndicator.style.transform = `translateY(${top}px)`;
+        this.hoverIndicator.style.height = `${height}px`;
+
+        // Add active class to node for text styling
+        if (this.lastHoveredNode && this.lastHoveredNode !== nodeEl) {
+            this.lastHoveredNode.classList.remove('hover-active');
+            this.hideTooltip();
+        }
+        nodeEl.classList.add('hover-active');
+        this.lastHoveredNode = nodeEl;
+
+        // Show tooltip after delay (800ms)
+        this.showTooltipDelayed(nodeEl);
+    }
+
+    private hideHoverIndicator(): void {
+        if (this.hoverIndicator) {
+            this.hoverIndicator.style.display = 'none';
+        }
+        if (this.lastHoveredNode) {
+            this.lastHoveredNode.classList.remove('hover-active');
+            this.lastHoveredNode = null;
+        }
+        this.hideTooltip();
+    }
+
+    private showTooltipDelayed(nodeEl: HTMLElement): void {
+        // Clear any existing timeout
+        if (this.tooltipTimeout) {
+            clearTimeout(this.tooltipTimeout);
+        }
+
+        // Set new timeout to show tooltip after 800ms
+        this.tooltipTimeout = setTimeout(() => {
+            const path = nodeEl.dataset.path;
+            if (path) {
+                this.showTooltip(nodeEl, path);
+            }
+        }, 800);
+    }
+
+    private showTooltip(nodeEl: HTMLElement, path: string): void {
+        if (!this.tooltipElement) {
+            this.tooltipElement = document.createElement('div');
+            this.tooltipElement.className = 'file-explorer-tooltip';
+            document.body.appendChild(this.tooltipElement);
+        }
+
+        this.tooltipElement.textContent = path;
+
+        // Position tooltip near the node
+        const nodeRect = nodeEl.getBoundingClientRect();
+        const tooltipWidth = 400; // Max width estimate
+        const screenWidth = window.innerWidth;
+
+        // Try to position to the right first, with less spacing
+        let left = nodeRect.right + 5;
+        let useLeftSide = false;
+
+        // If not enough space on right, show on left
+        if (left + tooltipWidth > screenWidth - 10) {
+            left = nodeRect.left - tooltipWidth - 5;
+            useLeftSide = true;
+
+            // If still not enough space, show on right anyway but constrained
+            if (left < 10) {
+                left = nodeRect.right + 5;
+                useLeftSide = false;
+            }
+        }
+
+        this.tooltipElement.style.left = `${left}px`;
+        this.tooltipElement.style.top = `${nodeRect.top}px`;
+        this.tooltipElement.style.transform = useLeftSide ? 'translateX(0)' : 'translateX(0)';
+
+        // Show tooltip with animation
+        requestAnimationFrame(() => {
+            this.tooltipElement?.classList.add('visible');
+        });
+    }
+
+    private hideTooltip(): void {
+        if (this.tooltipTimeout) {
+            clearTimeout(this.tooltipTimeout);
+            this.tooltipTimeout = null;
+        }
+        if (this.tooltipElement) {
+            this.tooltipElement.classList.remove('visible');
         }
     }
 
@@ -279,32 +440,54 @@ export class FileExplorer {
     }
 
     private async handleContextMenuAction(action: string, contextPath: string, isDirectory: boolean): Promise<void> {
+        // Determine targets: specific context path if not part of selection, or all selected paths
+        const targets = this.selectedPaths.has(contextPath)
+            ? Array.from(this.selectedPaths)
+            : [contextPath];
+
         try {
             switch (action) {
                 case 'new-file':
+                    // Always relative to the single context path
                     await this.createNewFile(isDirectory ? contextPath : this.getParentPath(contextPath));
                     break;
 
                 case 'new-folder':
+                    // Always relative to the single context path
                     await this.createNewFolder(isDirectory ? contextPath : this.getParentPath(contextPath));
                     break;
 
                 case 'rename':
+                    // Rename only works on single item
                     await this.renameItem(contextPath);
                     break;
 
                 case 'delete':
-                    await this.deleteItem(contextPath);
+                    const count = targets.length;
+                    const confirmMsg = count > 1
+                        ? `Move ${count} items to trash?`
+                        : `Move "${contextPath.split(/[/\\\\]/).pop()}" to trash?`;
+
+                    if (confirm(confirmMsg)) {
+                        let successCount = 0;
+                        for (const path of targets) {
+                            const result = await window.electronAPI.deleteFile(path);
+                            if (result.success) successCount++;
+                        }
+                        if (successCount > 0) {
+                            this.statusBar.showMessage(`Deleted ${successCount} items`, 2000);
+                        }
+                    }
                     break;
 
                 case 'copy':
-                    this.clipboard = { type: 'copy', path: contextPath };
-                    this.statusBar.showMessage(`Copied: ${contextPath.split(/[/\\\\]/).pop()}`, 2000);
+                    this.clipboard = { type: 'copy', paths: targets };
+                    this.statusBar.showMessage(`Copied ${targets.length} items`, 2000);
                     break;
 
                 case 'cut':
-                    this.clipboard = { type: 'cut', path: contextPath };
-                    this.statusBar.showMessage(`Cut: ${contextPath.split(/[/\\\\]/).pop()}`, 2000);
+                    this.clipboard = { type: 'cut', paths: targets };
+                    this.statusBar.showMessage(`Cut ${targets.length} items`, 2000);
                     break;
 
                 case 'paste':
@@ -314,14 +497,13 @@ export class FileExplorer {
                     break;
 
                 case 'copy-path':
-                    await navigator.clipboard.writeText(contextPath);
-                    this.statusBar.showMessage('Path copied to clipboard', 2000);
+                    await navigator.clipboard.writeText(targets.join('\n'));
+                    this.statusBar.showMessage('Paths copied to clipboard', 2000);
                     break;
 
                 case 'reveal':
-                    const result = await window.electronAPI.showItemInFolder(contextPath);
-                    if (!result.success) {
-                        this.statusBar.showMessage(`Failed to reveal: ${result.error}`, 3000);
+                    for (const path of targets) {
+                        await window.electronAPI.showItemInFolder(path);
                     }
                     break;
             }
@@ -475,29 +657,35 @@ export class FileExplorer {
     }
 
     private async pasteItem(destPath: string): Promise<void> {
-        if (!this.clipboard) return;
+        if (!this.clipboard || !this.clipboard.paths.length) return;
 
-        const sourcePath = this.clipboard.path;
-        const fileName = sourcePath.split(/[/\\\\]/).pop();
+        let successCount = 0;
+        let errors: string[] = [];
 
-        if (this.clipboard.type === 'copy') {
-            const result = await window.electronAPI.copyFile(sourcePath, destPath);
-            if (result.success) {
-                this.statusBar.showMessage(`Copied: ${fileName}`, 2000);
-                // File watcher will auto-refresh
+        for (const sourcePath of this.clipboard.paths) {
+            const fileName = sourcePath.split(/[/\\\\]/).pop() || 'unknown';
+
+            if (this.clipboard.type === 'copy') {
+                const result = await window.electronAPI.copyFile(sourcePath, destPath);
+                if (result.success) successCount++;
+                else errors.push(fileName);
             } else {
-                this.statusBar.showMessage(`Failed to copy: ${result.error}`, 3000);
+                // Move file
+                const result = await window.electronAPI.moveFile(sourcePath, destPath);
+                if (result.success) successCount++;
+                else errors.push(fileName);
             }
-        } else {
-            // Move file
-            const result = await window.electronAPI.moveFile(sourcePath, destPath);
-            if (result.success) {
-                this.statusBar.showMessage(`Moved: ${fileName}`, 2000);
-                this.clipboard = null; // Clear clipboard after cut operation
-                // File watcher will auto-refresh
-            } else {
-                this.statusBar.showMessage(`Failed to move: ${result.error}`, 3000);
+        }
+
+        if (successCount > 0) {
+            this.statusBar.showMessage(`${this.clipboard.type === 'copy' ? 'Copied' : 'Moved'} ${successCount} items`, 2000);
+            if (this.clipboard.type === 'cut') {
+                this.clipboard = null; // Clear clipboard after cut
             }
+        }
+
+        if (errors.length > 0) {
+            this.statusBar.showMessage(`Failed to process ${errors.length} items`, 3000);
         }
     }
 
@@ -515,7 +703,18 @@ export class FileExplorer {
             // Set drag data
             if (e.dataTransfer) {
                 e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', node.path);
+
+                // If dragging a selected node, drag all selected paths
+                // If dragging an unselected node, it becomes the single drag source (and we could select it)
+                if (this.selectedPaths.has(node.path)) {
+                    const selectedNodes = this.getVisibleNodes().filter(n => this.selectedPaths.has(n.path));
+                    e.dataTransfer.setData('application/x-quincode-nodes', JSON.stringify(selectedNodes));
+                    // Fallback for visual text
+                    e.dataTransfer.setData('text/plain', `${this.selectedPaths.size} files`);
+                } else {
+                    e.dataTransfer.setData('application/x-quincode-node', JSON.stringify(node));
+                    e.dataTransfer.setData('text/plain', node.path);
+                }
             }
         });
 
@@ -559,35 +758,60 @@ export class FileExplorer {
                 e.stopPropagation();
                 nodeEl.classList.remove('drop-target');
 
-                if (!this.draggedItemPath) return;
+                let sources: string[] = [];
 
-                const sourcePath = this.draggedItemPath;
+                // Check if multiple items were dragged
+                if (e.dataTransfer?.types.includes('application/x-quincode-nodes')) {
+                    try {
+                        const raw = e.dataTransfer.getData('application/x-quincode-nodes');
+                        const nodes = JSON.parse(raw);
+                        sources = nodes.map((n: any) => n.path);
+                    } catch (err) { console.error('Failed to parse dropped nodes', err); }
+                }
+
+                // Fallback to single item
+                if (sources.length === 0 && this.draggedItemPath) {
+                    sources = [this.draggedItemPath];
+                }
+
+                if (sources.length === 0) return;
+
                 const destPath = node.path;
+                let successCount = 0;
+                let failCount = 0;
 
-                // Don't allow dropping on itself or its parent
-                if (sourcePath === destPath || this.isChildPath(sourcePath, destPath)) {
-                    return;
-                }
+                // Process only valid moves
+                const movesToProcess = sources.filter(sourcePath => {
+                    // Don't allow dropping on itself or its parent
+                    if (sourcePath === destPath || this.isChildPath(sourcePath, destPath)) return false;
 
-                // Don't allow dropping into same parent folder
-                const sourceParent = this.getParentPath(sourcePath);
-                if (sourceParent === destPath) {
-                    return;
-                }
+                    // Don't allow dropping into same parent folder
+                    const sourceParent = this.getParentPath(sourcePath);
+                    if (sourceParent === destPath) return false;
 
-                const fileName = sourcePath.split(/[/\\]/).pop();
+                    return true;
+                });
 
-                try {
-                    const result = await window.electronAPI.moveFile(sourcePath, destPath);
-                    if (result.success) {
-                        this.statusBar.showMessage(`Moved: ${fileName}`, 2000);
-                        // File watcher will auto-refresh the tree
-                    } else {
-                        this.statusBar.showMessage(`Failed to move: ${result.error}`, 3000);
+                if (movesToProcess.length === 0) return;
+
+                for (const sourcePath of movesToProcess) {
+                    try {
+                        const result = await window.electronAPI.moveFile(sourcePath, destPath);
+                        if (result.success) successCount++;
+                        else failCount++;
+                    } catch (err) {
+                        console.error('Move failed for ' + sourcePath, err);
+                        failCount++;
                     }
-                } catch (error) {
-                    console.error('Drag and drop move failed:', error);
-                    this.statusBar.showMessage(`Move failed: ${error}`, 3000);
+                }
+
+                if (successCount > 0) {
+                    const msg = successCount === 1
+                        ? `Moved: ${movesToProcess[0].split(/[/\\]/).pop()}`
+                        : `Moved ${successCount} items`;
+                    this.statusBar.showMessage(msg, 2000);
+                } else if (failCount > 0) {
+                    this.statusBar.showMessage(`Failed to move items`, 3000);
                 }
 
                 this.draggedItemPath = null;
@@ -668,11 +892,11 @@ export class FileExplorer {
     private renderNodes(nodes: FileNode[], container: HTMLElement, depth: number): void {
         nodes.forEach(node => {
             const nodeEl = document.createElement('div');
-            nodeEl.className = `tree-node ${node.isDirectory ? 'directory' : 'file'}`;
+            const isSelected = this.selectedPaths.has(node.path);
+            nodeEl.className = `tree-node ${node.isDirectory ? 'directory' : 'file'} ${isSelected ? 'active' : ''}`;
             nodeEl.setAttribute('draggable', 'true');
             nodeEl.dataset.path = node.path;
             nodeEl.dataset.isDirectory = String(node.isDirectory);
-            // Removed manual padding - using CSS structural indentation instead
 
             if (node.isDirectory) {
                 const isExpanded = node.expanded ?? false;
@@ -685,46 +909,31 @@ export class FileExplorer {
           <span class="node-name">${node.name}</span>
         `;
 
-                // PERFORMANCE FIX: Only re-render this node's subtree, not entire tree
+                // Expand/Collapse on icon click
+                const expandIcon = nodeEl.querySelector('.expand-icon');
+                expandIcon?.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.toggleExpand(node, nodeEl, depth);
+                });
+
+                // Select on node click
                 nodeEl.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    node.expanded = !node.expanded;
-
-                    // Update only this folder's icon and chevron
-                    const newIsExpanded = node.expanded;
-                    const newFolderIcon = this.getFolderIcon(node.name, newIsExpanded);
-                    const newChevronIcon = newIsExpanded ? 'icons8-chevron-down-100.png' : 'icons8-chevron-left-100.png';
-
-                    const chevronEl = nodeEl.querySelector('.expand-icon img') as HTMLImageElement;
-                    const iconEl = nodeEl.querySelector('.node-icon') as HTMLElement;
-
-                    if (chevronEl) chevronEl.src = `./utility Icons/${newChevronIcon}`;
-                    if (iconEl) iconEl.innerHTML = newFolderIcon;
-
-                    // Update children container
-                    const existingChildContainer = nodeEl.nextElementSibling;
-                    if (newIsExpanded && node.children && node.children.length > 0) {
-                        if (!existingChildContainer || !existingChildContainer.classList.contains('tree-children')) {
-                            const childContainer = document.createElement('div');
-                            childContainer.className = 'tree-children';
-                            this.renderNodes(node.children, childContainer, depth + 1);
-                            nodeEl.after(childContainer);
-                        }
-                    } else {
-                        if (existingChildContainer && existingChildContainer.classList.contains('tree-children')) {
-                            existingChildContainer.remove();
-                        }
-                    }
+                    this.handleNodeClick(node, nodeEl, e);
                 });
 
                 // Add context menu
                 nodeEl.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    // Select if not already selected
+                    if (!this.selectedPaths.has(node.path)) {
+                        this.handleNodeClick(node, nodeEl, e as unknown as MouseEvent);
+                    }
                     this.showContextMenu(e.clientX, e.clientY, node.path, true);
                 });
 
-                // Drag and Drop handlers for directories
+                // Drag and Drop handlers
                 this.setupDragHandlers(nodeEl, node);
 
                 container.appendChild(nodeEl);
@@ -744,13 +953,13 @@ export class FileExplorer {
           <span class="node-name">${node.name}</span>
         `;
 
-                // Open file on click
+                // Select on click
                 nodeEl.addEventListener('click', async (e) => {
                     e.stopPropagation();
-                    await this.openFile(node.path, node.name);
+                    this.handleNodeClick(node, nodeEl, e);
                 });
 
-                // Double-click also opens
+                // Double-click to open
                 nodeEl.addEventListener('dblclick', async (e) => {
                     e.stopPropagation();
                     await this.openFile(node.path, node.name);
@@ -760,15 +969,160 @@ export class FileExplorer {
                 nodeEl.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
                     e.stopPropagation();
+                    if (!this.selectedPaths.has(node.path)) {
+                        this.handleNodeClick(node, nodeEl, e as unknown as MouseEvent);
+                    }
                     this.showContextMenu(e.clientX, e.clientY, node.path, false);
                 });
 
-                // Drag handlers for files (files can only be dragged, not dropped onto)
+                // Drag handlers
                 this.setupDragHandlers(nodeEl, node);
 
                 container.appendChild(nodeEl);
             }
         });
+    }
+
+    private toggleExpand(node: FileNode, nodeEl: HTMLElement, depth: number): void {
+        node.expanded = !node.expanded;
+        this.render(); // Re-render to update tree safely
+    }
+
+    private handleNodeClick(node: FileNode, nodeEl: HTMLElement, e: MouseEvent): void {
+        if (e.ctrlKey || e.metaKey) {
+            // Toggle selection
+            if (this.selectedPaths.has(node.path)) {
+                this.selectedPaths.delete(node.path);
+            } else {
+                this.selectedPaths.add(node.path);
+                this.lastFocusedPath = node.path;
+            }
+        } else if (e.shiftKey && this.lastFocusedPath) {
+            // Range selection
+            const visibleNodes = this.getVisibleNodes();
+            const lastIdx = visibleNodes.findIndex(n => n.path === this.lastFocusedPath);
+            const currIdx = visibleNodes.findIndex(n => n.path === node.path);
+
+            if (lastIdx !== -1 && currIdx !== -1) {
+                const start = Math.min(lastIdx, currIdx);
+                const end = Math.max(lastIdx, currIdx);
+
+                // Clear and select range
+                // Optional: Keep existing selection or clear? Standard is clear others.
+                if (!e.ctrlKey) this.selectedPaths.clear();
+
+                for (let i = start; i <= end; i++) {
+                    this.selectedPaths.add(visibleNodes[i].path);
+                }
+            }
+        } else {
+            // Single selection
+            this.selectedPaths.clear();
+            this.selectedPaths.add(node.path);
+            this.lastFocusedPath = node.path;
+        }
+
+        this.updateSelectionVisuals();
+    }
+
+    private updateSelectionVisuals(): void {
+        const nodes = this.treeContainer?.querySelectorAll('.tree-node');
+        nodes?.forEach(el => {
+            const path = (el as HTMLElement).dataset.path;
+            if (path && this.selectedPaths.has(path)) {
+                el.classList.add('active');
+            } else {
+                el.classList.remove('active');
+            }
+        });
+    }
+
+    private clearSelection(): void {
+        this.selectedPaths.clear();
+        this.updateSelectionVisuals();
+    }
+
+    private getVisibleNodes(): FileNode[] {
+        const visibleNodes: FileNode[] = [];
+        const traverse = (nodes: FileNode[]) => {
+            nodes.forEach(node => {
+                visibleNodes.push(node);
+                if (node.isDirectory && node.expanded && node.children) {
+                    traverse(node.children);
+                }
+            });
+        };
+        traverse(this.tree);
+        return visibleNodes;
+    }
+
+    private handleKeyDown(e: KeyboardEvent): void {
+        if (!this.lastFocusedPath) return;
+
+        const visibleNodes = this.getVisibleNodes();
+        const currentIndex = visibleNodes.findIndex(n => n.path === this.lastFocusedPath);
+
+        if (currentIndex === -1) return;
+
+        let nextIndex = currentIndex;
+
+        switch (e.key) {
+            case 'ArrowDown':
+                e.preventDefault();
+                nextIndex = Math.min(currentIndex + 1, visibleNodes.length - 1);
+                break;
+            case 'ArrowUp':
+                e.preventDefault();
+                nextIndex = Math.max(currentIndex - 1, 0);
+                break;
+            case 'ArrowRight':
+                e.preventDefault();
+                if (visibleNodes[currentIndex].isDirectory && !visibleNodes[currentIndex].expanded) {
+                    visibleNodes[currentIndex].expanded = true;
+                    this.render();
+                    return;
+                }
+                break;
+            case 'ArrowLeft':
+                e.preventDefault();
+                if (visibleNodes[currentIndex].isDirectory && visibleNodes[currentIndex].expanded) {
+                    visibleNodes[currentIndex].expanded = false;
+                    this.render();
+                    return;
+                }
+                // Go to parent logic could go here
+                break;
+            case 'Enter':
+                e.preventDefault();
+                const node = visibleNodes[currentIndex];
+                if (node.isDirectory) {
+                    node.expanded = !node.expanded;
+                    this.render();
+                } else {
+                    this.openFile(node.path, node.name);
+                }
+                return;
+        }
+
+        if (nextIndex !== currentIndex) {
+            const nextNode = visibleNodes[nextIndex];
+
+            if (e.shiftKey) {
+                // Expand selection
+                this.selectedPaths.add(nextNode.path);
+            } else {
+                // Move selection
+                this.selectedPaths.clear();
+                this.selectedPaths.add(nextNode.path);
+            }
+
+            this.lastFocusedPath = nextNode.path;
+            this.updateSelectionVisuals();
+
+            // Scroll into view
+            const nextEl = this.treeContainer?.querySelector(`[data-path="${nextNode.path.replace(/\\/g, '\\\\')}"]`);
+            nextEl?.scrollIntoView({ block: 'nearest' });
+        }
     }
 
     private async openFile(filePath: string, fileName: string): Promise<void> {
@@ -932,6 +1286,29 @@ export class FileExplorer {
      * Dispose and cleanup resources
      */
     dispose(): void {
+        // Remove hover tracking event listeners
+        if (this.boundMouseMoveHandler && this.treeContainer) {
+            this.treeContainer.removeEventListener('mousemove', this.boundMouseMoveHandler);
+            this.boundMouseMoveHandler = null;
+        }
+        if (this.boundMouseLeaveHandler && this.treeContainer) {
+            this.treeContainer.removeEventListener('mouseleave', this.boundMouseLeaveHandler);
+            this.boundMouseLeaveHandler = null;
+        }
+
+        // Remove hover indicator
+        this.hoverIndicator?.remove();
+        this.hoverIndicator = null;
+        this.lastHoveredNode = null;
+
+        // Remove tooltip
+        if (this.tooltipTimeout) {
+            clearTimeout(this.tooltipTimeout);
+            this.tooltipTimeout = null;
+        }
+        this.tooltipElement?.remove();
+        this.tooltipElement = null;
+
         // Unwatch workspace
         if (this.rootPath) {
             window.electronAPI.unwatchFolder(this.rootPath);

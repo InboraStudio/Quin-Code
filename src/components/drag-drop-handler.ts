@@ -227,13 +227,17 @@ export class DragDropHandler {
      * Handle drag enter
      */
     private handleDragEnter(e: DragEvent): void {
-        e.preventDefault();
-        e.stopPropagation();
+        // Check if this is an internal drag
+        if (e.dataTransfer?.types.includes('application/x-quincode-node') ||
+            e.dataTransfer?.types.includes('application/x-quincode-nodes')) {
+            return;
+        }
 
-        this.dragCounter++;
-
-        // Check if dragging files from outside the app
+        // Only handle files being dragged from OS
         if (e.dataTransfer?.types.includes('Files')) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.dragCounter++;
             this.showDropOverlay();
         }
     }
@@ -242,10 +246,15 @@ export class DragDropHandler {
      * Handle drag over
      */
     private handleDragOver(e: DragEvent): void {
-        e.preventDefault();
-        e.stopPropagation();
+        // Check if this is an internal drag
+        if (e.dataTransfer?.types.includes('application/x-quincode-node') ||
+            e.dataTransfer?.types.includes('application/x-quincode-nodes')) {
+            return;
+        }
 
         if (e.dataTransfer?.types.includes('Files')) {
+            e.preventDefault();
+            e.stopPropagation();
             e.dataTransfer.dropEffect = 'copy';
             this.dropZone?.classList.add('drag-over');
         }
@@ -255,13 +264,21 @@ export class DragDropHandler {
      * Handle drag leave
      */
     private handleDragLeave(e: DragEvent): void {
-        e.preventDefault();
-        e.stopPropagation();
+        // Check if this is an internal drag
+        if (e.dataTransfer?.types.includes('application/x-quincode-node') ||
+            e.dataTransfer?.types.includes('application/x-quincode-nodes')) {
+            return;
+        }
 
-        this.dragCounter--;
+        if (e.dataTransfer?.types.includes('Files')) {
+            e.preventDefault();
+            e.stopPropagation();
 
-        if (this.dragCounter === 0) {
-            this.hideDropOverlay();
+            this.dragCounter--;
+
+            if (this.dragCounter === 0) {
+                this.hideDropOverlay();
+            }
         }
     }
 
@@ -269,16 +286,30 @@ export class DragDropHandler {
      * Handle drop
      */
     private async handleDrop(e: DragEvent): Promise<void> {
-        e.preventDefault();
-        e.stopPropagation();
+        // Check if this is an internal drag
+        if (e.dataTransfer?.types.includes('application/x-quincode-node') ||
+            e.dataTransfer?.types.includes('application/x-quincode-nodes')) {
+            return;
+        }
 
-        this.dragCounter = 0;
-        this.hideDropOverlay();
+        if (e.dataTransfer?.types.includes('Files')) {
+            e.preventDefault();
+            e.stopPropagation();
 
-        const files = e.dataTransfer?.files;
-        const items = e.dataTransfer?.items;
+            this.dragCounter = 0;
+            this.hideDropOverlay();
 
-        if (!files || files.length === 0) return;
+            const files = e.dataTransfer?.files;
+            const items = e.dataTransfer?.items;
+
+            if (!files || files.length === 0) return;
+
+            // ... (rest of function continues)
+            this.processDroppedFiles(files, items);
+        }
+    }
+
+    private async processDroppedFiles(files: FileList, items: DataTransferItemList | undefined): Promise<void> {
 
         // Process dropped items
         const droppedItems: DroppedItem[] = [];
@@ -609,6 +640,11 @@ export class DragDropHandler {
         try {
             // For now, this replaces the workspace
             // TODO: Implement multi-root workspace support
+            // Implementation notes:
+            // 1. Modify FileExplorer to support multiple root nodes
+            // 2. Store workspace roots in an array instead of single path
+            // 3. Update UI to show multiple workspace folders
+            // 4. Merge file trees from multiple roots
             await this.replaceWorkspace(folderPath, folderName);
             this.statusBar.showMessage(`Added folder: ${folderName} (multi-root coming soon)`, 3000);
         } catch (error) {

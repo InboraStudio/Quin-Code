@@ -33,6 +33,11 @@ export class ImagePreview {
     private imageEditor: TuiImageEditor = new TuiImageEditor();
     private currentImageData: string | null = null;
 
+    // Event handler references for cleanup
+    private boundKeydownHandler: ((e: KeyboardEvent) => void) | null = null;
+    private boundMousemoveHandler: ((e: MouseEvent) => void) | null = null;
+    private boundMouseupHandler: (() => void) | null = null;
+
     // PDF-specific properties
     private pdfDocument: any = null;
     private currentPage: number = 1;
@@ -186,8 +191,8 @@ export class ImagePreview {
         prevPageBtn?.addEventListener('click', () => this.previousPage());
         nextPageBtn?.addEventListener('click', () => this.nextPage());
 
-        // Keyboard shortcuts
-        document.addEventListener('keydown', (e) => {
+        // Keyboard shortcuts - store bound handler for cleanup
+        this.boundKeydownHandler = (e: KeyboardEvent) => {
             if (!this.container?.classList.contains('hidden')) {
                 if (e.key === '+' || e.key === '=') this.zoomIn();
                 if (e.key === '-') this.zoomOut();
@@ -202,7 +207,8 @@ export class ImagePreview {
                     if (e.key === 'ArrowRight' || e.key === 'PageDown') this.nextPage();
                 }
             }
-        });
+        };
+        document.addEventListener('keydown', this.boundKeydownHandler);
 
         // Mouse wheel zoom
         imageWrapper?.addEventListener('wheel', (e) => {
@@ -226,25 +232,28 @@ export class ImagePreview {
                 }
             });
 
-            document.addEventListener('mousemove', (e) => {
-                const mouseEvent = e as MouseEvent;
+            // Store bound handlers for cleanup
+            this.boundMousemoveHandler = (e: MouseEvent) => {
                 if (this.isDragging) {
                     this.translate = {
-                        x: mouseEvent.clientX - this.dragStart.x,
-                        y: mouseEvent.clientY - this.dragStart.y
+                        x: e.clientX - this.dragStart.x,
+                        y: e.clientY - this.dragStart.y
                     };
                     this.updateImageTransform();
                 }
-            });
+            };
 
-            document.addEventListener('mouseup', () => {
+            this.boundMouseupHandler = () => {
                 if (this.isDragging) {
                     this.isDragging = false;
                     if (imageWrapper) {
                         (imageWrapper as HTMLElement).style.cursor = this.zoomLevel > 1 ? 'grab' : 'default';
                     }
                 }
-            });
+            };
+
+            document.addEventListener('mousemove', this.boundMousemoveHandler);
+            document.addEventListener('mouseup', this.boundMouseupHandler);
         }
 
         // Load image info when image loads
@@ -699,8 +708,12 @@ export class ImagePreview {
             const fileSize = this.parseSizeString(sizeText);
 
             // For PDF export, we would need the PDF data
-            console.warn('PDF export is not yet fully implemented');
             // TODO: Implement PDF export once PDF data handling is added
+            // Implementation notes:
+            // 1. Store pdfData: ArrayBuffer in class when showPdf() is called
+            // 2. Add pdfData to showModal() call below
+            // 3. ExportHub needs to handle ArrayBuffer for PDF export
+            console.warn('PDF export is not yet fully implemented');
         }
     }
 
@@ -785,6 +798,40 @@ export class ImagePreview {
                 console.error('Error processing edited image:', error);
             }
         }
+    }
+
+    // Dispose and cleanup resources
+    dispose(): void {
+        // Remove document-level event listeners
+        if (this.boundKeydownHandler) {
+            document.removeEventListener('keydown', this.boundKeydownHandler);
+            this.boundKeydownHandler = null;
+        }
+        if (this.boundMousemoveHandler) {
+            document.removeEventListener('mousemove', this.boundMousemoveHandler);
+            this.boundMousemoveHandler = null;
+        }
+        if (this.boundMouseupHandler) {
+            document.removeEventListener('mouseup', this.boundMouseupHandler);
+            this.boundMouseupHandler = null;
+        }
+
+        // Clean up PDF document
+        if (this.pdfDocument) {
+            this.pdfDocument.destroy?.();
+            this.pdfDocument = null;
+        }
+
+        // Remove container from DOM
+        if (this.container) {
+            this.container.remove();
+            this.container = null;
+        }
+
+        // Clear references
+        this.currentImagePath = null;
+        this.currentImageData = null;
+        this.editorToHide = null;
     }
 
 }

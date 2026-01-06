@@ -424,4 +424,25 @@ export class AudioViewer {
             console.log('Audio converted successfully:', result.outputPath);
         }
     }
+
+    // Dispose and cleanup resources
+    dispose(): void {
+        // Stop and cleanup audio
+        if (this.audioElement) {
+            this.audioElement.pause();
+            this.audioElement.src = '';
+            this.audioElement = null;
+        }
+
+        // Remove container from DOM
+        if (this.container) {
+            this.container.remove();
+            this.container = null;
+        }
+
+        // Clear references
+        this.currentAudioPath = null;
+        this.currentAudioData = null;
+        this.editorToHide = null;
+    }
 }

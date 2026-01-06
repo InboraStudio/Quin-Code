@@ -33,6 +33,7 @@ export class GlobalSearch {
     private currentWorkspace: string | null = null;
     private abortController: AbortController | null = null;
     private boundGlobalShortcutHandler: ((e: KeyboardEvent) => void) | null = null;
+    private currentMode: 'file' | 'content' = 'file';
 
     constructor(tabManager: TabManager) {
         this.tabManager = tabManager;
@@ -52,6 +53,10 @@ export class GlobalSearch {
             <div class="search-overlay"></div>
             <div class="search-palette">
                 <div class="search-header">
+                    <div class="search-modes">
+                        <button class="search-mode-btn active" data-mode="file">Files</button>
+                        <button class="search-mode-btn" data-mode="content">Content</button>
+                    </div>
                     <div class="search-input-wrapper">
                         <svg class="search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
                             <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/>
@@ -60,14 +65,10 @@ export class GlobalSearch {
                         <input 
                             type="text" 
                             class="search-input" 
-                            placeholder="Search files, symbols, or content..."
+                            placeholder="Search files..."
                             spellcheck="false"
                             autocomplete="off"
                         />
-                        <div class="search-hints">
-                            <span class="hint">@symbol</span>
-                            <span class="hint">#content</span>
-                        </div>
                     </div>
                 </div>
                 <div class="search-results"></div>
@@ -98,9 +99,42 @@ export class GlobalSearch {
         const palette = this.container.querySelector('.search-palette');
         palette?.addEventListener('click', (e) => e.stopPropagation());
 
+        // Mode switching
+        const modeBtns = this.container.querySelectorAll('.search-mode-btn');
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const target = e.currentTarget as HTMLElement;
+                const mode = target.dataset.mode as 'file' | 'content';
+                this.setMode(mode);
+            });
+        });
+
         // Global keyboard shortcuts - using bound handler for proper cleanup
         this.boundGlobalShortcutHandler = (e: KeyboardEvent) => this.handleGlobalShortcut(e);
         document.addEventListener('keydown', this.boundGlobalShortcutHandler);
+    }
+
+    private setMode(mode: 'file' | 'content'): void {
+        this.currentMode = mode;
+
+        // Update UI buttons
+        const btns = this.container.querySelectorAll('.search-mode-btn');
+        btns.forEach(btn => {
+            if ((btn as HTMLElement).dataset.mode === mode) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+
+        // Update placeholder
+        this.input.placeholder = mode === 'file' ? 'Search files...' : 'Search in all files...';
+        this.input.focus();
+
+        // Re-execute search if input is not empty
+        if (this.input.value.trim()) {
+            this.handleInput();
+        }
     }
 
     private handleGlobalShortcut(e: KeyboardEvent): void {
@@ -186,8 +220,8 @@ export class GlobalSearch {
 
     private async executeSearch(query: string): Promise<void> {
         if (!query) {
-            this.currentResults = []; 
-            this.renderResults(); 
+            this.currentResults = [];
+            this.renderResults();
             this.updateStatus('');
             return;
         }
@@ -213,10 +247,16 @@ export class GlobalSearch {
 
             const startTime = performance.now();
 
+            // Handle search mode routing
+            let queryToSend = query;
+            if (this.currentMode === 'content' && !query.startsWith('#')) {
+                queryToSend = '#' + query;
+            }
+
             // Call Rust backend via Electron IPC
             const response = await (window as any).electronAPI.search.query(
                 this.currentWorkspace,
-                query,
+                queryToSend,
                 {
                     caseSensitive: false,
                     maxResults: 500,
@@ -229,7 +269,11 @@ export class GlobalSearch {
             console.log('Search response:', response);
 
             if (response.success && response.results) {
-                this.currentResults = response.results;
+                // Normalize data (handle snake_case) and map resultType
+                this.currentResults = response.results.map((r: any) => ({
+                    ...r,
+                    resultType: r.resultType || r.result_type || 'file'
+                }));
                 this.selectedIndex = 0;
                 this.renderResults();
                 this.updateStatus(`${response.results.length} results (${elapsed}ms)`);
@@ -326,7 +370,7 @@ export class GlobalSearch {
             details += `<span class="result-location">:${result.line}</span>`;
         }
         if (result.preview) {
-            details = `<div class="result-preview">${this.escapeHtml(result.preview)}</div>`;
+            details = `<div class="result-preview">${this.highlightMatch(result.preview, this.input.value)}</div>`;
         }
 
         return `
