@@ -10,8 +10,8 @@ try {
     // In development, load from native/target/release
     // In production, load from app.asar.unpacked or resources
     const nativeModulePath = app.isPackaged
-        ? path.join(process.resourcesPath, 'native', 'target', 'release', 'quincode_native.dll')
-        : path.join(__dirname, '..', 'native', 'target', 'release', 'quincode_native.dll');
+        ? path.join(process.resourcesPath, 'native', 'quincode_native.node')
+        : path.join(__dirname, '..', 'native', 'target', 'release', 'quincode_native.node');
 
     native = require(nativeModulePath);
     console.log('✅ Rust native module loaded successfully');
@@ -20,6 +20,9 @@ try {
     native = null;
 }
 
+
+// Feature Flags
+import { featureFlags } from './feature-flags';
 
 // User data paths
 const USER_DATA_PATH = path.join(app.getPath('userData'), 'QuinCode');
@@ -152,6 +155,160 @@ function addToRecentFiles(filePath: string, workspacePath: string | null = null)
 
 let mainWindow: BrowserWindow | null = null;
 let settings = DEFAULT_SETTINGS; // Start with defaults, load async on app ready
+
+// CLI Argument Parsing
+interface ParsedCliArgs {
+    newWindow: boolean;
+    folder?: string;
+    file?: string;
+    protocolUrl?: string;
+}
+
+function parseCommandLineArgs(argv: string[]): ParsedCliArgs {
+    const result: ParsedCliArgs = {
+        newWindow: false
+    };
+
+    if (featureFlags.isVerboseLogging()) {
+        console.log('Parsing CLI args:', argv);
+    }
+
+    for (let i = 0; i < argv.length; i++) {
+        const arg = argv[i];
+
+        // Check for flags
+        if (arg === '--new-window' || arg === '-n') {
+            result.newWindow = true;
+        } else if (arg.startsWith('--folder=')) {
+            result.folder = arg.substring('--folder='.length).replace(/"/g, '');
+        } else if (arg.startsWith('--file=')) {
+            result.file = arg.substring('--file='.length).replace(/"/g, '');
+        } else if (arg.startsWith('--protocol-url=')) {
+            result.protocolUrl = arg.substring('--protocol-url='.length).replace(/"/g, '');
+        } else if (i > 0 && !arg.startsWith('-') && fs.existsSync(arg)) {
+            // Positional argument that is a valid path
+            const stat = fs.statSync(arg);
+            if (stat.isDirectory()) {
+                result.folder = arg;
+            } else {
+                result.file = arg;
+            }
+        }
+    }
+
+    return result;
+}
+
+function parseProtocolUrl(url: string): ParsedCliArgs {
+    const result: ParsedCliArgs = {
+        newWindow: false
+    };
+
+    try {
+        // Remove protocol prefix (quincode://)
+        const urlWithoutProtocol = url.replace(/^quincode:\/\//i, '');
+
+        // Parse as URL
+        const parsedUrl = new URL('http://dummy/' + urlWithoutProtocol);
+        const action = parsedUrl.pathname.replace('/', '');
+        const params = parsedUrl.searchParams;
+
+        const targetPath = params.get('path');
+        if (!targetPath) {
+            console.warn('Protocol URL missing path parameter');
+            return result;
+        }
+
+        // Determine action
+        if (action === 'file' || action === 'open') {
+            if (fs.existsSync(targetPath)) {
+                const stat = fs.statSync(targetPath);
+                if (stat.isDirectory()) {
+                    result.folder = targetPath;
+                } else {
+                    result.file = targetPath;
+                }
+            } else {
+                result.file = targetPath;
+            }
+        } else if (action === 'folder') {
+            result.folder = targetPath;
+        }
+
+        // Check for line number (future enhancement)
+        const line = params.get('line');
+        if (line && result.file) {
+            // Store line info for future use
+            console.log(`Opening file at line ${line}`);
+        }
+
+    } catch (error) {
+        console.error('Error parsing protocol URL:', error);
+    }
+
+    return result;
+}
+
+function handleCliArgs(args: ParsedCliArgs) {
+    if (!featureFlags.isCliEnabled()) {
+        console.warn('CLI support is disabled via feature flags');
+        return;
+    }
+
+    // Handle protocol URL
+    if (args.protocolUrl) {
+        const protocolArgs = parseProtocolUrl(args.protocolUrl);
+        args = { ...args, ...protocolArgs };
+    }
+
+    // Determine if we should create a new window or reuse existing
+    const shouldCreateNewWindow = args.newWindow || !mainWindow || mainWindow.isDestroyed();
+
+    if (!shouldCreateNewWindow && featureFlags.shouldReuseWindow()) {
+        // Reuse existing window
+        if (mainWindow) {
+            mainWindow.focus();
+
+            if (args.folder) {
+                const tree = readDirectoryTree(args.folder);
+                mainWindow.webContents.send('folder:opened', { path: args.folder, tree });
+                watchWorkspace(args.folder);
+            } else if (args.file) {
+                fs.promises.readFile(args.file, 'utf-8').then(content => {
+                    mainWindow?.webContents.send('file:opened', { path: args.file, content });
+                    addToRecentFiles(args.file!, args.folder || null);
+                }).catch(error => {
+                    console.error('Error reading file:', error);
+                });
+            }
+        }
+    } else {
+        // Create new window
+        createWindow().then(() => {
+            const sendPayload = () => {
+                if (args.folder) {
+                    const tree = readDirectoryTree(args.folder);
+                    mainWindow?.webContents.send('folder:opened', { path: args.folder, tree });
+                    watchWorkspace(args.folder);
+                } else if (args.file) {
+                    fs.promises.readFile(args.file, 'utf-8').then(content => {
+                        mainWindow?.webContents.send('file:opened', { path: args.file, content });
+                        addToRecentFiles(args.file!, args.folder || null);
+                    }).catch(error => {
+                        console.error('Error reading file:', error);
+                    });
+                }
+            };
+
+            // Enhanced reliability: Wait for window to fully load before sending data
+            if (mainWindow && mainWindow.webContents.isLoading()) {
+                mainWindow.webContents.once('did-finish-load', sendPayload);
+            } else {
+                sendPayload();
+            }
+        });
+    }
+}
 
 function runBenchmarks() {
     console.log('--- STARTING SYSTEM STATS BENCHMARK ---');
@@ -311,7 +468,7 @@ function showAbout() {
         type: 'info',
         title: 'About QuinCode',
         message: 'QuinCode Editor',
-        detail: 'Version 1.0.0\n\nA lightweight, scalable code editor.'
+        detail: `Version ${app.getVersion()}\n\nA lightweight, scalable code editor.`
     });
 }
 
@@ -1047,8 +1204,27 @@ ipcMain.handle('file:countFiles', async (_event, { directory, maxDepth }) => {
     }
 });
 
+// Feature Flags IPC Handlers
+ipcMain.handle('features:getAll', async () => {
+    return featureFlags.getAllFlags();
+});
+
+ipcMain.handle('features:getFlag', async (_event, flagName: string) => {
+    return featureFlags.getFlag(flagName as any);
+});
+
+ipcMain.handle('features:setFlag', async (_event, { flagName, value }: { flagName: string; value: boolean }) => {
+    featureFlags.setFlag(flagName as any, value);
+    return { success: true };
+});
+
+ipcMain.handle('features:resetToDefaults', async () => {
+    featureFlags.resetToDefaults();
+    return { success: true };
+});
+
 // Global Search IPC Handlers
-ipcMain.handle('search:init', async (_event, workspacePath: string) => {
+ipcMain.handle('search:init:deprecated', async (_event, workspacePath: string) => {
     if (native && native.initSearchIndex) {
         try {
             const result = native.initSearchIndex(workspacePath);
@@ -1065,7 +1241,7 @@ ipcMain.handle('search:init', async (_event, workspacePath: string) => {
     }
 });
 
-ipcMain.handle('search:query', async (_event, { workspace, query, options }) => {
+ipcMain.handle('search:query:deprecated', async (_event, { workspace, query, options }) => {
     console.log(`[Search] Received query: "${query}" in workspace: ${workspace}`);
     console.log(`[Search] Native module available: ${!!native}`);
     console.log(`[Search] executeSearch function: ${native && native.executeSearch ? 'yes' : 'no'}`);
@@ -1490,9 +1666,109 @@ ipcMain.handle('shell:openExternal', async (_event, url: string) => {
     }
 });
 
+// Global Search Handlers
+ipcMain.handle('search:init', async (_event, workspacePath) => {
+    try {
+        if (native && native.initSearchIndex) {
+            console.log('Indexing workspace:', workspacePath);
+            const result = native.initSearchIndex(workspacePath);
+            return { success: true, message: result };
+        }
+        return { success: false, error: 'Native search module not loaded' };
+    } catch (e: any) {
+        console.error('Search init error:', e);
+        return { success: false, error: e.message };
+    }
+});
+
+ipcMain.handle('search:query', async (_event, { workspace, query, options }) => {
+    try {
+        if (native && native.executeSearch) {
+            const results = native.executeSearch(workspace, query, options);
+
+            // Map Rust snake_case to TS camelCase
+            const mappedResults = results.map((r: any) => ({
+                resultType: r.result_type,
+                path: r.path,
+                name: r.name,
+                score: r.score,
+                line: r.line,
+                column: r.column,
+                preview: r.preview,
+                kind: r.kind
+            }));
+
+            return { success: true, results: mappedResults };
+        }
+        return { success: false, error: 'Native search module not loaded' };
+    } catch (e: any) {
+        console.error('Search query error:', e);
+        return { success: false, error: e.message };
+    }
+});
+
+// Single Instance Lock - Prevent multiple instances
+const gotTheLock = app.requestSingleInstanceLock();
+
+if (!gotTheLock) {
+    // Another instance is already running, quit this one
+    console.log('Another instance of QuinCode is already running. Exiting...');
+    app.quit();
+} else {
+    // Handle second instance attempts
+    app.on('second-instance', (_event, commandLine, _workingDirectory) => {
+        if (featureFlags.isVerboseLogging()) {
+            console.log('Second instance detected with args:', commandLine);
+        }
+
+        // Parse arguments from second instance
+        const args = parseCommandLineArgs(commandLine);
+
+        // Handle the CLI args (will focus existing window or create new if --new-window)
+        handleCliArgs(args);
+    });
+}
+
+// Protocol Handler - Register quincode:// protocol
+if (process.defaultApp) {
+    if (process.argv.length >= 2) {
+        app.setAsDefaultProtocolClient('quincode', process.execPath, [path.resolve(process.argv[1])]);
+    }
+} else {
+    app.setAsDefaultProtocolClient('quincode');
+}
+
+// Handle protocol URLs (Windows/Linux)
+app.on('open-url', (event, url) => {
+    event.preventDefault();
+
+    if (featureFlags.isVerboseLogging()) {
+        console.log('Protocol URL received:', url);
+    }
+
+    const args: ParsedCliArgs = {
+        newWindow: false,
+        protocolUrl: url
+    };
+
+    handleCliArgs(args);
+});
+
 // App lifecycle
 app.whenReady().then(async () => {
-    createWindow();
+    // Check if launched with CLI arguments
+    const cliArgs = parseCommandLineArgs(process.argv);
+
+    if (cliArgs.folder || cliArgs.file || cliArgs.protocolUrl) {
+        // Launched with arguments, handle them
+        if (featureFlags.isVerboseLogging()) {
+            console.log('Launched with CLI args:', cliArgs);
+        }
+        handleCliArgs(cliArgs);
+    } else {
+        // Normal launch, create empty window
+        await createWindow();
+    }
     // Auto-connect to Discord on launch if desired, or wait for user action
     // await discordManager.connect(); 
 });

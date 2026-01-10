@@ -916,10 +916,15 @@ export class FileExplorer {
                     this.toggleExpand(node, nodeEl, depth);
                 });
 
-                // Select on node click
+                // Select on node click & Toggle Expand on Single Click
                 nodeEl.addEventListener('click', (e) => {
                     e.stopPropagation();
                     this.handleNodeClick(node, nodeEl, e);
+
+                    // If simple click (no modifiers), toggle expand
+                    if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                        this.toggleExpand(node, nodeEl, depth);
+                    }
                 });
 
                 // Add context menu
@@ -953,16 +958,15 @@ export class FileExplorer {
           <span class="node-name">${node.name}</span>
         `;
 
-                // Select on click
+                // Select & Open on single click
                 nodeEl.addEventListener('click', async (e) => {
                     e.stopPropagation();
                     this.handleNodeClick(node, nodeEl, e);
-                });
 
-                // Double-click to open
-                nodeEl.addEventListener('dblclick', async (e) => {
-                    e.stopPropagation();
-                    await this.openFile(node.path, node.name);
+                    // If simple click (no modifiers), open the file
+                    if (!e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                        await this.openFile(node.path, node.name);
+                    }
                 });
 
                 // Add context menu

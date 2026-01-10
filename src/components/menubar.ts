@@ -172,6 +172,6 @@ export class MenuBarManager {
     }
 
     private showAbout(): void {
-        alert('QuinCode Editor\nVersion 1.2a\nby Inbora Studio\n\nA lightweight, scalable code editor.');
+        alert('QuinCode Editor\nVersion 1.2.4\nby Inbora Studio\n\nA lightweight, and small code editor.');
     }
 }

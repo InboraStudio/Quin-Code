@@ -1,4 +1,5 @@
-import ImageEditor from 'tui-image-editor';
+// @ts-ignore
+import ImageEditor from '../vendor/tui-image-editor/tui-image-editor.js';
 
 export interface EditorOptions {
     imagePath: string;

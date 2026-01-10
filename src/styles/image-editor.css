@@ -1,5 +1,5 @@
 /* QuinCode Image Editor - Ultimate Premium Redesign (DYNAMIC FIX) */
-@import url('tui-image-editor/dist/tui-image-editor.css');
+@import url('../vendor/tui-image-editor/tui-image-editor.css');
 
 /* === Core UI Variables === */
 :root {

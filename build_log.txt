@@ -1,0 +1,117 @@
+   Compiling quincode-native v0.1.0 (C:\Users\User\Documents\Quin Deck Beta\QuinCode\native)
+warning: unused import: `crate::search::indexer::*`
+  --> src\search\engine.rs:10:5
+   |
+10 | use crate::search::indexer::*;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` on by default
+
+warning: unused import: `crate::search::ranker::*`
+  --> src\search\engine.rs:11:5
+   |
+11 | use crate::search::ranker::*;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `crate::search::symbol_extractor::*`
+  --> src\search\engine.rs:12:5
+   |
+12 | use crate::search::symbol_extractor::*;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: ambiguous glob re-exports
+  --> src\lib.rs:9:9
+   |
+ 9 | pub use file_system::*;
+   |         ^^^^^^^^^^^^^^ the name `SearchOptions` in the type namespace is first re-exported here
+10 | pub use system_stats::*;
+11 | pub use search::*;
+   |         --------- but the name `SearchOptions` in the type namespace is also re-exported here
+   |
+   = note: `#[warn(ambiguous_glob_reexports)]` on by default
+
+error[E0119]: conflicting implementations of trait `Copy` for type `query::SearchMode`
+ --> src\search\query.rs:5:1
+  |
+5 | #[napi]
+  | ^^^^^^^ conflicting implementation for `query::SearchMode`
+6 | #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+  |                        ---- first implementation here
+
+error[E0119]: conflicting implementations of trait `Clone` for type `SymbolKind`
+  --> src\search\engine.rs:15:1
+   |
+15 | #[napi]
+   | ^^^^^^^ conflicting implementation for `SymbolKind`
+16 | #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+   |                 ----- first implementation here
+
+error[E0119]: conflicting implementations of trait `Clone` for type `SearchResultType`
+  --> src\search\engine.rs:60:1
+   |
+60 | #[napi]
+   | ^^^^^^^ conflicting implementation for `SearchResultType`
+61 | #[derive(Debug, Clone)]
+   |                 ----- first implementation here
+
+error[E0119]: conflicting implementations of trait `Clone` for type `query::SearchMode`
+ --> src\search\query.rs:5:1
+  |
+5 | #[napi]
+  | ^^^^^^^ conflicting implementation for `query::SearchMode`
+6 | #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+  |                 ----- first implementation here
+
+error[E0599]: `FilterMap<Iter<'_, PathBuf, FileEntry>, {closure@engine.rs:248:25}>` is not an iterator
+   --> src\search\engine.rs:283:14
+    |
+246 |           let results: Vec<SearchResult> = self.files
+    |  __________________________________________-
+247 | |             .par_iter()
+248 | |             .filter_map(|(path, _entry)| {
+...   |
+282 | |             })
+283 | |             .take(query.max_results)
+    | |             -^^^^ `FilterMap<Iter<'_, PathBuf, FileEntry>, {closure@engine.rs:248:25}>` is not an iterator
+    | |_____________|
+    |
+    |
+   ::: C:\Users\User\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\rayon-1.11.0\src\iter\filter_map.rs:12:1
+    |
+ 12 |   pub struct FilterMap<I, P> {
+    |   -------------------------- doesn't satisfy `_: Iterator`
+    |
+    = note: the following trait bounds were not satisfied:
+            `rayon::iter::FilterMap<rayon::collections::hash_map::Iter<'_, PathBuf, FileEntry>, {closure@src\search\engine.rs:248:25: 248:41}>: Iterator`
+            which is required by `&mut rayon::iter::FilterMap<rayon::collections::hash_map::Iter<'_, PathBuf, FileEntry>, {closure@src\search\engine.rs:248:25: 248:41}>: Iterator`
+
+warning: unused import: `napi::bindgen_prelude`
+ --> src\system_stats.rs:1:5
+  |
+1 | use napi::bindgen_prelude::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `napi::bindgen_prelude`
+ --> src\search\query.rs:1:5
+  |
+1 | use napi::bindgen_prelude::*;
+  |     ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused variable: `impl_regex`
+  --> src\search\symbol_extractor.rs:31:9
+   |
+31 |     let impl_regex = Regex::new(r"(?m)^\s*impl\s+(?:\w+\s+for\s+)?(\w+)").unwrap();
+   |         ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_impl_regex`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: unused variable: `method_regex`
+  --> src\search\symbol_extractor.rs:96:9
+   |
+96 |     let method_regex = Regex::new(r"(?m)^\s*(?:public\s+|private\s+|protected\s+)?(\w+)\s*\([^)]*\)\s*[:{]").unwrap();
+   |         ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_method_regex`
+
+Some errors have detailed explanations: E0119, E0599.
+For more information about an error, try `rustc --explain E0119`.
+warning: `quincode-native` (lib) generated 8 warnings
+error: could not compile `quincode-native` (lib) due to 5 previous errors; 8 warnings emitted

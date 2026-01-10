@@ -1,0 +1,283 @@
+
+> quincode@1.2.1 electron:build
+> npm run build:native && vite build && electron-builder
+
+
+> quincode@1.2.1 build:native
+> cargo build --manifest-path=native/Cargo.toml --release
+
+warning: unused `#[macro_use]` import
+ --> src\lib.rs:3:1
+  |
+3 | #[macro_use]
+  | ^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: unused import: `PathBuf`
+ --> src\file_system.rs:3:23
+  |
+3 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: `quincode-native` (lib) generated 2 warnings (run `cargo fix --lib -p quincode-native` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 1.44s
+The CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+
+./src/styles/shadcn.css doesn't exist at build time, it will remain unchanged to be resolved at runtime
+transforming...
+[32m✓[39m 2022 modules transformed.
+rendering chunks...
+warnings when minifying css:
+▲ [WARNING] "backbround-color" is not a known CSS property [unsupported-css-property]
+
+    <stdin>:2229:280:
+      2229 │ ...-range-pointer .tui-image-editor-disabled{backbround-color:#f00}
+           │                                              ~~~~~~~~~~~~~~~~
+           ╵                                              background-color
+
+  Did you mean "background-color" instead?
+
+
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) C:/Users/User/Documents/Quin Deck Beta/QuinCode/src/main.ts is dynamically imported by C:/Users/User/Documents/Quin Deck Beta/QuinCode/src/components/shortcuts-panel.ts, C:/Users/User/Documents/Quin Deck Beta/QuinCode/src/components/shortcuts-panel.ts, C:/Users/User/Documents/Quin Deck Beta/QuinCode/src/components/shortcuts-panel.ts but also statically imported by C:/Users/User/Documents/Quin Deck Beta/QuinCode/index.html, dynamic import will not move module into another chunk.
+
+computing gzip size...
+[2mdist/[22m[32massets/codicon-Hscy-R9e.ttf                       [39m[1m[2m    77.40 kB[22m[1m[22m
+[2mdist/[22m[32mindex.html                                        [39m[1m[2m    94.64 kB[22m[1m[22m[2m │ gzip:    40.82 kB[22m
+[2mdist/[22m[32massets/ort.bundle.min-OfoG_cy9.mjs                [39m[1m[2m   399.90 kB[22m[1m[22m
+[2mdist/[22m[32massets/ort.webgpu.bundle.min-CEayb2S6.mjs         [39m[1m[2m   399.92 kB[22m[1m[22m
+[2mdist/[22m[32massets/ort-wasm-simd-threaded.jsep-D5Jk56-t.wasm  [39m[1m[2m23,914.39 kB[22m[1m[22m
+[2mdist/[22m[35massets/main-BhfpSiFP.css                          [39m[1m[2m   270.75 kB[22m[1m[22m[2m │ gzip:    43.78 kB[22m
+[2mdist/[22m[36massets/azcli-BPy9tPO_.js                          [39m[1m[2m     1.09 kB[22m[1m[22m[2m │ gzip:     0.46 kB[22m
+[2mdist/[22m[36massets/javascript-CqeKR0tA.js                     [39m[1m[2m     1.19 kB[22m[1m[22m[2m │ gzip:     0.62 kB[22m
+[2mdist/[22m[36massets/ini-bfKW7yAs.js                            [39m[1m[2m     1.35 kB[22m[1m[22m[2m │ gzip:     0.68 kB[22m
+[2mdist/[22m[36massets/csp-C2dP3GFv.js                            [39m[1m[2m     1.67 kB[22m[1m[22m[2m │ gzip:     0.67 kB[22m
+[2mdist/[22m[36massets/pla-CjQQiOJm.js                            [39m[1m[2m     1.93 kB[22m[1m[22m[2m │ gzip:     0.79 kB[22m
+[2mdist/[22m[36massets/scheme-CLt6TZUf.js                         [39m[1m[2m     2.01 kB[22m[1m[22m[2m │ gzip:     0.96 kB[22m
+[2mdist/[22m[36massets/flow9-C5jFnEuB.js                          [39m[1m[2m     2.06 kB[22m[1m[22m[2m │ gzip:     1.00 kB[22m
+[2mdist/[22m[36massets/sb-Bn2Vf2CV.js                             [39m[1m[2m     2.08 kB[22m[1m[22m[2m │ gzip:     0.97 kB[22m
+[2mdist/[22m[36massets/bat-C2kkMZXD.js                            [39m[1m[2m     2.09 kB[22m[1m[22m[2m │ gzip:     1.01 kB[22m
+[2mdist/[22m[36massets/dockerfile-DU9BjHlP.js                     [39m[1m[2m     2.12 kB[22m[1m[22m[2m │ gzip:     0.82 kB[22m
+[2mdist/[22m[36massets/pascaligo-Y4zGRFv3.js                      [39m[1m[2m     2.25 kB[22m[1m[22m[2m │ gzip:     1.05 kB[22m
+[2mdist/[22m[36massets/lua-D4wIloCQ.js                            [39m[1m[2m     2.37 kB[22m[1m[22m[2m │ gzip:     1.07 kB[22m
+[2mdist/[22m[36massets/cameligo-D88lnp7m.js                       [39m[1m[2m     2.43 kB[22m[1m[22m[2m │ gzip:     1.10 kB[22m
+[2mdist/[22m[36massets/graphql-DeqjH8oo.js                        [39m[1m[2m     2.51 kB[22m[1m[22m[2m │ gzip:     1.17 kB[22m
+[2mdist/[22m[36massets/objective-c-B7y1xvNi.js                    [39m[1m[2m     2.65 kB[22m[1m[22m[2m │ gzip:     1.20 kB[22m
+[2mdist/[22m[36massets/xml-BuSWvOga.js                            [39m[1m[2m     2.67 kB[22m[1m[22m[2m │ gzip:     1.11 kB[22m
+[2mdist/[22m[36massets/lexon-Bgb1VazO.js                          [39m[1m[2m     2.68 kB[22m[1m[22m[2m │ gzip:     1.07 kB[22m
+[2mdist/[22m[36massets/bicep-STK2XETz.js                          [39m[1m[2m     2.78 kB[22m[1m[22m[2m │ gzip:     1.11 kB[22m
+[2mdist/[22m[36massets/sparql-C3G7U7Rs.js                         [39m[1m[2m     2.80 kB[22m[1m[22m[2m │ gzip:     1.30 kB[22m
+[2mdist/[22m[36massets/mips-DDY3B9Me.js                           [39m[1m[2m     2.83 kB[22m[1m[22m[2m │ gzip:     1.22 kB[22m
+[2mdist/[22m[36massets/go-BJDrqb1l.js                             [39m[1m[2m     2.90 kB[22m[1m[22m[2m │ gzip:     1.29 kB[22m
+[2mdist/[22m[36massets/sophia-BXWm5v_b.js                         [39m[1m[2m     3.01 kB[22m[1m[22m[2m │ gzip:     1.35 kB[22m
+[2mdist/[22m[36massets/m3-CIXVZ5K0.js                             [39m[1m[2m     3.06 kB[22m[1m[22m[2m │ gzip:     1.47 kB[22m
+[2mdist/[22m[36massets/qsharp-BCyDeG3W.js                         [39m[1m[2m     3.18 kB[22m[1m[22m[2m │ gzip:     1.51 kB[22m
+[2mdist/[22m[36massets/fsharp-CCzPE5Ie.js                         [39m[1m[2m     3.23 kB[22m[1m[22m[2m │ gzip:     1.47 kB[22m
+[2mdist/[22m[36massets/pascal-6_Qmrcj5.js                         [39m[1m[2m     3.24 kB[22m[1m[22m[2m │ gzip:     1.55 kB[22m
+[2mdist/[22m[36massets/shell-Bb53obFu.js                          [39m[1m[2m     3.32 kB[22m[1m[22m[2m │ gzip:     1.35 kB[22m
+[2mdist/[22m[36massets/r-D_s1dKTl.js                              [39m[1m[2m     3.38 kB[22m[1m[22m[2m │ gzip:     1.42 kB[22m
+[2mdist/[22m[36massets/java-89tSEgoR.js                           [39m[1m[2m     3.47 kB[22m[1m[22m[2m │ gzip:     1.55 kB[22m
+[2mdist/[22m[36massets/powershell-CIHf91ML.js                     [39m[1m[2m     3.52 kB[22m[1m[22m[2m │ gzip:     1.53 kB[22m
+[2mdist/[22m[36massets/cypher-CvujjWtm.js                         [39m[1m[2m     3.63 kB[22m[1m[22m[2m │ gzip:     1.58 kB[22m
+[2mdist/[22m[36massets/kotlin-bF-WLz8W.js                         [39m[1m[2m     3.69 kB[22m[1m[22m[2m │ gzip:     1.63 kB[22m
+[2mdist/[22m[36massets/redis-we8ROkDz.js                          [39m[1m[2m     3.80 kB[22m[1m[22m[2m │ gzip:     1.64 kB[22m
+[2mdist/[22m[36massets/tcl-Bf9L4G3H.js                            [39m[1m[2m     3.82 kB[22m[1m[22m[2m │ gzip:     1.52 kB[22m
+[2mdist/[22m[36massets/coffee-BRG4GrUX.js                         [39m[1m[2m     3.84 kB[22m[1m[22m[2m │ gzip:     1.45 kB[22m
+[2mdist/[22m[36massets/hcl-fhYSe8Ik.js                            [39m[1m[2m     3.84 kB[22m[1m[22m[2m │ gzip:     1.64 kB[22m
+[2mdist/[22m[36massets/python-DWJLzwi5.js                         [39m[1m[2m     3.87 kB[22m[1m[22m[2m │ gzip:     1.72 kB[22m
+[2mdist/[22m[36massets/markdown-C2pIiAgT.js                       [39m[1m[2m     4.03 kB[22m[1m[22m[2m │ gzip:     1.54 kB[22m
+[2mdist/[22m[36massets/restructuredtext-DoYentzJ.js               [39m[1m[2m     4.14 kB[22m[1m[22m[2m │ gzip:     1.52 kB[22m
+[2mdist/[22m[36massets/less-BcX_owYs.js                           [39m[1m[2m     4.14 kB[22m[1m[22m[2m │ gzip:     1.57 kB[22m
+[2mdist/[22m[36massets/colorToUniform-BIxCGPJ_.js                 [39m[1m[2m     4.16 kB[22m[1m[22m[2m │ gzip:     1.51 kB[22m
+[2mdist/[22m[36massets/apex-CbmXAvAW.js                           [39m[1m[2m     4.20 kB[22m[1m[22m[2m │ gzip:     1.91 kB[22m
+[2mdist/[22m[36massets/liquid-Cq9PmJyQ.js                         [39m[1m[2m     4.22 kB[22m[1m[22m[2m │ gzip:     1.80 kB[22m
+[2mdist/[22m[36massets/yaml-CLy0I82m.js                           [39m[1m[2m     4.27 kB[22m[1m[22m[2m │ gzip:     1.66 kB[22m
+[2mdist/[22m[36massets/rust-D5UdS7wL.js                           [39m[1m[2m     4.41 kB[22m[1m[22m[2m │ gzip:     1.97 kB[22m
+[2mdist/[22m[36massets/dart-BE_rHeGz.js                           [39m[1m[2m     4.50 kB[22m[1m[22m[2m │ gzip:     1.80 kB[22m
+[2mdist/[22m[36massets/css-1NjUY7wv.js                            [39m[1m[2m     4.76 kB[22m[1m[22m[2m │ gzip:     1.53 kB[22m
+[2mdist/[22m[36massets/csharp-DWSjX1vK.js                         [39m[1m[2m     4.77 kB[22m[1m[22m[2m │ gzip:     1.87 kB[22m
+[2mdist/[22m[36massets/pug-CIrW4JuG.js                            [39m[1m[2m     5.07 kB[22m[1m[22m[2m │ gzip:     1.80 kB[22m
+[2mdist/[22m[36massets/mdx-BvYcqAKA.js                            [39m[1m[2m     5.11 kB[22m[1m[22m[2m │ gzip:     1.59 kB[22m
+[2mdist/[22m[36massets/msdax-BVGHujNV.js                          [39m[1m[2m     5.16 kB[22m[1m[22m[2m │ gzip:     2.11 kB[22m
+[2mdist/[22m[36massets/html-DfVxOhGG.js                           [39m[1m[2m     5.27 kB[22m[1m[22m[2m │ gzip:     1.54 kB[22m
+[2mdist/[22m[36massets/swift-CEFhrl9k.js                          [39m[1m[2m     5.42 kB[22m[1m[22m[2m │ gzip:     2.22 kB[22m
+[2mdist/[22m[36massets/ecl-hUW-QHbE.js                            [39m[1m[2m     5.59 kB[22m[1m[22m[2m │ gzip:     2.38 kB[22m
+[2mdist/[22m[36massets/typescript-CB5LnR1E.js                     [39m[1m[2m     5.66 kB[22m[1m[22m[2m │ gzip:     2.31 kB[22m
+[2mdist/[22m[36massets/cpp-DeB58NaV.js                            [39m[1m[2m     5.72 kB[22m[1m[22m[2m │ gzip:     2.29 kB[22m
+[2mdist/[22m[36massets/vb-CzTmPDQx.js                             [39m[1m[2m     6.04 kB[22m[1m[22m[2m │ gzip:     2.21 kB[22m
+[2mdist/[22m[36massets/twig-DdbCxuaz.js                           [39m[1m[2m     6.22 kB[22m[1m[22m[2m │ gzip:     1.68 kB[22m
+[2mdist/[22m[36massets/scss-Cn8qbFRi.js                           [39m[1m[2m     6.66 kB[22m[1m[22m[2m │ gzip:     1.90 kB[22m
+[2mdist/[22m[36massets/handlebars-skSsS3Si.js                     [39m[1m[2m     7.03 kB[22m[1m[22m[2m │ gzip:     1.76 kB[22m
+[2mdist/[22m[36massets/julia-CULLjdBi.js                          [39m[1m[2m     7.34 kB[22m[1m[22m[2m │ gzip:     2.81 kB[22m
+[2mdist/[22m[36massets/scala-D-F3YBtN.js                          [39m[1m[2m     7.56 kB[22m[1m[22m[2m │ gzip:     2.25 kB[22m
+[2mdist/[22m[36massets/wgsl-Bt_avhfa.js                           [39m[1m[2m     7.59 kB[22m[1m[22m[2m │ gzip:     2.90 kB[22m
+[2mdist/[22m[36massets/st-Brb-FAmL.js                             [39m[1m[2m     7.64 kB[22m[1m[22m[2m │ gzip:     2.39 kB[22m
+[2mdist/[22m[36massets/systemverilog-BJexHUqq.js                  [39m[1m[2m     7.85 kB[22m[1m[22m[2m │ gzip:     2.91 kB[22m
+[2mdist/[22m[36massets/postiats-B_GcsHt8.js                       [39m[1m[2m     8.10 kB[22m[1m[22m[2m │ gzip:     2.59 kB[22m
+[2mdist/[22m[36massets/php-BIcBwoxY.js                            [39m[1m[2m     8.27 kB[22m[1m[22m[2m │ gzip:     2.22 kB[22m
+[2mdist/[22m[36massets/perl-BvZxJ37z.js                           [39m[1m[2m     8.50 kB[22m[1m[22m[2m │ gzip:     3.29 kB[22m
+[2mdist/[22m[36massets/ruby-hSrJXfwP.js                           [39m[1m[2m     8.75 kB[22m[1m[22m[2m │ gzip:     2.73 kB[22m
+[2mdist/[22m[36massets/razor-CE__Bge5.js                          [39m[1m[2m     9.03 kB[22m[1m[22m[2m │ gzip:     2.43 kB[22m
+[2mdist/[22m[36massets/protobuf-COTbE6tN.js                       [39m[1m[2m     9.29 kB[22m[1m[22m[2m │ gzip:     2.23 kB[22m
+[2mdist/[22m[36massets/clojure-BVXjUq6W.js                        [39m[1m[2m     9.89 kB[22m[1m[22m[2m │ gzip:     3.77 kB[22m
+[2mdist/[22m[36massets/elixir-BAkJxX25.js                         [39m[1m[2m    10.50 kB[22m[1m[22m[2m │ gzip:     2.68 kB[22m
+[2mdist/[22m[36massets/sql-D_PatrnJ.js                            [39m[1m[2m    10.54 kB[22m[1m[22m[2m │ gzip:     4.01 kB[22m
+[2mdist/[22m[36massets/mysql-wocE9kcw.js                          [39m[1m[2m    11.52 kB[22m[1m[22m[2m │ gzip:     4.22 kB[22m
+[2mdist/[22m[36massets/redshift-DQMg6JSq.js                       [39m[1m[2m    12.05 kB[22m[1m[22m[2m │ gzip:     4.49 kB[22m
+[2mdist/[22m[36massets/pgsql-CHFmffvM.js                          [39m[1m[2m    13.71 kB[22m[1m[22m[2m │ gzip:     4.65 kB[22m
+[2mdist/[22m[36massets/abap-HeDQy6fh.js                           [39m[1m[2m    14.41 kB[22m[1m[22m[2m │ gzip:     5.46 kB[22m
+[2mdist/[22m[36massets/freemarker2-COs59ySN.js                    [39m[1m[2m    16.35 kB[22m[1m[22m[2m │ gzip:     4.30 kB[22m
+[2mdist/[22m[36massets/powerquery-y2EyZOlv.js                     [39m[1m[2m    17.19 kB[22m[1m[22m[2m │ gzip:     5.00 kB[22m
+[2mdist/[22m[36massets/solidity-CNXlEMqq.js                       [39m[1m[2m    18.84 kB[22m[1m[22m[2m │ gzip:     4.62 kB[22m
+[2mdist/[22m[36massets/tsMode-BDugrAhz.js                         [39m[1m[2m    23.19 kB[22m[1m[22m[2m │ gzip:     6.67 kB[22m
+[2mdist/[22m[36massets/cssMode-BgMhcOLg.js                        [39m[1m[2m    33.69 kB[22m[1m[22m[2m │ gzip:     8.94 kB[22m
+[2mdist/[22m[36massets/htmlMode-DeF57Esq.js                       [39m[1m[2m    34.24 kB[22m[1m[22m[2m │ gzip:     9.05 kB[22m
+[2mdist/[22m[36massets/WebGPURenderer-B79GxEHA.js                 [39m[1m[2m    37.43 kB[22m[1m[22m[2m │ gzip:    10.33 kB[22m
+[2mdist/[22m[36massets/jsonMode-BFdiywhg.js                       [39m[1m[2m    39.72 kB[22m[1m[22m[2m │ gzip:    11.10 kB[22m
+[2mdist/[22m[36massets/browserAll-C97xFDtP.js                     [39m[1m[2m    43.11 kB[22m[1m[22m[2m │ gzip:    11.31 kB[22m
+[2mdist/[22m[36massets/SharedSystems-BdUZCeUp.js                  [39m[1m[2m    51.33 kB[22m[1m[22m[2m │ gzip:    13.92 kB[22m
+[2mdist/[22m[36massets/WebGLRenderer-BRzgA_HE.js                  [39m[1m[2m    63.50 kB[22m[1m[22m[2m │ gzip:    17.41 kB[22m
+[2mdist/[22m[36massets/webworkerAll-DhorPbcc.js                   [39m[1m[2m    70.43 kB[22m[1m[22m[2m │ gzip:    19.89 kB[22m
+[2mdist/[22m[36massets/ort.bundle.min-DcTrksc9.js                 [39m[1m[2m   399.20 kB[22m[1m[22m[2m │ gzip:   109.21 kB[22m
+[2mdist/[22m[36massets/ort.webgpu.bundle.min-CH34nIS5.js          [39m[1m[2m   399.22 kB[22m[1m[22m[2m │ gzip:   109.21 kB[22m
+[2mdist/[22m[36massets/main-ru6GAeFb.js                           [39m[1m[33m 6,509.70 kB[39m[22m[2m │ gzip: 1,755.25 kB[22m
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[32m✓ built in 21.03s[39m
+✓ Copied utility Icons to dist
+✓ Copied Richicons to dist
+✓ Copied Edit Icons to dist
+✓ Copied editor-backgrounds to dist
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 2 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist-electron/[22m[36mmain.js  [39m[1m[2m20.89 kB[22m[1m[22m[2m │ gzip: 7.04 kB[22m
+[32m✓ built in 49ms[39m
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 1 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist-electron/[22m[36mpreload.js  [39m[1m[2m3.03 kB[22m[1m[22m[2m │ gzip: 0.81 kB[22m
+[32m✓ built in 8ms[39m
+  • electron-builder  version=24.13.3 os=10.0.26200
+  • loaded configuration  file=package.json ("build" field)
+  • @electron/rebuild not required if you use electron-builder, please consider to remove excess dependency from devDependencies
+
+To ensure your native dependencies are always matched electron version, simply add script `"postinstall": "electron-builder install-app-deps" to your `package.json`
+  • rebuilding native dependencies  dependencies=bufferutil@4.0.9, canvas@2.11.2, node-pty@1.0.0, register-scheme@0.0.2, utf-8-validate@5.0.10 platform=win32 arch=x64
+  ⨯ cannot execute  cause=exit status 1
+                    errorOut=npm error code 1
+    npm error path C:\Users\User\Documents\Quin Deck Beta\QuinCode\node_modules\canvas
+    npm error command failed
+    npm error command C:\WINDOWS\system32\cmd.exe /d /s /c node-pre-gyp install --fallback-to-build --update-binary
+    npm error Warning: Missing input files:
+    npm error C:\GTK\bin\libpangoft2-1.0-0.dll
+    npm error C:\GTK\bin\libexpat-1.dll
+    npm error C:\GTK\bin\libgobject-2.0-0.dll
+    npm error C:\GTK\bin\zlib1.dll
+    npm error C:\GTK\bin\libfontconfig-1.dll
+    npm error C:\GTK\bin\libpng14-14.dll
+    npm error C:\GTK\bin\libpango-1.0-0.dll
+    npm error C:\GTK\bin\libintl-8.dll
+    npm error C:\GTK\bin\libfreetype-6.dll
+    npm error C:\GTK\bin\libpangowin32-1.0-0.dll
+    npm error C:\GTK\bin\libgmodule-2.0-0.dll
+    npm error C:\GTK\bin\libgthread-2.0-0.dll
+    npm error C:\GTK\bin\libglib-2.0-0.dll
+    npm error C:\GTK\bin\libpangocairo-1.0-0.dll
+    npm error C:\GTK\bin\libcairo-2.dll
+    npm error
+    npm error   Backend.cc
+    npm error C:\Users\User\Documents\Quin Deck Beta\QuinCode\node_modules\canvas\src\backend\Backend.h(3,10): error C1083: Cannot open include file: 'cairo.h': No such file or directory [C:\Users\User\Documents\Quin Deck Beta\QuinCode\node_modules\canvas\build\canvas.vcxproj]
+    npm error   (compiling source file '../src/backend/Backend.cc')
+    npm error   
+    npm error Failed to execute 'C:\nvm4w\nodejs\node.exe C:\ProgramData\nvm\v20.19.6\node_modules\npm\node_modules\node-gyp\bin\node-gyp.js build --fallback-to-build --update-binary --module=C:\Users\User\Documents\Quin Deck Beta\QuinCode\node_modules\canvas\build\Release\canvas.node --module_name=canvas --module_path=C:\Users\User\Documents\Quin Deck Beta\QuinCode\node_modules\canvas\build\Release --napi_version=9 --node_abi_napi=napi --napi_build_version=0 --node_napi_label=electron-v28.3' (1)
+    npm error node-pre-gyp info it worked if it ends with ok
+    npm error node-pre-gyp info using node-pre-gyp@1.0.11
+    npm error node-pre-gyp info using node@20.19.6 | win32 | x64
+    npm error node-pre-gyp http GET https://github.com/Automattic/node-canvas/releases/download/v2.11.2/canvas-v2.11.2-electron-v28.3-win32-unknown-x64.tar.gz
+    npm error node-pre-gyp ERR! install response status 404 Not Found on https://github.com/Automattic/node-canvas/releases/download/v2.11.2/canvas-v2.11.2-electron-v28.3-win32-unknown-x64.tar.gz 
+    npm error node-pre-gyp WARN Pre-built binaries not installable for canvas@2.11.2 and electron@28.3.3 (electron-v28.3 ABI, unknown) (falling back to source compile with node-gyp) 
+    npm error node-pre-gyp WARN Hit error response status 404 Not Found on https://github.com/Automattic/node-canvas/releases/download/v2.11.2/canvas-v2.11.2-electron-v28.3-win32-unknown-x64.tar.gz 
+    npm error gyp info it worked if it ends with ok
+    npm error gyp info using node-gyp@10.1.0
+    npm error gyp info using node@20.19.6 | win32 | x64
+    npm error gyp info ok 
+    npm error gyp info it worked if it ends with ok
+    npm error gyp info using node-gyp@10.1.0
+    npm error gyp info using node@20.19.6 | win32 | x64
+    npm error gyp info find Python using Python version 3.13.7 found at "C:\Python313\python.exe"
+    npm error gyp info find VS using VS2022 (17.14.36717.8) found at:
+    npm error gyp info find VS "C:\Program Files\Microsoft Visual Studio\2022\Community"
+    npm error gyp info find VS run with --verbose for detailed information
+    npm error gyp info spawn C:\Python313\python.exe
+    npm error gyp info spawn args [
+    npm error gyp info spawn args 'C:\\ProgramData\\nvm\\v20.19.6\\node_modules\\npm\\node_modules\\node-gyp\\gyp\\gyp_main.py',
+    npm error gyp info spawn args 'binding.gyp',
+    npm error gyp info spawn args '-f',
+    npm error gyp info spawn args 'msvs',
+    npm error gyp info spawn args '-I',
+    npm error gyp info spawn args 'C:\\Users\\User\\Documents\\Quin Deck Beta\\QuinCode\\node_modules\\canvas\\build\\config.gypi',
+    npm error gyp info spawn args '-I',
+    npm error gyp info spawn args 'C:\\ProgramData\\nvm\\v20.19.6\\node_modules\\npm\\node_modules\\node-gyp\\addon.gypi',
+    npm error gyp info spawn args '-I',
+    npm error gyp info spawn args 'C:\\Users\\User\\.electron-gyp\\28.3.3\\include\\node\\common.gypi',
+    npm error gyp info spawn args '-Dlibrary=shared_library',
+    npm error gyp info spawn args '-Dvisibility=default',
+    npm error gyp info spawn args '-Dnode_root_dir=C:\\Users\\User\\.electron-gyp\\28.3.3',
+    npm error gyp info spawn args '-Dnode_gyp_dir=C:\\ProgramData\\nvm\\v20.19.6\\node_modules\\npm\\node_modules\\node-gyp',
+    npm error gyp info spawn args '-Dnode_lib_file=C:\\\\Users\\\\User\\\\.electron-gyp\\\\28.3.3\\\\<(target_arch)\\\\node.lib',
+    npm error gyp info spawn args '-Dmodule_root_dir=C:\\Users\\User\\Documents\\Quin Deck Beta\\QuinCode\\node_modules\\canvas',
+    npm error gyp info spawn args '-Dnode_engine=v8',
+    npm error gyp info spawn args '--depth=.',
+    npm error gyp info spawn args '--no-parallel',
+    npm error gyp info spawn args '--generator-output',
+    npm error gyp info spawn args 'C:\\Users\\User\\Documents\\Quin Deck Beta\\QuinCode\\node_modules\\canvas\\build',
+    npm error gyp info spawn args '-Goutput_dir=.'
+    npm error gyp info spawn args ]
+    npm error gyp info ok 
+    npm error gyp info it worked if it ends with ok
+    npm error gyp info using node-gyp@10.1.0
+    npm error gyp info using node@20.19.6 | win32 | x64
+    npm error gyp info spawn C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe
+    npm error gyp info spawn args [
+    npm error gyp info spawn args 'build\\binding.sln',
+    npm error gyp info spawn args '/clp:Verbosity=minimal',
+    npm error gyp info spawn args '/nologo',
+    npm error gyp info spawn args '/p:Configuration=Release;Platform=x64'
+    npm error gyp info spawn args ]
+    npm error gyp ERR! build error 
+    npm error gyp ERR! stack Error: `C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe` failed with exit code: 1
+    npm error gyp ERR! stack at ChildProcess.<anonymous> (C:\ProgramData\nvm\v20.19.6\node_modules\npm\node_modules\node-gyp\lib\build.js:209:23)
+    npm error gyp ERR! stack at ChildProcess.emit (node:events:524:28)
+    npm error gyp ERR! stack at ChildProcess._handle.onexit (node:internal/child_process:293:12)
+    npm error gyp ERR! System Windows_NT 10.0.26200
+    npm error gyp ERR! command "C:\\nvm4w\\nodejs\\node.exe" "C:\\ProgramData\\nvm\\v20.19.6\\node_modules\\npm\\node_modules\\node-gyp\\bin\\node-gyp.js" "build" "--fallback-to-build" "--update-binary" "--module=C:\\Users\\User\\Documents\\Quin Deck Beta\\QuinCode\\node_modules\\canvas\\build\\Release\\canvas.node" "--module_name=canvas" "--module_path=C:\\Users\\User\\Documents\\Quin Deck Beta\\QuinCode\\node_modules\\canvas\\build\\Release" "--napi_version=9" "--node_abi_napi=napi" "--napi_build_version=0" "--node_napi_label=electron-v28.3"
+    npm error gyp ERR! cwd C:\Users\User\Documents\Quin Deck Beta\QuinCode\node_modules\canvas
+    npm error gyp ERR! node -v v20.19.6
+    npm error gyp ERR! node-gyp -v v10.1.0
+    npm error gyp ERR! not ok 
+    npm error node-pre-gyp ERR! build error 
+    npm error node-pre-gyp ERR! stack Error: Failed to execute 'C:\nvm4w\nodejs\node.exe C:\ProgramData\nvm\v20.19.6\node_modules\npm\node_modules\node-gyp\bin\node-gyp.js build --fallback-to-build --update-binary --module=C:\Users\User\Documents\Quin Deck Beta\QuinCode\node_modules\canvas\build\Release\canvas.node --module_name=canvas --module_path=C:\Users\User\Documents\Quin Deck Beta\QuinCode\node_modules\canvas\build\Release --napi_version=9 --node_abi_napi=napi --napi_build_version=0 --node_napi_label=electron-v28.3' (1)
+    npm error node-pre-gyp ERR! stack     at ChildProcess.<anonymous> (C:\Users\User\Documents\Quin Deck Beta\QuinCode\node_modules\@mapbox\node-pre-gyp\lib\util\compile.js:89:23)
+    npm error node-pre-gyp ERR! stack     at ChildProcess.emit (node:events:524:28)
+    npm error node-pre-gyp ERR! stack     at maybeClose (node:internal/child_process:1104:16)
+    npm error node-pre-gyp ERR! stack     at ChildProcess._handle.onexit (node:internal/child_process:304:5)
+    npm error node-pre-gyp ERR! System Windows_NT 10.0.26200
+    npm error node-pre-gyp ERR! command "C:\\nvm4w\\nodejs\\node.exe" "C:\\Users\\User\\Documents\\Quin Deck Beta\\QuinCode\\node_modules\\@mapbox\\node-pre-gyp\\bin\\node-pre-gyp" "install" "--fallback-to-build" "--update-binary"
+    npm error node-pre-gyp ERR! cwd C:\Users\User\Documents\Quin Deck Beta\QuinCode\node_modules\canvas
+    npm error node-pre-gyp ERR! node -v v20.19.6
+    npm error node-pre-gyp ERR! node-pre-gyp -v v1.0.11
+    npm error node-pre-gyp ERR! not ok
+    npm error A complete log of this run can be found in: C:\Users\User\AppData\Local\npm-cache\_logs\2026-01-04T14_14_42_383Z-debug-0.log
+    
+                    command='C:\nvm4w\nodejs\node.exe' 'C:\ProgramData\nvm\v20.19.6\node_modules\npm\bin\npm-cli.js' rebuild bufferutil@4.0.9 canvas@2.11.2 node-pty@1.0.0 register-scheme@0.0.2 utf-8-validate@5.0.10
+                    workingDir=

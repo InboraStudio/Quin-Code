@@ -1,6 +1,6 @@
 {
   "name": "quincode",
-  "version": "1.2.1",
+  "version": "1.2.4",
   "description": "QuinCode - A lightweight, scalable code editor",
   "main": "dist-electron/main.js",
   "author": "Inbora Studio",
@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run build:native && tsc && vite build && electron-builder",
-    "build:native": "cargo build --manifest-path=native/Cargo.toml --release",
+    "build:native": "cargo build --manifest-path=native/Cargo.toml --release && node -e \"require('fs').copyFileSync('native/target/release/quincode_native.dll', 'native/target/release/quincode_native.node')\"",
     "build:native:dev": "cargo build --manifest-path=native/Cargo.toml",
     "preview": "vite preview",
     "test": "vitest run",
@@ -71,10 +71,16 @@
     },
     "files": [
       "dist/**/*",
-      "dist-electron/**/*",
-      "native/target/release/*.node"
+      "dist-electron/**/*"
     ],
     "extraResources": [
+      {
+        "from": "native/target/release",
+        "to": "native",
+        "filter": [
+          "*.node"
+        ]
+      },
       {
         "from": "public",
         "to": "public",
@@ -106,6 +112,13 @@
       {
         "from": "editor-backgrounds",
         "to": "editor-backgrounds",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "cli",
+        "to": "cli",
         "filter": [
           "**/*"
         ]

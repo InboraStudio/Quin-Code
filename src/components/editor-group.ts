@@ -161,11 +161,22 @@ export class EditorGroup {
         }
 
         // Setup scroll listener for tabs (store handler for cleanup)
+        // Setup scroll listener for tabs (store handler for cleanup)
         this.wheelHandler = (e: WheelEvent) => {
-            if (this.tabsContainer && this.tabsContainer.scrollWidth > this.tabsContainer.clientWidth) {
-                e.preventDefault();
-                const scrollSpeed = Math.abs(e.deltaY) > 50 ? e.deltaY * 1.2 : e.deltaY;
-                this.tabsContainer.scrollLeft += scrollSpeed;
+            if (this.tabsContainer) {
+                // If we have horizontal overflow (or just want to be safe), map vertical scroll to horizontal
+                // We check if it's scrollable or simply force it if user is interacting
+                const maxScrollLeft = this.tabsContainer.scrollWidth - this.tabsContainer.clientWidth;
+
+                if (maxScrollLeft > 0) {
+                    // Prevent default vertical page scroll ONLY if we can scroll the tabs
+                    e.preventDefault();
+
+                    // Map vertical (deltaY) to horizontal, and include native horizontal (deltaX)
+                    // Increase sensitivity slightly (1.5x)
+                    const scrollAmount = (e.deltaY + e.deltaX) * 0.8;
+                    this.tabsContainer.scrollLeft += scrollAmount;
+                }
             }
         };
         this.tabsContainer?.addEventListener('wheel', this.wheelHandler, { passive: false });
