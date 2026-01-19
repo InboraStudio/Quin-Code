@@ -12,10 +12,15 @@ export interface EditorSettings {
     renderWhitespace: string;
     backgroundImage?: {
         enabled: boolean;
+        imageId?: string;
         imagePath: string;
         position: string;
         opacity: number;
         size: number;
+        rotation?: number;
+        flipHorizontal?: boolean;
+        customX?: number;
+        customY?: number;
     };
 }
 
@@ -29,6 +34,7 @@ export interface FeaturesSettings {
 
 export interface ThemeSettings {
     current: string;
+    codeHighlightTheme?: string; // Code syntax highlighting theme: 'quincode' or 'tokyo-night'
     customThemePath?: string;  // Optional path to custom VS Code theme JSON
 }
 
@@ -71,10 +77,23 @@ const DEFAULT_SETTINGS: AppSettings = {
         autoSave: true,
         autoSaveDelay: 1000,
         lineNumbers: 'on',
-        renderWhitespace: 'selection'
+        renderWhitespace: 'selection',
+        backgroundImage: {
+            enabled: true,
+            imageId: 'beauty-hunt',
+            imagePath: './UwU Hehe/Beauty Hunt.png',
+            position: 'bottom-right',
+            opacity: 30,
+            size: 40,
+            rotation: 0,
+            flipHorizontal: false,
+            customX: 80,
+            customY: 80
+        }
     },
     theme: {
-        current: 'dark'
+        current: 'dark',
+        codeHighlightTheme: 'quincode'
     },
     window: {
         width: 1200,
@@ -119,7 +138,15 @@ export class SettingsManager {
 
     private mergeSettings(defaults: AppSettings, loaded: Partial<AppSettings>): AppSettings {
         return {
-            editor: { ...defaults.editor, ...loaded?.editor },
+            editor: {
+                ...defaults.editor,
+                ...loaded?.editor,
+                // Deep merge backgroundImage to preserve all properties
+                backgroundImage: loaded?.editor?.backgroundImage ? {
+                    ...defaults.editor.backgroundImage,
+                    ...loaded.editor.backgroundImage
+                } : defaults.editor.backgroundImage
+            },
             theme: { ...defaults.theme, ...loaded?.theme },
             window: { ...defaults.window, ...loaded?.window },
             shortcuts: {
@@ -153,8 +180,11 @@ export class SettingsManager {
     }
 
     async update(partial: Partial<AppSettings>): Promise<void> {
+        console.log('💾 SettingsManager.update() called with:', partial);
         this.settings = this.mergeSettings(this.settings, partial);
+        console.log('💾 Merged settings (backgroundImage):', this.settings.editor.backgroundImage);
         await window.electronAPI.saveSettings(this.settings);
+        console.log('✅ Settings saved to file');
         this.notifyListeners();
     }
 

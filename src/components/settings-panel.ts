@@ -84,7 +84,42 @@ export class SettingsPanel {
                         { label: 'Light', value: 'light' }
                     ]
                 },
+                {
+                    id: 'code-highlight-theme',
+                    label: 'Code Highlighting Theme',
+                    type: 'select',
+                    key: 'theme.codeHighlightTheme',
+                    description: 'Changes the syntax highlighting colors only',
+                    options: [
+                        { label: 'QuinCode (Pink)', value: 'quincode' },
+                        { label: 'Tokyo Night', value: 'tokyo-night' },
+                        { label: 'Atom (One Dark)', value: 'atom' },
+                        { label: 'Dracula', value: 'dracula' }
+                    ]
+                },
                 { id: 'bg-enabled', label: 'Enable Background Image', type: 'checkbox', key: 'editor.backgroundImage.enabled' },
+                {
+                    id: 'bg-image-select',
+                    label: 'Background Character',
+                    type: 'select',
+                    key: 'editor.backgroundImage.imageId',
+                    description: 'Choose your favorite anime girl',
+                    options: [
+                        { label: '🎨 Original (Editor BG)', value: 'editor-bg' },
+                        { label: '💖 Beauty Hunt', value: 'beauty-hunt' },
+                        { label: '🌸 Cover Up Ah', value: 'cover-up-ah' },
+                        { label: '🦅 Emuu Ney', value: 'emuu-ney' },
+                        { label: '⚔️ Gensin Imapct', value: 'gensin-imapct' },
+                        { label: '😇 Good Pai', value: 'good-pai' },
+                        { label: '👑 Mommy Eh', value: 'mommy-eh' },
+                        { label: '🌹 Rose Babe', value: 'rose-babe' },
+                        { label: '🙈 Shy Bi', value: 'shy-bi' },
+                        { label: '☁️ Soft Ceu', value: 'soft-ceu' },
+                        { label: '😴 Tired Qun', value: 'tired-qun' },
+                        { label: '✨ UwU', value: 'uwu' },
+                        { label: '🤍 Whi Na', value: 'whi-na' }
+                    ]
+                },
                 { id: 'bg-opacity', label: 'Background Opacity', type: 'range', key: 'editor.backgroundImage.opacity', min: 0, max: 100, formatValue: v => `${v}%` },
                 { id: 'bg-size', label: 'Background Size', type: 'range', key: 'editor.backgroundImage.size', min: 10, max: 100, formatValue: v => `${v}%` },
                 {
@@ -97,9 +132,14 @@ export class SettingsPanel {
                         { label: 'Bottom Left', value: 'bottom-left' },
                         { label: 'Top Right', value: 'top-right' },
                         { label: 'Top Left', value: 'top-left' },
-                        { label: 'Center', value: 'center' }
+                        { label: 'Center', value: 'center' },
+                        { label: 'Custom (X/Y)', value: 'custom' }
                     ]
-                }
+                },
+                { id: 'bg-rotation', label: 'Background Rotation', type: 'range', key: 'editor.backgroundImage.rotation', min: -180, max: 180, formatValue: v => `${v}°`, description: 'Rotate the character' },
+                { id: 'bg-flip-h', label: 'Flip Horizontally', type: 'checkbox', key: 'editor.backgroundImage.flipHorizontal', description: 'Mirror the character' },
+                { id: 'bg-x', label: 'X Position (%)', type: 'range', key: 'editor.backgroundImage.customX', min: 0, max: 100, formatValue: v => `${v}%`, description: 'Horizontal position (when Custom is selected)' },
+                { id: 'bg-y', label: 'Y Position (%)', type: 'range', key: 'editor.backgroundImage.customY', min: 0, max: 100, formatValue: v => `${v}%`, description: 'Vertical position (when Custom is selected)' }
             ]
         },
         {
@@ -357,6 +397,7 @@ export class SettingsPanel {
                 });
 
                 select.addEventListener('change', () => {
+                    console.log('🔧 Select changed:', setting.key, '=', select.value);
                     this.updateSetting(setting.key, select.value);
                 });
                 input = select;
@@ -402,6 +443,8 @@ export class SettingsPanel {
     }
 
     private async updateSetting(key: string, value: any): Promise<void> {
+        console.log('⚙️ updateSetting called:', key, '=', value);
+
         const currentSettings = this.settingsManager.getSettings();
         const section = key.split('.')[0];
 
@@ -409,14 +452,44 @@ export class SettingsPanel {
         const subKey = key.substring(section.length + 1);
         this.setValueInSubTree(sectionData, subKey, value);
 
+        // Special handling for imageId - also update imagePath
+        if (key === 'editor.backgroundImage.imageId') {
+            const imageMap: Record<string, string> = {
+                'editor-bg': './editor-backgrounds/editor-bg.png',
+                'beauty-hunt': './UwU Hehe/Beauty Hunt.png',
+                'cover-up-ah': './UwU Hehe/Cover Up Ah.png',
+                'emuu-ney': './UwU Hehe/Emuu Ney.png',
+                'gensin-imapct': './UwU Hehe/Gensin Imapct.png',
+                'good-pai': './UwU Hehe/Good Pai.png',
+                'mommy-eh': './UwU Hehe/Mommy Eh.png',
+                'rose-babe': './UwU Hehe/Rose Babe.png',
+                'shy-bi': './UwU Hehe/Shy Bi.png',
+                'soft-ceu': './UwU Hehe/Soft Ceu.png',
+                'tired-qun': './UwU Hehe/Tired Qun.png',
+                'uwu': './UwU Hehe/UwU.png',
+                'whi-na': './UwU Hehe/Whi Na.png'
+            };
+
+            if (imageMap[value]) {
+                sectionData.backgroundImage.imagePath = imageMap[value];
+                console.log('✅ Auto-updated imagePath to:', imageMap[value]);
+            }
+        }
+
         const updatePayload: any = {};
         updatePayload[section] = sectionData;
 
+        console.log('📝 Update payload:', updatePayload);
         await this.settingsManager.update(updatePayload);
 
         if (key.startsWith('theme.')) {
-            this.themeManager.setTheme(value);
+            if (key === 'theme.current') {
+                this.themeManager.setTheme(value);
+            }
+            // Always reapply editor settings for any theme change
+            this.editorManager.applySettings();
         } else if (key.startsWith('editor.')) {
+            console.log('🎨 Calling editorManager.applySettings()');
             this.editorManager.applySettings();
         }
     }

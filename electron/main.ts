@@ -270,9 +270,12 @@ function handleCliArgs(args: ParsedCliArgs) {
             mainWindow.focus();
 
             if (args.folder) {
-                const tree = readDirectoryTree(args.folder);
-                mainWindow.webContents.send('folder:opened', { path: args.folder, tree });
-                watchWorkspace(args.folder);
+                readDirectoryTreeAsync(args.folder).then(tree => {
+                    mainWindow?.webContents.send('folder:opened', { path: args.folder, tree });
+                    watchWorkspace(args.folder!);
+                }).catch(error => {
+                    console.error('Error loading directory tree:', error);
+                });
             } else if (args.file) {
                 fs.promises.readFile(args.file, 'utf-8').then(content => {
                     mainWindow?.webContents.send('file:opened', { path: args.file, content });
@@ -285,9 +288,9 @@ function handleCliArgs(args: ParsedCliArgs) {
     } else {
         // Create new window
         createWindow().then(() => {
-            const sendPayload = () => {
+            const sendPayload = async () => {
                 if (args.folder) {
-                    const tree = readDirectoryTree(args.folder);
+                    const tree = await readDirectoryTreeAsync(args.folder);
                     mainWindow?.webContents.send('folder:opened', { path: args.folder, tree });
                     watchWorkspace(args.folder);
                 } else if (args.file) {
@@ -508,7 +511,7 @@ async function handleOpenFolder() {
 
     if (!result.canceled && result.filePaths.length > 0) {
         const folderPath = result.filePaths[0];
-        const tree = readDirectoryTree(folderPath);
+        const tree = await readDirectoryTreeAsync(folderPath);
         mainWindow?.webContents.send('folder:opened', { path: folderPath, tree });
     }
 }
@@ -518,7 +521,7 @@ async function handleSaveAs() {
 }
 
 // Read directory tree (Rust-powered with JavaScript fallback)
-function readDirectoryTree(dirPath: string, depth = 0): any[] {
+async function readDirectoryTreeAsync(dirPath: string, depth = 0): Promise<any[]> {
     // Try to use Rust native module for blazing fast performance
     if (native && native.readDirectoryTree) {
         try {
@@ -535,7 +538,7 @@ function readDirectoryTree(dirPath: string, depth = 0): any[] {
     if (depth > 5) return []; // Limit depth to avoid huge trees
 
     try {
-        const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+        const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
         const items: any[] = [];
 
         // Sort: folders first, then files, alphabetically
@@ -557,7 +560,7 @@ function readDirectoryTree(dirPath: string, depth = 0): any[] {
             };
 
             if (entry.isDirectory()) {
-                item.children = readDirectoryTree(fullPath, depth + 1);
+                item.children = await readDirectoryTreeAsync(fullPath, depth + 1);
                 item.expanded = depth === 0; // Only expand root level
             }
 
@@ -652,16 +655,16 @@ const MAX_COUNT_TIME = 10000; // 10 second timeout
 let filesProcessed = 0;
 let countStartTime = 0;
 
-function countLinesInFile(filePath: string): number {
+async function countLinesInFileAsync(filePath: string): Promise<number> {
     try {
-        const content = fs.readFileSync(filePath, 'utf-8');
+        const content = await fs.promises.readFile(filePath, 'utf-8');
         return content.split('\n').length;
     } catch {
         return 0;
     }
 }
 
-function countWorkspaceLines(dirPath: string, depth = 0): number {
+async function countWorkspaceLinesAsync(dirPath: string, depth = 0): Promise<number> {
     // Safety check: prevent crashes on huge workspaces
     if (depth > 5) { // Reduced from 10 for safety
         console.warn(`Max depth reached at: ${dirPath}`);
@@ -689,7 +692,7 @@ function countWorkspaceLines(dirPath: string, depth = 0): number {
     ]);
 
     try {
-        const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+        const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
 
         for (const entry of entries) {
             // Check limits before processing each entry
@@ -716,12 +719,12 @@ function countWorkspaceLines(dirPath: string, depth = 0): number {
             const fullPath = path.join(dirPath, entry.name);
 
             if (entry.isDirectory()) {
-                totalLines += countWorkspaceLines(fullPath, depth + 1);
+                totalLines += await countWorkspaceLinesAsync(fullPath, depth + 1);
             } else if (entry.isFile()) {
                 const ext = path.extname(entry.name).substring(1).toLowerCase();
                 if (codeExtensions.has(ext)) {
                     filesProcessed++;
-                    totalLines += countLinesInFile(fullPath);
+                    totalLines += await countLinesInFileAsync(fullPath);
                 }
             }
         }
@@ -732,7 +735,7 @@ function countWorkspaceLines(dirPath: string, depth = 0): number {
     return totalLines;
 }
 
-function getWorkspaceLineCount(workspacePath: string | null): number {
+async function getWorkspaceLineCountAsync(workspacePath: string | null): Promise<number> {
     if (!workspacePath) return 0;
 
     const now = Date.now();
@@ -751,7 +754,7 @@ function getWorkspaceLineCount(workspacePath: string | null): number {
         countStartTime = now;
 
         // Recalculate with safeguards
-        const lineCount = countWorkspaceLines(workspacePath);
+        const lineCount = await countWorkspaceLinesAsync(workspacePath);
 
         // Log if limits were hit
         if (filesProcessed >= MAX_FILES_TO_COUNT) {
@@ -953,7 +956,7 @@ ipcMain.handle('folder:read', async (_event, folderPath: string) => {
     if (!validation.valid) {
         return [];
     }
-    const tree = readDirectoryTree(folderPath);
+    const tree = await readDirectoryTreeAsync(folderPath);
     return tree;
 });
 
@@ -1169,7 +1172,7 @@ ipcMain.handle('system:getStats', async () => {
 
 // Workspace line count
 ipcMain.handle('workspace:getLineCount', async (_event, workspacePath: string | null) => {
-    return getWorkspaceLineCount(workspacePath);
+    return await getWorkspaceLineCountAsync(workspacePath);
 });
 
 // Fast file search (Rust-powered)
@@ -1262,7 +1265,7 @@ ipcMain.handle('search:query:deprecated', async (_event, { workspace, query, opt
         console.log('[Search] Using JavaScript fallback mode');
         try {
             console.log(`[Search] Reading directory tree for: ${workspace}`);
-            const tree = readDirectoryTree(workspace);
+            const tree = await readDirectoryTreeAsync(workspace);
             console.log(`[Search] Tree loaded, searching for: ${query}`);
             const results: any[] = [];
 

@@ -1,6 +1,6 @@
 {
   "name": "quincode",
-  "version": "1.2.4",
+  "version": "1.2.7",
   "description": "QuinCode - A lightweight, scalable code editor",
   "main": "dist-electron/main.js",
   "author": "Inbora Studio",
@@ -19,6 +19,7 @@
   "dependencies": {
     "bufferutil": "^4.0.9",
     "discord-rpc": "^4.0.1",
+    "gsap": "^3.14.2",
     "node-pty": "^1.0.0",
     "utf-8-validate": "^5.0.10"
   },
@@ -28,6 +29,7 @@
     "@types/acorn": "^4.0.6",
     "@types/d3": "^7.4.3",
     "@types/discord-rpc": "^4.0.10",
+    "@types/gsap": "^1.20.2",
     "@types/marked": "^5.0.2",
     "@types/node": "^20.10.0",
     "@types/three": "^0.182.0",
@@ -112,6 +114,13 @@
       {
         "from": "editor-backgrounds",
         "to": "editor-backgrounds",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "UwU Hehe",
+        "to": "UwU Hehe",
         "filter": [
           "**/*"
         ]

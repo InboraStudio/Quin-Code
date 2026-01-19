@@ -20,4 +20,9 @@ This folder is for your custom editor background images!
 - Lower opacity (30-50%) keeps code readable
 - Position options: bottom-right, bottom-left, center, etc.
 
+## 💖 NEW: Anime Girl Collection!
+
+Check out the **"UwU Hehe"** folder for a curated collection of 5 anime girl backgrounds!
+You can easily switch between them in Settings → Background Character.
+
 Enjoy your personalized coding experience! ✨

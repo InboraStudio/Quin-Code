@@ -14,7 +14,7 @@ function copyAssetsPlugin() {
     return {
         name: 'copy-assets',
         closeBundle() {
-            const assetFolders = ['utility Icons', 'Richicons', 'Edit Icons', 'editor-backgrounds'];
+            const assetFolders = ['utility Icons', 'Richicons', 'Edit Icons', 'editor-backgrounds', 'UwU Hehe'];
             const distDir = resolve(__dirname, 'dist');
 
             assetFolders.forEach(folder => {

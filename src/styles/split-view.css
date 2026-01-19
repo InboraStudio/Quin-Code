@@ -1,0 +1,239 @@
+/* Split View Styles */
+
+/* Split Container */
+.split-container {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+}
+
+.split-container.split-horizontal {
+    flex-direction: column;
+}
+
+.split-container.split-vertical {
+    flex-direction: row;
+}
+
+/* Split Panel */
+.split-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 200px;
+    min-height: 100px;
+    flex: 1;
+    position: relative;
+    background: var(--bg-primary);
+    border: 2px solid transparent;
+    transition: border-color 0.2s ease;
+}
+
+.split-panel-active {
+    border-color: var(--accent-primary);
+}
+
+.split-panel-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Split Toolbar */
+.split-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 28px;
+    padding: 0 4px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.split-panel:hover .split-toolbar,
+.split-panel-active .split-toolbar {
+    opacity: 1;
+}
+
+.split-toolbar-controls {
+    display: flex;
+    gap: 2px;
+}
+
+.split-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    transition: background-color 0.2s ease, color 0.2s ease;
+    padding: 0;
+}
+
+.split-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.split-btn:active {
+    background: var(--bg-active);
+}
+
+.split-btn .material-icons {
+    font-size: 16px;
+}
+
+.split-btn-close .material-icons {
+    font-size: 14px;
+}
+
+.split-btn-close:hover {
+    background: var(--error);
+    color: white;
+}
+
+/* Split Resizer */
+.split-resizer {
+    background: var(--border-color);
+    position: relative;
+    z-index: 10;
+    transition: background-color 0.2s ease;
+}
+
+.split-resizer::before {
+    content: '';
+    position: absolute;
+    background: var(--accent-primary);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.split-resizer:hover,
+.split-resizer:active {
+    background: var(--accent-primary);
+}
+
+.split-resizer:hover::before,
+.split-resizer:active::before {
+    opacity: 0.5;
+}
+
+/* Vertical Resizer (for horizontal splits - left/right) */
+.split-resizer-vertical {
+    width: 4px;
+    cursor: col-resize;
+    flex-shrink: 0;
+}
+
+.split-resizer-vertical::before {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 2px;
+    height: 40px;
+    border-radius: 1px;
+}
+
+.split-resizer-vertical:hover,
+.split-resizer-vertical:active {
+    width: 6px;
+}
+
+/* Horizontal Resizer (for vertical splits - top/bottom) */
+.split-resizer-horizontal {
+    height: 4px;
+    cursor: row-resize;
+    flex-shrink: 0;
+}
+
+.split-resizer-horizontal::before {
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 40px;
+    height: 2px;
+    border-radius: 1px;
+}
+
+.split-resizer-horizontal:hover,
+.split-resizer-horizontal:active {
+    height: 6px;
+}
+
+/* Resizing State */
+body.resizing-split {
+    cursor: col-resize;
+    user-select: none;
+}
+
+body.resizing-split-horizontal {
+    cursor: row-resize;
+    user-select: none;
+}
+
+/* Light Theme Adjustments */
+[data-theme="light"] .split-resizer {
+    background: var(--border-color);
+}
+
+[data-theme="light"] .split-resizer:hover,
+[data-theme="light"] .split-resizer:active {
+    background: var(--accent-primary);
+}
+
+/* Animation */
+@keyframes split-appear {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.split-panel {
+    animation: split-appear 0.2s ease-out;
+}
+
+/* Focus Ring for Accessibility */
+.split-btn:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+/* Tooltip for Split Buttons */
+.split-btn[title]:hover::after {
+    content: attr(title);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    right: 0;
+    background: var(--tooltip-bg);
+    color: var(--tooltip-text);
+    border: 1px solid var(--tooltip-border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+    box-shadow: var(--tooltip-shadow);
+    z-index: 1000;
+    pointer-events: none;
+}
+
+/* Ensure proper sizing */
+.split-container>.split-panel,
+.split-container>.split-container {
+    flex: 1 1 50%;
+}

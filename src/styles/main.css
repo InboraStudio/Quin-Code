@@ -6,7 +6,7 @@
 @import url('./export-hub.css');
 @import url('./image-editor.css');
 @import url('./drag-drop.css');
-
+@import url('./split-view.css');
 
 
 /* ===== CSS Variables (Theme System) ===== */
@@ -916,15 +916,20 @@ body {
 /* Light theme adjustments for file/folder icons */
 [data-theme="light"] .file-type-icon,
 [data-theme="light"] .folder-type-icon {
-  opacity: 0.85;
+  opacity: 1;
+  /* Invert to make white icons dark on light background */
+  filter: brightness(0) invert(0.3);
 }
 
 [data-theme="light"] .expand-icon-img {
-  opacity: 0.5;
+  opacity: 0.65;
+  /* Make chevrons darker on light background */
+  filter: brightness(0) invert(0.3);
 }
 
 [data-theme="light"] .tree-node:hover .expand-icon-img {
-  opacity: 0.75;
+  opacity: 0.85;
+  filter: brightness(0) invert(0.15);
 }
 
 
@@ -1569,6 +1574,16 @@ body {
   transform-origin: bottom center;
 }
 
+/* Custom positioning - allows manual X/Y placement */
+.editor-background-image.position-custom {
+  position: absolute;
+  /* Left and top will be set via inline styles */
+  transform-origin: center;
+  transition: opacity 0.3s ease, transform 0.1s ease;
+  pointer-events: auto;
+  /* Allow interaction for dragging */
+}
+
 /* Adjustments when minimap is enabled */
 .editor-background-image.minimap-active.position-bottom-right,
 .editor-background-image.minimap-active.position-top-right {
@@ -1581,7 +1596,7 @@ body {
   left: calc(50% - 60px);
 }
 
-/* Fade in animation */
+/* Fade in animation - now handled by JavaScript for better control */
 @keyframes fadeInBackground {
   from {
     opacity: 0;
@@ -1592,9 +1607,10 @@ body {
   }
 }
 
-.editor-background-image {
+/* Removed automatic animation to prevent glitches - JS handles fade-in now */
+/* .editor-background-image {
   animation: fadeInBackground 0.5s ease-in;
-}
+} */
 
 
 /* ===== Welcome Screen ===== */

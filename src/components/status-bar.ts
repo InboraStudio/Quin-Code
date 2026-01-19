@@ -200,7 +200,8 @@ export class StatusBar {
             'go': 'Go',
             'rust': 'Rust',
             'ruby': 'Ruby',
-            'php': 'PHP'
+            'php': 'PHP',
+            'asm': 'Assembly'
         };
 
         this.setLanguage(languageMap[language] || language.toUpperCase());

@@ -128,7 +128,7 @@ async function init() {
 
         // Initialize tab manager (needs imagePreview, binaryViewer, modelViewer, audioViewer, markdownPreview)
         tabManager = new TabManager(editorManager, settingsManager, imagePreview, binaryViewer, modelViewer, audioViewer, markdownPreview);
-        tabManager.init();
+        await tabManager.init();
 
         // Initialize unsupported file warning dialog
         unsupportedFileWarning = new UnsupportedFileWarning();
