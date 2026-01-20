@@ -26,12 +26,24 @@
     flex: 1;
     position: relative;
     background: var(--bg-primary);
-    border: 2px solid transparent;
+    border: 1px solid transparent;
     transition: border-color 0.2s ease;
 }
 
-.split-panel-active {
+/* Only show active border when panel has tabs */
+.split-panel-active:has(.tab) {
     border-color: var(--accent-primary);
+}
+
+/* Fallback for browsers without :has() support */
+@supports not selector(:has(*)) {
+    .split-panel-active {
+        border-color: transparent;
+    }
+
+    .split-panel-active:hover {
+        border-color: rgba(0, 122, 204, 0.3);
+    }
 }
 
 .split-panel-content {
@@ -40,66 +52,6 @@
     flex-direction: column;
     min-height: 0;
     overflow: hidden;
-}
-
-/* Split Toolbar */
-.split-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    height: 28px;
-    padding: 0 4px;
-    background: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-color);
-    opacity: 0;
-    transition: opacity 0.2s ease;
-}
-
-.split-panel:hover .split-toolbar,
-.split-panel-active .split-toolbar {
-    opacity: 1;
-}
-
-.split-toolbar-controls {
-    display: flex;
-    gap: 2px;
-}
-
-.split-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    background: transparent;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    color: var(--text-secondary);
-    transition: background-color 0.2s ease, color 0.2s ease;
-    padding: 0;
-}
-
-.split-btn:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
-}
-
-.split-btn:active {
-    background: var(--bg-active);
-}
-
-.split-btn .material-icons {
-    font-size: 16px;
-}
-
-.split-btn-close .material-icons {
-    font-size: 14px;
-}
-
-.split-btn-close:hover {
-    background: var(--error);
-    color: white;
 }
 
 /* Split Resizer */

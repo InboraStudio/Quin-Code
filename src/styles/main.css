@@ -7,6 +7,8 @@
 @import url('./image-editor.css');
 @import url('./drag-drop.css');
 @import url('./split-view.css');
+@import url('./split-view-addon.css');
+@import url('./tab-drag-drop.css');
 
 
 /* ===== CSS Variables (Theme System) ===== */

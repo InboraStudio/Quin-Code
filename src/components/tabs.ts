@@ -13,7 +13,7 @@ import { SplitViewManager } from './split-view-manager';
 import { StatusBar } from './status-bar';
 
 export class TabManager {
-    private splitViewManager: SplitViewManager;
+    public splitViewManager: SplitViewManager;
 
     // Dependencies
     private mainEditorManager: EditorManager;

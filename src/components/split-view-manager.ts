@@ -9,6 +9,7 @@ import { BinaryViewer } from './binary-viewer';
 import { ModelViewer } from './model-viewer';
 import { AudioViewer } from './audio-viewer';
 import { MarkdownPreview } from './markdown-preview';
+import { TabDragDropManager } from './tab-drag-drop';
 
 interface SplitPanel {
     id: string;
@@ -45,6 +46,8 @@ export class SplitViewManager {
     // Event handler cleanup - IMPORTANT for preventing memory leaks
     private keyboardHandler: ((e: KeyboardEvent) => void) | null = null;
     private resizeHandler: (() => void) | null = null;
+    private emptyGroupHandler: ((e: Event) => void) | null = null;
+    private dragDropManager: TabDragDropManager;
 
     constructor(
         rootContainer: HTMLElement,
@@ -64,6 +67,10 @@ export class SplitViewManager {
         this.modelViewer = modelViewer;
         this.audioViewer = audioViewer;
         this.markdownPreview = markdownPreview;
+        this.dragDropManager = new TabDragDropManager();
+
+        // Make drag-drop manager globally accessible
+        (window as any).splitViewDragDropManager = this.dragDropManager;
     }
 
     async init(existingTabsContainer: HTMLElement, existingEditorContainer: HTMLElement, existingEditorManager: any): Promise<void> {
@@ -98,10 +105,6 @@ export class SplitViewManager {
         panelElement.className = 'split-panel';
         panelElement.dataset.panelId = panelId;
 
-        // Create split toolbar
-        const toolbar = this.createPanelToolbar(panelId);
-        panelElement.appendChild(toolbar);
-
         // Create group container
         const groupContainer = document.createElement('div');
         groupContainer.className = 'split-panel-content';
@@ -129,6 +132,27 @@ export class SplitViewManager {
 
         group.init();
 
+        // Add close split button to tabs container (only show when multiple panels exist)
+        const tabsContainer = existingTabsContainer || groupContainer.querySelector('.tabs-container');
+        if (tabsContainer) {
+            const closeBtn = document.createElement('button');
+            closeBtn.className = 'close-split-btn';
+            closeBtn.title = 'Close Split (Ctrl+Shift+W)';
+            closeBtn.innerHTML = '<span class="material-icons">close</span>';
+            closeBtn.style.display = 'none'; // Hidden by default
+            closeBtn.dataset.panelId = panelId;
+
+            closeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                this.closePanel(panelId);
+            });
+
+            tabsContainer.appendChild(closeBtn);
+
+            // Store reference for later updates
+            (panelElement as any)._closeSplitBtn = closeBtn;
+        }
+
         const panel: SplitPanel = {
             id: panelId,
             element: panelElement,
@@ -140,43 +164,12 @@ export class SplitViewManager {
             this.setActivePanel(panel);
         });
 
+        // Enable drag-drop zones for this panel
+        this.dragDropManager.enablePanelDropZone(panelElement, panelId, (dropData) => {
+            this.handleTabDrop(dropData);
+        });
+
         return panel;
-    }
-
-    private createPanelToolbar(panelId: string): HTMLElement {
-        const toolbar = document.createElement('div');
-        toolbar.className = 'split-toolbar';
-        toolbar.innerHTML = `
-            <div class="split-toolbar-controls">
-                <button class="split-btn split-btn-right" data-panel-id="${panelId}" title="Split Right (Alt+\\)" aria-label="Split Right">
-                    <span class="material-icons">vertical_split</span>
-                </button>
-                <button class="split-btn split-btn-down" data-panel-id="${panelId}" title="Split Down (Alt+Shift+\\)" aria-label="Split Down">
-                    <span class="material-icons">horizontal_split</span>
-                </button>
-                <button class="split-btn split-btn-close" data-panel-id="${panelId}" title="Close Split (Ctrl+Shift+W)" aria-label="Close Split">
-                    <span class="material-icons">close</span>
-                </button>
-            </div>
-        `;
-
-        // Add event listeners
-        toolbar.querySelector('.split-btn-right')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.splitPanel(panelId, 'vertical');
-        });
-
-        toolbar.querySelector('.split-btn-down')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.splitPanel(panelId, 'horizontal');
-        });
-
-        toolbar.querySelector('.split-btn-close')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            this.closePanel(panelId);
-        });
-
-        return toolbar;
     }
 
     private splitPanel(panelId: string, direction: 'horizontal' | 'vertical'): void {
@@ -239,6 +232,96 @@ export class SplitViewManager {
 
         // Trigger resize event for Monaco editors
         this.triggerResize();
+
+        // Update close button visibility
+        this.updateCloseButtons();
+    }
+
+    private updateCloseButtons(): void {
+        // Show close buttons only when there are multiple panels
+        const showCloseButtons = this.panels.size > 1;
+
+        this.panels.forEach(panel => {
+            const closeBtn = (panel.element as any)._closeSplitBtn;
+            if (closeBtn) {
+                closeBtn.style.display = showCloseButtons ? 'flex' : 'none';
+            }
+        });
+    }
+
+    private handleTabDrop(dropData: any): void {
+        const { tabId, sourceGroupId, targetGroupId, dropZone } = dropData;
+
+        if (!tabId || !sourceGroupId || !targetGroupId || !dropZone) return;
+
+        const sourcePanel = this.findPanelByGroupId(sourceGroupId);
+        const targetPanel = this.findPanelByGroupId(targetGroupId);
+
+        if (!sourcePanel || !targetPanel) return;
+
+        // Get the tab data from source group
+        const sourceGroup = sourcePanel.group;
+        const tab = (sourceGroup as any).tabs?.find((t: any) => t.id === tabId);
+
+        if (!tab) return;
+
+        if (dropZone === 'center') {
+            // Move tab to target panel (same panel or different)
+            if (sourceGroupId !== targetGroupId) {
+                // Remove from source
+                sourceGroup.closeTab(tabId);
+
+                // Add to target
+                this.addTabToGroup(targetPanel.group, tab);
+            }
+        } else {
+            // Create a split in the specified direction
+            const direction = (dropZone === 'left' || dropZone === 'right') ? 'vertical' : 'horizontal';
+
+            // Split the target panel
+            this.splitPanel(targetPanel.id, direction);
+
+            // Get the newlycreated panel
+            const newPanel = Array.from(this.panels.values()).pop();
+
+            if (newPanel && sourceGroupId !== targetGroupId) {
+                // Remove from source
+                sourceGroup.closeTab(tabId);
+
+                // Add to the new panel
+                this.addTabToGroup(newPanel.group, tab);
+            } else if (newPanel) {
+                // Same group, just move to new split
+                sourceGroup.closeTab(tabId);
+                this.addTabToGroup(newPanel.group, tab);
+            }
+        }
+    }
+
+    private findPanelByGroupId(groupId: string): SplitPanel | undefined {
+        for (const panel of this.panels.values()) {
+            if (panel.group.id === groupId) {
+                return panel;
+            }
+        }
+        return undefined;
+    }
+
+    private addTabToGroup(group: EditorGroup, tab: any): void {
+        // Re-create the tab in the target group based on type
+        if (tab.type === 'text' || tab.type === 'markdown') {
+            group.openFile(tab.filePath || '', tab.content || '');
+        } else if (tab.type === 'image' && tab.imageData) {
+            group.openImageFile(tab.filePath || '', tab.imageData, tab.imageSize || 0);
+        } else if (tab.type === 'pdf' && tab.pdfData) {
+            group.openPdfFile(tab.filePath || '', tab.pdfData, tab.pdfSize || 0);
+        } else if (tab.type === 'binary' && tab.binaryData) {
+            group.openBinaryFile(tab.filePath || '', tab.binaryData, tab.binarySize || 0);
+        } else if (tab.type === 'model3d' && tab.modelData) {
+            group.openModelFile(tab.filePath || '', tab.modelData, tab.modelSize || 0);
+        } else if (tab.type === 'audio' && tab.audioData) {
+            group.openAudioFile(tab.filePath || '', tab.audioData, tab.audioSize || 0);
+        }
     }
 
     private setupResizer(
@@ -358,6 +441,9 @@ export class SplitViewManager {
 
         // Trigger resize
         this.triggerResize();
+
+        // Update close button visibility
+        this.updateCloseButtons();
     }
 
     private cleanupPanel(panel: SplitPanel): void {
@@ -445,6 +531,25 @@ export class SplitViewManager {
         };
 
         document.addEventListener('keydown', this.keyboardHandler);
+
+        // Auto-close panel when empty (group has no tabs)
+        this.emptyGroupHandler = (e: Event) => {
+            const customEvent = e as CustomEvent;
+            const groupId = customEvent.detail?.groupId;
+            if (!groupId) return;
+
+            // Find panel with this group
+            for (const [panelId, panel] of this.panels.entries()) {
+                if (panel.group.id === groupId) {
+                    // Only close if it's not the last panel
+                    if (this.panels.size > 1) {
+                        this.closePanel(panelId);
+                    }
+                    break;
+                }
+            }
+        };
+        window.addEventListener('editor-group-empty', this.emptyGroupHandler);
     }
 
     private setupResizeHandler(): void {
@@ -492,6 +597,19 @@ export class SplitViewManager {
         return Array.from(this.panels.values()).map(panel => panel.group);
     }
 
+    // Public methods for menubar buttons
+    splitActiveRight(): void {
+        if (this.activePanel) {
+            this.splitPanel(this.activePanel.id, 'vertical');
+        }
+    }
+
+    splitActiveDown(): void {
+        if (this.activePanel) {
+            this.splitPanel(this.activePanel.id, 'horizontal');
+        }
+    }
+
     dispose(): void {
         // Cleanup all panels properly
         this.panels.forEach(panel => this.cleanupPanel(panel));
@@ -506,6 +624,11 @@ export class SplitViewManager {
         if (this.resizeHandler) {
             window.removeEventListener('resize', this.resizeHandler);
             this.resizeHandler = null;
+        }
+
+        if (this.emptyGroupHandler) {
+            window.removeEventListener('editor-group-empty', this.emptyGroupHandler);
+            this.emptyGroupHandler = null;
         }
 
         // Clear container

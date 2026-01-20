@@ -242,6 +242,14 @@ function setupUIListeners() {
     document.getElementById('btn-settings')?.addEventListener('click', () => settingsPanel.toggle());
     document.getElementById('btn-theme')?.addEventListener('click', () => themeManager.toggle());
 
+    // Split view buttons
+    document.getElementById('btn-split-right')?.addEventListener('click', () => {
+        tabManager.splitViewManager.splitActiveRight();
+    });
+    document.getElementById('btn-split-down')?.addEventListener('click', () => {
+        tabManager.splitViewManager.splitActiveDown();
+    });
+
 
 
     // Sidebar buttons

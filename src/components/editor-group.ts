@@ -35,7 +35,7 @@ export class EditorGroup {
     public id: string;
     public container: HTMLElement;
     public editorManager: EditorManager;
-    private tabs: Tab[] = [];
+    public tabs: Tab[] = [];
     private activeTabId: string | null = null;
     private settingsManager: SettingsManager;
     private statusBar: StatusBar;
@@ -749,6 +749,11 @@ export class EditorGroup {
         } else if (this.tabs.length === 0) {
             this.activeTabId = null;
             this.editorManager.setContent('', undefined);
+
+            // Notify SplitViewManager that this group is empty so it can be closed
+            window.dispatchEvent(new CustomEvent('editor-group-empty', {
+                detail: { groupId: this.id }
+            }));
         }
 
         this.renderTabs();
@@ -784,6 +789,15 @@ export class EditorGroup {
                 e.stopPropagation();
                 this.closeTab(tab.id);
             });
+
+            // Enable drag-and-drop for this tab
+            if ((window as any).splitViewDragDropManager) {
+                (window as any).splitViewDragDropManager.enableTabDragging(
+                    tabEl,
+                    tab.id,
+                    this.id
+                );
+            }
 
             this.tabsContainer?.appendChild(tabEl);
         });
