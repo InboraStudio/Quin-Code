@@ -14,6 +14,11 @@ export class ThemeManager {
         const settings = this.settingsManager.getSettings();
         this.currentTheme = settings.theme.current || 'dark';
         this.applyTheme(this.currentTheme);
+        this.setSidebarOpacity(settings.theme.sidebarOpacity ?? 60);
+    }
+
+    setSidebarOpacity(opacity: number): void {
+        document.documentElement.style.setProperty('--sidebar-opacity', String(opacity));
     }
 
     setTheme(theme: string): void {
@@ -37,6 +42,13 @@ export class ThemeManager {
         document.body.classList.remove('theme-dark', 'theme-light');
         document.body.classList.add(`theme-${theme}`);
         this.updateThemeButton();
+
+        // Notify other components
+        window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme } }));
+        
+        // Ensure opacity is applied on theme change
+        const settings = this.settingsManager.getSettings();
+        this.setSidebarOpacity(settings.theme.sidebarOpacity ?? 60);
     }
 
     private updateThemeButton(): void {

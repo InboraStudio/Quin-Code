@@ -121,6 +121,7 @@ export class DiscordManager {
         largeImageText?: string;
         smallImageKey?: string;
         smallImageText?: string;
+        startTimestamp?: number | Date;
     }): Promise<void> {
         if (!this.isConnected || !this.client) {
             console.warn('Cannot set activity: Discord RPC not connected');
@@ -131,7 +132,7 @@ export class DiscordManager {
             console.log('Setting Discord Activity:', JSON.stringify(details));
             await this.client.setActivity({
                 ...details,
-                startTimestamp: this.startTimestamp,
+                startTimestamp: details.startTimestamp || this.startTimestamp,
                 instance: false,
             });
             console.log('Discord Activity Set Successfully');

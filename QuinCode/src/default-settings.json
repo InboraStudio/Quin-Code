@@ -9,12 +9,18 @@
         "autoSaveDelay": 1000,
         "lineNumbers": "on",
         "renderWhitespace": "selection",
+        "autoIndent": true,
         "backgroundImage": {
             "enabled": true,
-            "imagePath": "./editor-backgrounds/editor-bg.jpg",
+            "imageId": "beauty-hunt",
+            "imagePath": "./UwU Hehe/Beauty Hunt.png",
             "position": "bottom-right",
             "opacity": 30,
-            "size": 40
+            "size": 40,
+            "rotation": 0,
+            "flipHorizontal": false,
+            "customX": 80,
+            "customY": 80
         }
     },
     "theme": {

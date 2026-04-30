@@ -8,10 +8,29 @@ declare global {
             saveFile: (defaultPath: string, content: string) => Promise<string | null>;
             readFile: (path: string) => Promise<{ success: boolean; content?: string; error?: string }>;
             readImage: (path: string) => Promise<{ success: boolean; dataUrl?: string; size?: number; mimeType?: string; error?: string }>;
+            writeImage: (path: string, dataUrl: string) => Promise<{ success: boolean; error?: string }>;
             readBinary: (path: string) => Promise<{ success: boolean; data?: ArrayBuffer; size?: number; error?: string }>;
+            writeBinary: (path: string, data: number[]) => Promise<{ success: boolean; error?: string }>;
             writeFile: (path: string, content: string) => Promise<{ success: boolean; error?: string }>;
             fileExists: (path: string) => Promise<boolean>;
             readFolder: (path: string) => Promise<any[]>;
+            watchFolder: (path: string) => Promise<boolean>;
+            unwatchFolder: (path: string) => Promise<{ success: boolean }>;
+            onFolderChanged: (callback: (event: any, data: { workspacePath: string; eventType: string; filename: string }) => void) => void;
+
+            // File operations
+            renameFile: (oldPath: string, newPath: string) => Promise<{ success: boolean; error?: string }>;
+            deleteFile: (path: string) => Promise<{ success: boolean; error?: string }>;
+            createFile: (dirPath: string, fileName: string) => Promise<{ success: boolean; path?: string; fileName?: string; error?: string }>;
+            createFolder: (dirPath: string, folderName: string) => Promise<{ success: boolean; path?: string; error?: string }>;
+            moveFile: (sourcePath: string, destPath: string) => Promise<{ success: boolean; newPath?: string; error?: string }>;
+            copyFile: (sourcePath: string, destPath: string) => Promise<{ success: boolean; newPath?: string; error?: string }>;
+            showItemInFolder: (path: string) => Promise<{ success: boolean; error?: string }>;
+
+            // Drag and Drop APIs
+            checkIsDirectory: (path: string) => Promise<{ isDirectory: boolean; error?: string }>;
+            openFolderInNewWindow: (folderPath: string) => Promise<{ success: boolean; error?: string }>;
+
             loadSettings: () => Promise<any>;
             saveSettings: (settings: any) => Promise<any>;
             loadRecentFiles: () => Promise<string[]>;
@@ -44,6 +63,11 @@ declare global {
             getSystemStats: () => Promise<{
                 ram: { total: number; used: number; free: number; usagePercent: number };
                 cpu: { usagePercent: number };
+            }>;
+            getInitialArgs: () => Promise<{
+                file?: string;
+                folder?: string;
+                protocolUrl?: string;
             }>;
         };
     }

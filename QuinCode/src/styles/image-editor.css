@@ -1,0 +1,698 @@
+/* QuinCode Image Editor - Ultimate Premium Redesign (DYNAMIC FIX) */
+@import url('../vendor/tui-image-editor/tui-image-editor.css');
+
+/* === Core UI Variables === */
+:root {
+    --editor-bg: #1e1e1e;
+    --panel-bg: rgba(30, 30, 30, 0.95);
+    --accent: #007acc;
+    --text-main: #ffffff;
+    --text-dim: #b0b0b0;
+    --border-light: rgba(255, 255, 255, 0.1);
+}
+
+/* === Modal Container & Overlay === */
+.tui-image-editor-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+}
+
+.tui-image-editor-modal.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.tui-modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(8px);
+    z-index: 1;
+}
+
+/* === Main Panel === */
+.tui-modal-panel {
+    position: relative;
+    z-index: 2;
+    width: 95vw;
+    height: 92vh;
+    background: var(--editor-bg);
+    border: 1px solid var(--border-light);
+    border-radius: 16px;
+    box-shadow: 0 50px 100px -20px rgba(0, 0, 0, 0.9);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transform: scale(0.96);
+    transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.tui-image-editor-modal.active .tui-modal-panel {
+    transform: scale(1);
+}
+
+/* === Header === */
+.tui-modal-header {
+    height: 56px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #252526;
+    border-bottom: 1px solid var(--border-light);
+    flex-shrink: 0;
+}
+
+.tui-modal-header h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main);
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.tui-modal-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.tui-btn {
+    height: 32px;
+    padding: 0 18px;
+    border-radius: 6px;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.tui-btn-cancel {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-main);
+}
+
+.tui-btn-cancel:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.tui-btn-apply {
+    background: var(--accent);
+    color: white;
+}
+
+.tui-btn-apply:hover {
+    filter: brightness(1.1);
+}
+
+/* === Canvas Area === */
+.tui-editor-wrapper {
+    flex: 1;
+    position: relative;
+    background-color: #111;
+    overflow: hidden;
+}
+
+.tui-image-editor-container,
+.tui-image-editor-main {
+    background: transparent !important;
+}
+
+/* Hide Default Elements */
+.tui-image-editor-header,
+.tui-image-editor-help-menu,
+.tui-image-editor-controls-logo {
+    display: none !important;
+}
+
+/* Hide Filter Menu Item */
+.tui-image-editor-menu .tui-image-editor-item[data-menu="filter"],
+.tui-image-editor-menu .tui-image-editor-item.tie-btn-filter {
+    display: none !important;
+}
+
+/* ==========================================================================
+   ===  SUBMENU (Floating Tool Options) - RESTRUCTURED FOR PROPER UX  ===
+   ========================================================================== */
+
+.tui-image-editor-submenu {
+    position: absolute !important;
+    /* Increased spacing from main menu to prevent overlap */
+    bottom: 100px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+
+    /* Better sizing constraints - more compact */
+    height: auto !important;
+    width: max-content !important;
+    min-width: min-content !important;
+    min-height: 48px !important;
+    max-height: 400px !important;
+    max-width: 90vw !important;
+
+    background: var(--panel-bg) !important;
+    backdrop-filter: blur(12px) !important;
+    border: 1px solid var(--border-light) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7) !important;
+
+    /* Tighter padding for compact look */
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 8px 16px !important;
+    z-index: 110 !important;
+
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    scrollbar-width: thin;
+}
+
+.tui-image-editor-submenu::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.tui-image-editor-submenu::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 3px;
+}
+
+.tui-image-editor-submenu::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+}
+
+.tui-image-editor-submenu::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+/* --- The Tool Container Divs --- */
+.tui-image-editor-submenu>div {
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* --- FILTER MENU SPECIFIC LAYOUT (Grid-based for proper alignment) --- */
+.tui-image-editor-menu-filter {
+    width: 100% !important;
+}
+
+.tui-image-editor-menu-filter>div {
+    display: flex !important;
+    gap: 24px !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    max-width: 1400px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+}
+
+/* Filter List (Left Side) */
+.tui-image-editor-menu-filter .tui-image-editor-submenu-item:first-child {
+    flex-shrink: 0 !important;
+    width: 160px !important;
+}
+
+.tui-image-editor-menu-filter .tui-image-editor-submenu-item:first-child ul {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    list-style: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.tui-image-editor-menu-filter .tui-image-editor-submenu-item:first-child li {
+    width: 100% !important;
+}
+
+.tui-image-editor-menu-filter .tui-image-editor-submenu-item:first-child label {
+    width: 100% !important;
+    padding: 8px 12px !important;
+    justify-content: flex-start !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    text-transform: capitalize !important;
+}
+
+/* Filter Controls Area (Right Side) */
+.tui-image-editor-menu-filter>div>div:not(.tui-image-editor-submenu-item) {
+    flex: 1 !important;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important;
+    gap: 16px !important;
+    align-items: start !important;
+}
+
+/* --- CROP MENU SPECIFIC LAYOUT (Compact aspect ratio buttons) --- */
+.tui-image-editor-menu-crop {
+    width: auto !important;
+}
+
+.tui-image-editor-menu-crop>div {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 24px !important;
+    flex-wrap: nowrap !important;
+    width: auto !important;
+}
+
+/* Crop aspect ratio buttons */
+.tui-image-editor-menu-crop ul {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    list-style: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    flex-wrap: wrap !important;
+}
+
+.tui-image-editor-menu-crop li {
+    display: flex !important;
+}
+
+.tui-image-editor-menu-crop label {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 8px 14px !important;
+    gap: 4px !important;
+    min-width: 56px !important;
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    text-transform: capitalize !important;
+}
+
+/* Crop icon styling */
+.tui-image-editor-menu-crop .tui-image-editor-button {
+    width: 32px !important;
+    height: 32px !important;
+}
+
+/* Apply/Cancel buttons in crop */
+.tui-image-editor-menu-crop .tui-image-editor-apply,
+.tui-image-editor-menu-crop .tui-image-editor-cancel {
+    padding: 6px 14px !important;
+    font-size: 11px !important;
+    margin-left: 0 !important;
+}
+
+/* --- DRAW MENU SPECIFIC LAYOUT --- */
+.tui-image-editor-menu-draw {
+    width: 100% !important;
+}
+
+.tui-image-editor-menu-draw>div {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+}
+
+.tui-image-editor-menu-draw ul {
+    display: flex !important;
+    gap: 6px !important;
+}
+
+/* --- SHAPE MENU SPECIFIC LAYOUT --- */
+.tui-image-editor-menu-shape {
+    width: 100% !important;
+}
+
+.tui-image-editor-menu-shape>div {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+}
+
+.tui-image-editor-menu-shape ul {
+    display: flex !important;
+    gap: 6px !important;
+}
+
+/* --- ICON MENU SPECIFIC LAYOUT --- */
+.tui-image-editor-menu-icon {
+    width: 100% !important;
+}
+
+.tui-image-editor-menu-icon>div {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+}
+
+.tui-image-editor-menu-icon ul {
+    display: flex !important;
+    gap: 6px !important;
+}
+
+/* --- TEXT MENU SPECIFIC LAYOUT --- */
+.tui-image-editor-menu-text {
+    width: 100% !important;
+}
+
+.tui-image-editor-menu-text>div {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+}
+
+.tui-image-editor-menu-text ul {
+    display: flex !important;
+    gap: 6px !important;
+}
+
+/* Text style buttons (Bold, Italic, Underline, Align) */
+.tui-image-editor-menu-text label {
+    padding: 6px 10px !important;
+    min-width: 40px !important;
+}
+
+/* --- FLIP MENU SPECIFIC LAYOUT --- */
+.tui-image-editor-menu-flip {
+    width: 100% !important;
+}
+
+.tui-image-editor-menu-flip>div {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+}
+
+.tui-image-editor-menu-flip ul {
+    display: flex !important;
+    gap: 8px !important;
+}
+
+/* --- ROTATE MENU SPECIFIC LAYOUT --- */
+.tui-image-editor-menu-rotate {
+    width: 100% !important;
+}
+
+.tui-image-editor-menu-rotate>div {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 12px !important;
+}
+
+.tui-image-editor-menu-rotate ul {
+    display: flex !important;
+    gap: 6px !important;
+}
+
+/* --- The Content List for other menus --- */
+.tui-image-editor-submenu>div>ul:not(.tui-image-editor-menu-filter *) {
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+    gap: 6px !important;
+}
+
+/* --- Individual Menu Items (li) --- */
+.tui-image-editor-submenu>div>ul>li {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    position: relative !important;
+}
+
+/* --- Styling Specific Elements (Labels as buttons) --- */
+.tui-image-editor-submenu-item label,
+.tui-image-editor-submenu>div>ul>li>label {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding: 6px 12px !important;
+    color: var(--text-dim) !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    cursor: pointer !important;
+    transition: all 0.2s;
+    border-radius: 6px;
+    background: transparent;
+    white-space: nowrap !important;
+}
+
+.tui-image-editor-submenu-item label:hover,
+.tui-image-editor-submenu>div>ul>li>label:hover {
+    color: white !important;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* Highlight active item's label */
+.tui-image-editor-submenu>div>ul>li.active>label {
+    background: var(--accent) !important;
+    color: white !important;
+}
+
+/* Style checkboxes for filter menu */
+.tui-image-editor-menu-filter input[type="checkbox"] {
+    position: absolute !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.tui-image-editor-menu-filter input[type="checkbox"]+label::before {
+    content: '' !important;
+    display: inline-block !important;
+    width: 14px !important;
+    height: 14px !important;
+    border: 2px solid rgba(255, 255, 255, 0.3) !important;
+    border-radius: 3px !important;
+    margin-right: 8px !important;
+    background: transparent !important;
+    transition: all 0.2s !important;
+}
+
+.tui-image-editor-menu-filter input[type="checkbox"]:checked+label::before {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    box-shadow: inset 0 0 0 2px #fff !important;
+}
+
+/* Hide other radio/checkbox inputs */
+.tui-image-editor-submenu input[type="radio"],
+.tui-image-editor-submenu input[type="checkbox"]:not(.tui-image-editor-menu-filter *) {
+    display: none !important;
+}
+
+/* --- Range Sliders (Fixed for proper alignment) --- */
+.tui-image-editor-range-wrap {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    min-width: 180px !important;
+}
+
+/* Label above slider */
+.tui-image-editor-range-wrap .tui-image-editor-range-label {
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    color: var(--text-dim) !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.8px !important;
+    opacity: 0.7 !important;
+}
+
+/* Slider and value container */
+.tui-image-editor-range-wrap>div {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+}
+
+/* The slider track */
+.tui-image-editor-range {
+    flex: 1 !important;
+    width: auto !important;
+    min-width: 100px !important;
+    height: 4px !important;
+    background: rgba(255, 255, 255, 0.2) !important;
+    border-radius: 2px !important;
+    appearance: none !important;
+    margin: 0 !important;
+    vertical-align: middle !important;
+}
+
+/* The slider thumb/handle */
+.tui-image-editor-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid #fff;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    margin-top: -6px;
+}
+
+.tui-image-editor-range::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid #fff;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* The value number - Hidden due to TUI bug showing NaN */
+.tui-image-editor-range-value {
+    display: none !important;
+}
+
+/* --- Fill / Stroke Color Toggles --- */
+.tui-image-editor-toggle-wrap {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 6px 10px !important;
+    border-radius: 6px;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.03) !important;
+    transition: all 0.2s;
+    min-width: 100px !important;
+}
+
+.tui-image-editor-toggle-wrap:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.tui-image-editor-toggle-wrap>label {
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    color: var(--text-dim) !important;
+}
+
+/* The color preview box */
+.tui-colorpicker-palette-button {
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 5px !important;
+    border: 2px solid rgba(255, 255, 255, 0.3) !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    flex-shrink: 0 !important;
+}
+
+/* --- Vertical Divider Lines --- */
+.tui-image-editor-partition {
+    width: 1px !important;
+    height: 32px !important;
+    background: var(--border-light) !important;
+    margin: 0 12px !important;
+    border: none !important;
+    display: block !important;
+    align-self: center !important;
+    opacity: 0.5 !important;
+}
+
+/* ========================================= */
+/* === MAIN TOOLBAR (Bottom Icons)       === */
+/* ========================================= */
+
+.tui-image-editor-menu {
+    position: absolute !important;
+    bottom: 24px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+
+    height: 64px !important;
+    width: auto !important;
+    background: var(--panel-bg) !important;
+    backdrop-filter: blur(12px) !important;
+    border: 1px solid var(--border-light) !important;
+    border-radius: 16px !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 16px !important;
+    gap: 12px !important;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7) !important;
+    z-index: 100 !important;
+}
+
+.tui-image-editor-menu>.tui-image-editor-item {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 12px !important;
+    margin: 0 !important;
+    transition: all 0.2s;
+    background: transparent !important;
+}
+
+.tui-image-editor-menu>.tui-image-editor-item:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+    transform: translateY(-2px);
+}
+
+.tui-image-editor-menu>.tui-image-editor-item.active {
+    background: var(--accent) !important;
+    box-shadow: 0 4px 12px rgba(0, 122, 204, 0.4);
+}
+
+/* Icons */
+.svg_ic-menu {
+    width: 24px !important;
+    height: 24px !important;
+    opacity: 0.6;
+    transition: all 0.2s;
+    filter: invert(1);
+}
+
+.tui-image-editor-item:hover .svg_ic-menu {
+    opacity: 1;
+}
+
+.tui-image-editor-item.active .svg_ic-menu {
+    opacity: 1;
+    filter: brightness(0) invert(1) !important;
+}
+
+/* === Color Palette Override === */
+.tui-colorpicker-palette-container {
+    background-color: #252526 !important;
+    border: 1px solid var(--border-light) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
+    border-radius: 12px !important;
+    margin-top: 12px !important;
+}

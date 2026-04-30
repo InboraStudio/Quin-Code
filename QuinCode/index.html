@@ -2,390 +2,478 @@
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: file:; worker-src 'self' blob:;">
-  <title>QuinCode Editor</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-  <link rel="stylesheet" href="./src/styles/main.css">
-  <link rel="stylesheet" href="./src/styles/terminal.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' data: https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: file: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://unpkg.com https://staticimgly.com;">
+    <title>QuinCode Editor</title>
+    <link rel="stylesheet" href="./src/styles/material-icons.css">
+    <link rel="stylesheet" href="./src/styles/shadcn.css">
+    <link rel="stylesheet" href="./src/styles/main.css">
+    <link rel="stylesheet" href="./src/styles/terminal.css">
+    <link rel="stylesheet" href="./src/styles/shortcuts-panel.css">
+    <link rel="stylesheet" href="./src/styles/binary-viewer.css">
+    <link rel="stylesheet" href="./src/styles/model-viewer.css">
+    <link rel="stylesheet" href="./src/styles/audio-viewer.css">
+    <link rel="stylesheet" href="./src/styles/algorithm-visualizer.css">
+    <link rel="stylesheet" href="./src/styles/markdown-preview.css">
+    <link rel="stylesheet" href="./src/styles/settings-panel.css">
 </head>
 
-<body>
-  <div id="app">
-    <!-- Custom Menu Bar (VS Code Style) -->
-    <div id="custom-menubar" class="custom-menubar">
-      <div class="menubar-left">
-        <div class="menubar-logo">
-          <img src="./utility Icons/icons8-lightning-bolt-100.png" alt="QuinCode" class="menubar-logo-img">
-          <span class="menubar-title">QuinCode</span>
-        </div>
-        <div class="menubar-items">
-          <div class="menubar-item" data-menu="file">
-            <span>File</span>
-          </div>
-          <div class="menubar-item" data-menu="edit">
-            <span>Edit</span>
-          </div>
-          <div class="menubar-item" data-menu="view">
-            <span>View</span>
-          </div>
-          <div class="menubar-item" data-menu="help">
-            <span>Help</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="menubar-center">
-        <button id="btn-new" class="menubar-btn" title="New File (Ctrl+N)">
-          <img src="./utility Icons/icons8-add-file-100.png" alt="New" class="icon-img">
-        </button>
-        <button id="btn-open" class="menubar-btn" title="Open File (Ctrl+O)">
-          <img src="./utility Icons/icons8-opened-folder-100.png" alt="Open" class="icon-img">
-        </button>
-        <button id="btn-save" class="menubar-btn" title="Save (Ctrl+S)">
-          <img src="./utility Icons/icons8-save-100.png" alt="Save" class="icon-img">
-        </button>
-        <div class="menubar-divider"></div>
-        <button id="btn-find" class="menubar-btn" title="Find (Ctrl+F)">
-          <img src="./utility Icons/icons8-search-100.png" alt="Find" class="icon-img">
-        </button>
-        <button id="btn-replace" class="menubar-btn" title="Replace (Ctrl+H)">
-          <img src="./utility Icons/icons8-circular-arrows-100.png" alt="Replace" class="icon-img">
-        </button>
-        <div class="menubar-divider"></div>
-        <button id="btn-settings" class="menubar-btn" title="Settings">
-          <img src="./utility Icons/icons8-settings-100.png" alt="Settings" class="icon-img">
-        </button>
-        <button id="btn-theme" class="menubar-btn" title="Toggle Theme">
-          <img src="./utility Icons/icons8-moon-and-stars-100.png" alt="Theme" class="icon-img theme-icon">
-        </button>
-      </div>
-
-      <!-- Right side spacer or window controls if needed later -->
-      <div class="menubar-right" style="width: 200px;"></div>
-
-    </div>
-
-    <!-- Dropdown Menus -->
-    <div id="menubar-dropdowns" class="menubar-dropdowns hidden">
-      <!-- File Menu -->
-      <div class="menu-dropdown" data-menu-dropdown="file">
-        <div class="menu-item" data-action="new-file">
-          <span>New File</span>
-          <span class="menu-shortcut">Ctrl+N</span>
-        </div>
-        <div class="menu-item" data-action="open-file">
-          <span>Open File...</span>
-          <span class="menu-shortcut">Ctrl+O</span>
-        </div>
-        <div class="menu-item" data-action="open-folder">
-          <span>Open Folder...</span>
-          <span class="menu-shortcut">Ctrl+K O</span>
-        </div>
-        <div class="menu-separator"></div>
-        <div class="menu-item" data-action="save">
-          <span>Save</span>
-          <span class="menu-shortcut">Ctrl+S</span>
-        </div>
-        <div class="menu-item" data-action="save-as">
-          <span>Save As...</span>
-          <span class="menu-shortcut">Ctrl+Shift+S</span>
-        </div>
-      </div>
-
-      <!-- Edit Menu -->
-      <div class="menu-dropdown" data-menu-dropdown="edit">
-        <div class="menu-item" data-action="undo">
-          <span>Undo</span>
-          <span class="menu-shortcut">Ctrl+Z</span>
-        </div>
-        <div class="menu-item" data-action="redo">
-          <span>Redo</span>
-          <span class="menu-shortcut">Ctrl+Y</span>
-        </div>
-        <div class="menu-separator"></div>
-        <div class="menu-item" data-action="cut">
-          <span>Cut</span>
-          <span class="menu-shortcut">Ctrl+X</span>
-        </div>
-        <div class="menu-item" data-action="copy">
-          <span>Copy</span>
-          <span class="menu-shortcut">Ctrl+C</span>
-        </div>
-        <div class="menu-item" data-action="paste">
-          <span>Paste</span>
-          <span class="menu-shortcut">Ctrl+V</span>
-        </div>
-        <div class="menu-separator"></div>
-        <div class="menu-item" data-action="find">
-          <span>Find</span>
-          <span class="menu-shortcut">Ctrl+F</span>
-        </div>
-        <div class="menu-item" data-action="replace">
-          <span>Replace</span>
-          <span class="menu-shortcut">Ctrl+H</span>
-        </div>
-      </div>
-
-      <!-- View Menu -->
-      <div class="menu-dropdown" data-menu-dropdown="view">
-        <div class="menu-item" data-action="toggle-sidebar">
-          <span>Toggle Sidebar</span>
-          <span class="menu-shortcut">Ctrl+B</span>
-        </div>
-        <div class="menu-item" data-action="toggle-terminal">
-          <span>Toggle Terminal</span>
-          <span class="menu-shortcut">Ctrl+`</span>
-        </div>
-        <div class="menu-item" data-action="toggle-theme">
-          <span>Toggle Theme</span>
-        </div>
-        <div class="menu-separator"></div>
-        <div class="menu-item" data-action="settings">
-          <span>Settings</span>
-          <span class="menu-shortcut">Ctrl+,</span>
-        </div>
-      </div>
-
-      <!-- Help Menu -->
-      <div class="menu-dropdown" data-menu-dropdown="help">
-        <div class="menu-item" data-action="about">
-          <span>About QuinCode</span>
-        </div>
-      </div>
-    </div>
-
-
-    <!-- Main Container -->
-    <main id="main-container">
-      <!-- Sidebar (File Explorer) -->
-      <aside id="sidebar">
-        <div class="sidebar-header">
-          <span class="sidebar-title">Explorer</span>
-          <button id="btn-open-folder" class="sidebar-btn" title="Open Folder">
-            <img src="./utility Icons/icons8-browse-folder-100.png" alt="Folder" class="icon-img-sm">
-          </button>
-        </div>
-        <div id="file-tree" class="file-tree">
-          <div class="empty-state">
-            <img src="./utility Icons/icons8-folder-100.png" alt="Folder" class="empty-icon-img">
-            <p>No folder opened</p>
-            <button id="btn-open-folder-empty" class="primary-btn">Open Folder</button>
-          </div>
-        </div>
-      </aside>
-
-      <!-- Sidebar Resizer -->
-      <div id="sidebar-resizer"></div>
-
-      <!-- Editor Area -->
-      <section id="editor-area">
-        <!-- Tabs -->
-        <div id="tabs-container">
-          <div id="tabs" class="tabs"></div>
-        </div>
-
-        <!-- Monaco Editor Container -->
-        <div id="editor-container"></div>
-
-        <!-- Welcome Screen -->
-        <div id="welcome-screen" class="welcome-screen">
-          <div class="welcome-content">
-            <h1><img src="./utility Icons/icons8-lightning-bolt-100.png" alt="Logo" class="welcome-logo-img"> QuinCode
-            </h1>
-            <p class="tagline">A lightweight, powerful code editor</p>
-            <div class="quick-actions">
-              <button id="welcome-new" class="action-btn">
-                <img src="./utility Icons/icons8-add-file-100.png" alt="New" class="action-icon">
-                <span>New File</span>
-                <span class="shortcut">Ctrl+N</span>
-              </button>
-              <button id="welcome-open" class="action-btn">
-                <img src="./utility Icons/icons8-opened-folder-100.png" alt="Open" class="action-icon">
-                <span>Open File</span>
-                <span class="shortcut">Ctrl+O</span>
-              </button>
-              <button id="welcome-folder" class="action-btn">
-                <img src="./utility Icons/icons8-browse-folder-100.png" alt="Folder" class="action-icon">
-                <span>Open Folder</span>
-                <span class="shortcut">Ctrl+K O</span>
-              </button>
+<body class="bg-background text-foreground antialiased overflow-hidden">
+    <div id="app" class="flex flex-col h-screen w-screen overflow-hidden">
+        <!-- Custom Menu Bar with Integrated Tabs -->
+        <div id="custom-menubar"
+            class="custom-menubar flex h-10 w-full items-center border-b border-border bg-background px-2 select-none z-50 shrink-0">
+            <div class="menubar-left flex items-center gap-2">
+                <div class="menubar-logo flex items-center gap-2 px-2 text-primary font-bold">
+                    <img src="./utility Icons/icons8-lightning-bolt-100.png" alt="QuinCode"
+                        class="menubar-logo-img w-4 h-4 object-contain">
+                    <span class="menubar-title text-xs">QuinCode</span>
+                </div>
+                <div class="menubar-items flex items-center gap-1">
+                    <div class="menubar-item px-3 py-1 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground cursor-pointer transition-colors"
+                        data-menu="file">
+                        <span>File</span>
+                    </div>
+                    <div class="menubar-item px-3 py-1 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground cursor-pointer transition-colors"
+                        data-menu="edit">
+                        <span>Edit</span>
+                    </div>
+                    <div class="menubar-item px-3 py-1 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground cursor-pointer transition-colors"
+                        data-menu="view">
+                        <span>View</span>
+                    </div>
+                    <div class="menubar-item px-3 py-1 text-sm font-medium rounded-md hover:bg-accent hover:text-accent-foreground cursor-pointer transition-colors"
+                        data-menu="help">
+                        <span>Help</span>
+                    </div>
+                </div>
             </div>
-            <div class="recent-files" id="recent-files-container">
-              <h3>Recent Files</h3>
-              <ul id="recent-files-list"></ul>
+
+            <!-- Right side buttons -->
+            <div class="menubar-right flex items-center gap-1 ml-auto">
+                <button id="btn-new"
+                    class="menubar-btn inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8"
+                    title="New File (Ctrl+N)">
+                    <img src="./utility Icons/icons8-add-file-100.png" alt="New" class="icon-img w-4 h-4 opacity-70">
+                </button>
+                <button id="btn-open"
+                    class="menubar-btn inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8"
+                    title="Open File (Ctrl+O)">
+                    <img src="./utility Icons/icons8-opened-folder-100.png" alt="Open"
+                        class="icon-img w-4 h-4 opacity-70">
+                </button>
+                <button id="btn-save"
+                    class="menubar-btn inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8"
+                    title="Save (Ctrl+S)">
+                    <img src="./utility Icons/icons8-save-100.png" alt="Save" class="icon-img w-4 h-4 opacity-70">
+                </button>
+                <div class="menubar-divider h-4 w-[1px] bg-border mx-2"></div>
+
+                <!-- Split View Controls -->
+                <button id="btn-split-right"
+                    class="menubar-btn inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8"
+                    title="Split Right (Alt+\)">
+                    <span class="material-icons" style="font-size: 18px;">vertical_split</span>
+                </button>
+                <button id="btn-split-down"
+                    class="menubar-btn inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8"
+                    title="Split Down (Alt+Shift+\)">
+                    <span class="material-icons" style="font-size: 18px;">horizontal_split</span>
+                </button>
+
+                <div class="menubar-divider h-4 w-[1px] bg-border mx-2"></div>
+                <button id="btn-settings"
+                    class="menubar-btn inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8"
+                    title="Settings">
+                    <img src="./utility Icons/icons8-settings-100.png" alt="Settings"
+                        class="icon-img w-4 h-4 opacity-70">
+                </button>
+                <button id="btn-theme"
+                    class="menubar-btn inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8"
+                    title="Toggle Theme">
+                    <img src="./utility Icons/icons8-moon-and-stars-100.png" alt="Theme"
+                        class="icon-img theme-icon w-4 h-4 opacity-70">
+                </button>
+
             </div>
-          </div>
-        </div>
-      </section>
-    </main>
 
-    <!-- Terminal Panel -->
-    <div id="terminal-panel" class="terminal-panel hidden">
-      <div class="terminal-resizer"></div>
-      <div class="terminal-header">
-        <div class="terminal-tabs" id="terminal-tabs"></div>
-        <div class="terminal-actions">
-          <button class="terminal-btn" id="terminal-new" title="New Terminal">
-            <span class="material-icons">add</span>
-          </button>
-          <button class="terminal-btn" id="terminal-clear" title="Clear">
-            <span class="material-icons">clear_all</span>
-          </button>
-          <button class="terminal-btn" id="terminal-close" title="Close Panel">
-            <span class="material-icons">close</span>
-          </button>
         </div>
-      </div>
-      <div class="terminal-content" id="terminal-content"></div>
+
+        <!-- Dropdown Menus -->
+        <div id="menubar-dropdowns" class="menubar-dropdowns hidden absolute top-0 left-0 z-[100]">
+            <!-- File Menu -->
+            <div class="menu-dropdown z-50 min-w-[12rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md animate-in fade-in-80 zoom-in-95"
+                data-menu-dropdown="file">
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="new-file">
+                    <span>New File</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+N</span>
+                </div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="open-file">
+                    <span>Open File...</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+O</span>
+                </div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="open-folder">
+                    <span>Open Folder...</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+K O</span>
+                </div>
+                <div class="menu-separator -mx-1 my-1 h-px bg-muted"></div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="save">
+                    <span>Save</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+S</span>
+                </div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="save-as">
+                    <span>Save As...</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">⇧Ctrl+S</span>
+                </div>
+            </div>
+
+            <!-- Edit Menu -->
+            <div class="menu-dropdown z-50 min-w-[12rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md animate-in fade-in-80 zoom-in-95"
+                data-menu-dropdown="edit">
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="undo">
+                    <span>Undo</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+Z</span>
+                </div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="redo">
+                    <span>Redo</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+Y</span>
+                </div>
+                <div class="menu-separator -mx-1 my-1 h-px bg-muted"></div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="cut">
+                    <span>Cut</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+X</span>
+                </div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="copy">
+                    <span>Copy</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+C</span>
+                </div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="paste">
+                    <span>Paste</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+V</span>
+                </div>
+                <div class="menu-separator -mx-1 my-1 h-px bg-muted"></div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="find">
+                    <span>Find</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+F</span>
+                </div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="replace">
+                    <span>Replace</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+H</span>
+                </div>
+            </div>
+
+            <!-- View Menu -->
+            <div class="menu-dropdown z-50 min-w-[12rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md animate-in fade-in-80 zoom-in-95"
+                data-menu-dropdown="view">
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="toggle-sidebar">
+                    <span>Toggle Sidebar</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+B</span>
+                </div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="toggle-terminal">
+                    <span>Toggle Terminal</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+`</span>
+                </div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="toggle-deepview">
+                    <span>🔬 Deep View</span>
+                    <span
+                        class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+Shift+D</span>
+                </div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="toggle-theme">
+                    <span>Toggle Theme</span>
+                </div>
+                <div class="menu-separator -mx-1 my-1 h-px bg-muted"></div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="settings">
+                    <span>Settings</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+,</span>
+                </div>
+            </div>
+
+            <!-- Help Menu -->
+            <div class="menu-dropdown z-50 min-w-[12rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md animate-in fade-in-80 zoom-in-95"
+                data-menu-dropdown="help">
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="keyboard-shortcuts">
+                    <span>Keyboard Shortcuts</span>
+                    <span class="menu-shortcut ml-auto text-xs tracking-widest text-muted-foreground">Ctrl+K S</span>
+                </div>
+                <div class="menu-separator -mx-1 my-1 h-px bg-muted"></div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="support">
+                    <span>Support</span>
+                </div>
+                <div class="menu-separator -mx-1 my-1 h-px bg-muted"></div>
+                <div class="menu-item relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                    data-action="about">
+                    <span>About QuinCode</span>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Main Container -->
+        <main id="main-container" class="flex flex-1 overflow-hidden">
+            <!-- Sidebar (File Explorer) -->
+            <aside id="sidebar"
+                class="w-64 flex flex-col border-r border-border bg-muted/20 shrink-0 transition-all duration-300">
+                <div class="sidebar-header flex items-center justify-between p-3 border-b border-border">
+                    <span class="sidebar-title text-sm font-semibold text-foreground">Explorer</span>
+                    <div class="flex items-center gap-1">
+                        <button id="btn-search-files"
+                            class="sidebar-btn hover:bg-accent rounded-md p-1 transition-colors"
+                            title="Search Files (Ctrl+P)">
+                            <img src="./utility Icons/icons8-search-100.png" alt="Search"
+                                class="icon-img-sm w-4 h-4 opacity-70">
+                        </button>
+                        <button id="btn-open-folder"
+                            class="sidebar-btn hover:bg-accent rounded-md p-1 transition-colors" title="Open Folder">
+                            <img src="./utility Icons/icons8-browse-folder-100.png" alt="Folder"
+                                class="icon-img-sm w-4 h-4 opacity-70">
+                        </button>
+                    </div>
+                </div>
+                <div id="file-tree" class="file-tree flex-1 overflow-y-auto p-1">
+                    <div class="empty-state flex flex-col items-center justify-center h-full p-4 text-center">
+                        <img src="./utility Icons/icons8-folder-100.png" alt="Folder"
+                            class="empty-icon-img w-16 h-16 opacity-50 mb-4">
+                        <p class="text-muted-foreground text-sm mb-4">No folder opened</p>
+                        <button id="btn-open-folder-empty"
+                            class="primary-btn inline-flex items-center justify-center rounded-md text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 py-2">Open
+                            Folder</button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Sidebar Resizer -->
+            <div id="sidebar-resizer" class="w-1 cursor-col-resize hover:bg-accent active:bg-accent"></div>
+
+            <!-- Editor Area -->
+            <section id="editor-area" class="flex-1 flex flex-col min-w-0 bg-background relative">
+                <!-- Tabs -->
+                <div id="tabs-container" class="border-b border-border bg-muted/20">
+                    <div id="tabs" class="tabs flex items-center overflow-x-auto no-scrollbar"></div>
+                </div>
+
+                <!-- Monaco Editor Container -->
+                <div id="editor-container" class="flex-1 relative"></div>
+
+                <!-- Welcome Screen -->
+                <div id="welcome-screen"
+                    class="welcome-screen absolute inset-0 z-10 flex items-center justify-center bg-background text-foreground">
+                    <div class="welcome-content max-w-lg w-full p-8 text-center space-y-6">
+                        <h1 class="text-4xl font-bold flex items-center justify-center gap-3">
+                            <img src="./utility Icons/icons8-lightning-bolt-100.png" alt="Logo"
+                                class="welcome-logo-img w-12 h-12 object-contain">
+                            QuinCode
+                        </h1>
+                        <p class="tagline text-lg text-muted-foreground">A lightweight, powerful code editor</p>
+                        <div class="quick-actions grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8">
+                            <button id="welcome-new"
+                                class="action-btn flex flex-col items-center justify-center p-4 rounded-lg border border-border bg-card hover:bg-accent hover:text-accent-foreground transition-all">
+                                <img src="./utility Icons/icons8-add-file-100.png" alt="New"
+                                    class="action-icon w-8 h-8 mb-2 opacity-80">
+                                <span class="font-medium">New File</span>
+                                <span class="shortcut text-xs text-muted-foreground mt-1">Ctrl+N</span>
+                            </button>
+                            <button id="welcome-open"
+                                class="action-btn flex flex-col items-center justify-center p-4 rounded-lg border border-border bg-card hover:bg-accent hover:text-accent-foreground transition-all">
+                                <img src="./utility Icons/icons8-opened-folder-100.png" alt="Open"
+                                    class="action-icon w-8 h-8 mb-2 opacity-80">
+                                <span class="font-medium">Open File</span>
+                                <span class="shortcut text-xs text-muted-foreground mt-1">Ctrl+O</span>
+                            </button>
+                            <button id="welcome-folder"
+                                class="action-btn flex flex-col items-center justify-center p-4 rounded-lg border border-border bg-card hover:bg-accent hover:text-accent-foreground transition-all">
+                                <img src="./utility Icons/icons8-browse-folder-100.png" alt="Folder"
+                                    class="action-icon w-8 h-8 mb-2 opacity-80">
+                                <span class="font-medium">Open Folder</span>
+                                <span class="shortcut text-xs text-muted-foreground mt-1">Ctrl+K O</span>
+                            </button>
+                        </div>
+                        <div class="recent-files mt-8 text-left" id="recent-files-container">
+                            <h3 class="text-sm font-medium text-muted-foreground mb-2 px-1">Recent Files</h3>
+                            <ul id="recent-files-list" class="space-y-1"></ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Terminal Panel -->
+        <div id="terminal-panel" class="terminal-panel hidden h-48 border-t border-border bg-background flex flex-col">
+            <div class="terminal-resizer h-1 cursor-row-resize hover:bg-accent active:bg-accent w-full"></div>
+            <div class="terminal-header flex items-center justify-between px-3 h-9 bg-muted/20 border-b border-border">
+                <div class="terminal-tabs flex items-center gap-2" id="terminal-tabs"></div>
+                <div class="terminal-actions flex items-center gap-1">
+                    <button class="terminal-btn p-1 rounded hover:bg-accent" id="terminal-new" title="New Terminal">
+                        <span class="material-icons text-sm">add</span>
+                    </button>
+                    <button class="terminal-btn p-1 rounded hover:bg-accent" id="terminal-clear" title="Clear">
+                        <span class="material-icons text-sm">clear_all</span>
+                    </button>
+                    <button class="terminal-btn p-1 rounded hover:bg-accent" id="terminal-close" title="Close Panel">
+                        <span class="material-icons text-sm">close</span>
+                    </button>
+                </div>
+            </div>
+            <div class="terminal-content flex-1 bg-black p-1" id="terminal-content"></div>
+        </div>
+
+        <!-- Status Bar -->
+        <footer id="status-bar"
+            class="h-6 flex items-center justify-between border-t border-border bg-primary text-primary-foreground px-3 text-xs select-none z-50">
+            <div class="status-left flex items-center gap-4">
+                <span id="status-file-path" class="status-item truncate max-w-[300px]">Ready</span>
+            </div>
+            <div class="status-right flex items-center gap-4">
+                <span id="status-go-live" class="status-item hidden cursor-pointer hover:text-white transition-colors flex items-center gap-1 text-green-400 hover:text-green-300" title="Preview in Browser">
+                    <span class="material-icons text-[14px]">play_circle</span>
+                    <span>Go Live</span>
+                </span>
+                <span id="status-cursor" class="status-item">Ln 1, Col 1</span>
+                <span id="status-language" class="status-item">Plain Text</span>
+                <span id="status-workspace-lines" class="status-item workspace-lines flex items-center gap-1"
+                    title="Total Lines of Code">
+                    <span class="material-icons text-[14px] opacity-80">code</span>
+                    <span id="workspace-lines-text" class="workspace-lines-text">0 lines</span>
+                    <span id="workspace-lines-loading" class="workspace-lines-loading hidden">
+                        <span
+                            class="loading-spinner h-3 w-3 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin"></span>
+                    </span>
+                </span>
+                <span id="status-ram" class="status-item system-monitor flex items-center gap-1" title="RAM Usage">
+                    <span class="system-icon material-icons text-[14px]">memory</span>
+                    <span class="system-label hidden sm:inline">RAM:</span>
+                    <span id="ram-text" class="system-value">0.0/0.0 GB</span>
+                    <div class="system-bar-container w-16 h-1.5 bg-primary-foreground/20 rounded overflow-hidden ml-1">
+                        <div id="ram-bar" class="system-bar h-full bg-accent transition-all duration-500"></div>
+                    </div>
+                </span>
+                <span id="status-cpu" class="status-item system-monitor flex items-center gap-1" title="CPU Usage">
+                    <span class="system-icon material-icons text-[14px]">developer_board</span>
+                    <span class="system-label hidden sm:inline">CPU:</span>
+                    <span id="cpu-text" class="system-value">0.0%</span>
+                    <div class="system-bar-container w-16 h-1.5 bg-primary-foreground/20 rounded overflow-hidden ml-1">
+                        <div id="cpu-bar" class="system-bar h-full bg-accent transition-all duration-500"></div>
+                    </div>
+                </span>
+                <span id="status-discord" class="status-item discord-status flex items-center gap-1"><span
+                        class="status-indicator h-2 w-2 rounded-full bg-red-500 error"></span><span>Discord:
+                        Offline</span></span>
+                <span id="status-encoding" class="status-item">UTF-8</span>
+                <span id="status-eol" class="status-item">LF</span>
+            </div>
+        </footer>
     </div>
 
-    <!-- Status Bar -->
-    <footer id="status-bar">
-      <div class="status-left">
-        <span id="status-file-path" class="status-item">Ready</span>
-      </div>
-      <div class="status-right">
-        <span id="status-workspace-lines" class="status-item workspace-lines" title="Total Lines of Code">
-          <span class="material-icons" style="font-size: 14px; opacity: 0.8;">code</span>
-          <span id="workspace-lines-text" class="workspace-lines-text">0 lines</span>
-        </span>
-        <span id="status-ram" class="status-item system-monitor" title="RAM Usage">
-          <span class="system-icon material-icons">memory</span>
-          <span class="system-label">RAM:</span>
-          <span id="ram-text" class="system-value">0.0/0.0 GB</span>
-          <div class="system-bar-container">
-            <div id="ram-bar" class="system-bar"></div>
-          </div>
-        </span>
-        <span id="status-cpu" class="status-item system-monitor" title="CPU Usage">
-          <span class="system-icon material-icons">developer_board</span>
-          <span class="system-label">CPU:</span>
-          <span id="cpu-text" class="system-value">0.0%</span>
-          <div class="system-bar-container">
-            <div id="cpu-bar" class="system-bar"></div>
-          </div>
-        </span>
-        <span id="status-discord" class="status-item discord-status"><span
-            class="status-indicator error"></span><span>Discord: Offline</span></span>
-        <span id="status-cursor" class="status-item">Ln 1, Col 1</span>
-        <span id="status-language" class="status-item">Plain Text</span>
-        <span id="status-encoding" class="status-item">UTF-8</span>
-        <span id="status-eol" class="status-item">LF</span>
-      </div>
-    </footer>
-  </div>
+    <!-- Find/Replace Panel (hidden by default) -->
+    <div id="find-replace-panel"
+        class="find-replace-panel hidden absolute top-[50px] right-[20px] z-50 w-80 bg-popover border border-border rounded-md shadow-lg p-2 animate-in slide-in-from-top-2">
+        <div class="find-section flex items-center gap-1 mb-2">
+            <input type="text" id="find-input" placeholder="Find"
+                class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" />
+            <button id="find-prev" class="panel-btn p-2 hover:bg-accent rounded text-foreground" title="Previous">
+                <img src="./utility Icons/icons8-chevron-up-100.png" alt="Up" class="icon-img-xs w-4 h-4 opacity-70">
+            </button>
+            <button id="find-next" class="panel-btn p-2 hover:bg-accent rounded text-foreground" title="Next">
+                <img src="./utility Icons/icons8-chevron-down-100.png" alt="Down"
+                    class="icon-img-xs w-4 h-4 opacity-70">
+            </button>
+            <span id="find-count" class="find-count text-xs text-muted-foreground min-w-[3rem] text-center"></span>
+        </div>
+        <div class="replace-section flex items-center gap-1">
+            <input type="text" id="replace-input" placeholder="Replace"
+                class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50" />
+            <button id="replace-one"
+                class="panel-btn p-2 hover:bg-accent rounded text-xs text-foreground border border-border"
+                title="Replace">Replace</button>
+            <button id="replace-all"
+                class="panel-btn p-2 hover:bg-accent rounded text-xs text-foreground border border-border"
+                title="Replace All">All</button>
+        </div>
+        <button id="find-close"
+            class="close-btn absolute -top-2 -right-2 p-1 bg-destructive text-destructive-foreground rounded-full shadow-sm hover:bg-destructive/90">
+            <img src="./utility Icons/icons8-close-100.png" alt="Close" class="icon-img-xs w-3 h-3 invert">
+        </button>
+    </div>
 
-  <!-- Find/Replace Panel (hidden by default) -->
-  <div id="find-replace-panel" class="find-replace-panel hidden">
-    <div class="find-section">
-      <input type="text" id="find-input" placeholder="Find" />
-      <button id="find-prev" class="panel-btn" title="Previous">
-        <img src="./utility Icons/icons8-chevron-up-100.png" alt="Up" class="icon-img-xs">
-      </button>
-      <button id="find-next" class="panel-btn" title="Next">
-        <img src="./utility Icons/icons8-chevron-down-100.png" alt="Down" class="icon-img-xs">
-      </button>
-      <span id="find-count" class="find-count"></span>
-    </div>
-    <div class="replace-section">
-      <input type="text" id="replace-input" placeholder="Replace" />
-      <button id="replace-one" class="panel-btn" title="Replace">Replace</button>
-      <button id="replace-all" class="panel-btn" title="Replace All">All</button>
-    </div>
-    <button id="find-close" class="close-btn">
-      <img src="./utility Icons/icons8-close-100.png" alt="Close" class="icon-img-xs">
-    </button>
-  </div>
 
-  <!-- Settings Panel (hidden by default) -->
-  <div id="settings-panel" class="settings-panel hidden">
-    <div class="settings-header">
-      <h2><img src="./utility Icons/icons8-settings-100.png" alt="Settings" class="icon-img-sm"> Settings</h2>
-      <button id="settings-close" class="close-btn">
-        <img src="./utility Icons/icons8-close-100.png" alt="Close" class="icon-img-xs">
-      </button>
-    </div>
-    <div class="settings-content">
-      <div class="setting-group">
-        <h3>Editor</h3>
-        <div class="setting-item">
-          <label for="setting-font-size">Font Size</label>
-          <input type="number" id="setting-font-size" min="8" max="32" value="14" />
-        </div>
-        <div class="setting-item">
-          <label for="setting-tab-size">Tab Size</label>
-          <input type="number" id="setting-tab-size" min="1" max="8" value="2" />
-        </div>
-        <div class="setting-item">
-          <label for="setting-word-wrap">Word Wrap</label>
-          <select id="setting-word-wrap">
-            <option value="off">Off</option>
-            <option value="on" selected>On</option>
-            <option value="wordWrapColumn">Column</option>
-          </select>
-        </div>
-        <div class="setting-item">
-          <label for="setting-minimap">Show Minimap</label>
-          <input type="checkbox" id="setting-minimap" checked />
-        </div>
-        <div class="setting-item">
-          <label for="setting-autosave">Auto Save</label>
-          <input type="checkbox" id="setting-autosave" checked />
-        </div>
-      </div>
-      <div class="setting-group">
-        <h3>Background Image</h3>
-        <div class="setting-item">
-          <label for="setting-bg-enabled">Enable Background</label>
-          <input type="checkbox" id="setting-bg-enabled" />
-        </div>
-        <div class="setting-item">
-          <label for="setting-bg-position">Position</label>
-          <select id="setting-bg-position">
-            <option value="bottom-right" selected>Bottom Right</option>
-            <option value="bottom-left">Bottom Left</option>
-            <option value="bottom-center">Bottom Center</option>
-            <option value="top-right">Top Right</option>
-            <option value="top-left">Top Left</option>
-            <option value="center">Center</option>
-          </select>
-        </div>
-        <div class="setting-item">
-          <label for="setting-bg-opacity">Opacity (<span id="bg-opacity-value">30</span>%)</label>
-          <input type="range" id="setting-bg-opacity" min="0" max="100" value="30" />
-        </div>
-        <div class="setting-item">
-          <label for="setting-bg-size">Size (<span id="bg-size-value">40</span>%)</label>
-          <input type="range" id="setting-bg-size" min="10" max="100" value="40" />
-        </div>
-        <div class="setting-item">
-          <label>Image Location</label>
-          <span class="setting-note">Place image at: <code>editor-backgrounds/editor-bg.png</code></span>
-        </div>
-      </div>
-      <div class="setting-group">
-        <h3>Theme</h3>
-        <div class="setting-item">
-          <label for="setting-theme">Color Theme</label>
-          <select id="setting-theme">
-            <option value="dark" selected>Dark</option>
-            <option value="light">Light</option>
-          </select>
-        </div>
-      </div>
-    </div>
-    <div class="settings-footer">
-      <button id="settings-reset" class="secondary-btn">Reset to Defaults</button>
-      <button id="settings-save" class="primary-btn">Save Settings</button>
-    </div>
-  </div>
 
-  <script type="module" src="./src/main.ts"></script>
+    <!-- Deep View Visualizer Panel -->
+    <div id="deepview-container" class="hidden">
+        <div class="deepview-header">
+            <div class="deepview-title">
+                <span class="material-icons deepview-title-icon">visibility</span>
+                Deep View - Code Visualizer
+            </div>
+            <button id="deepview-close" class="deepview-close">
+                <span class="material-icons">close</span>
+            </button>
+        </div>
+
+        <div class="deepview-controls">
+            <div class="deepview-controls-group">
+                <button id="deepview-play" class="deepview-btn primary" title="Play (Space)">
+                    <span class="material-icons">play_arrow</span>
+                </button>
+                <button id="deepview-pause" class="deepview-btn primary hidden" title="Pause (Space)">
+                    <span class="material-icons">pause</span>
+                </button>
+                <button id="deepview-step" class="deepview-btn" title="Step Forward (→)">
+                    <span class="material-icons">skip_next</span>
+                </button>
+                <button id="deepview-reset" class="deepview-btn" title="Reset (Ctrl+R)">
+                    <span class="material-icons">replay</span>
+                </button>
+            </div>
+
+            <div class="deepview-divider"></div>
+
+            <div class="deepview-speed-control">
+                <span class="deepview-speed-label">Speed</span>
+                <input type="range" id="deepview-speed" class="deepview-speed-slider" min="0" max="100" value="50">
+            </div>
+
+            <span id="deepview-step-display" class="deepview-step-display">Ready</span>
+        </div>
+
+        <div class="deepview-canvas-container">
+            <canvas id="deepview-canvas"></canvas>
+
+            <div id="deepview-loading" class="deepview-loading hidden">
+                <div class="deepview-spinner"></div>
+                <span class="deepview-loading-text">Analyzing code...</span>
+            </div>
+
+            <div id="deepview-empty" class="deepview-empty">
+                <span class="material-icons deepview-empty-icon">visibility_off</span>
+                <p class="deepview-empty-text">
+                    Open a code file and click View → Deep View to visualize how your code executes
+                </p>
+                <span class="deepview-empty-hint">Ctrl+Shift+D</span>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./src/main.ts"></script>
 </body>
 
 </html>

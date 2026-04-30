@@ -10,6 +10,9 @@ export class TerminalManager {
     private terminalIdCounter: number = 1;
     private defaultCwd: string = '';
 
+    // MEMORY LEAK FIX: Store listener references for cleanup
+    private listeners: Array<{ element: any, event: string, handler: any }> = [];
+
     constructor() {
         this.panel = document.getElementById('terminal-panel');
         this.container = document.getElementById('terminal-content');
@@ -28,34 +31,50 @@ export class TerminalManager {
         window.addEventListener('toggle-terminal', () => {
             this.togglePanel();
         });
+
+        // Listen for theme changes to update terminal colors
+        window.addEventListener('theme-changed', () => {
+            this.updateAllThemes();
+        });
+    }
+
+    public updateAllThemes(): void {
+        this.terminals.forEach(terminal => {
+            terminal.updateTheme();
+        });
     }
 
     private setupEventListeners(): void {
+        // Helper to register and track listeners
+        const addListener = (element: any, event: string, handler: any) => {
+            if (!element) return;
+            element.addEventListener(event, handler);
+            this.listeners.push({ element, event, handler });
+        };
+
         // New terminal button
-        document.getElementById('terminal-new')?.addEventListener('click', () => {
-            this.createTerminal();
-        });
+        const newBtn = document.getElementById('terminal-new');
+        if (newBtn) {
+            const handler = () => this.createTerminal();
+            addListener(newBtn, 'click', handler);
+        }
 
         // Clear terminal button
-        document.getElementById('terminal-clear')?.addEventListener('click', () => {
-            this.clearActive();
-        });
+        const clearBtn = document.getElementById('terminal-clear');
+        if (clearBtn) {
+            const handler = () => this.clearActive();
+            addListener(clearBtn, 'click', handler);
+        }
 
         // Close panel button
-        document.getElementById('terminal-close')?.addEventListener('click', () => {
-            this.togglePanel();
-        });
+        const closeBtn = document.getElementById('terminal-close');
+        if (closeBtn) {
+            const handler = () => this.togglePanel();
+            addListener(closeBtn, 'click', handler);
+        }
 
-        // Keyboard shortcut for toggle (Ctrl+`)
-        document.addEventListener('keydown', (e) => {
-            if (e.ctrlKey && e.key === '`') {
-                e.preventDefault();
-                this.togglePanel();
-            } else if (e.ctrlKey && e.shiftKey && e.key === '~') {
-                e.preventDefault();
-                this.createTerminal();
-            }
-        });
+        // REMOVED: Keyboard shortcuts (Ctrl+`) - should be handled by shortcuts-manager
+        // This prevents conflicts and duplicate listeners
 
         // Setup panel resizer
         const resizer = this.panel?.querySelector('.terminal-resizer') as HTMLElement;
@@ -64,29 +83,49 @@ export class TerminalManager {
             let startY = 0;
             let startHeight = 0;
 
-            resizer.addEventListener('mousedown', (e) => {
+            const mousedownHandler = (e: MouseEvent) => {
                 isResizing = true;
                 startY = e.clientY;
                 startHeight = this.panel?.offsetHeight || 250;
                 document.body.style.cursor = 'row-resize';
                 document.body.style.userSelect = 'none';
-            });
+            };
 
-            document.addEventListener('mousemove', (e) => {
+            let animationFrameId: number | null = null;
+
+            const mousemoveHandler = (e: MouseEvent) => {
                 if (!isResizing || !this.panel) return;
-                const deltaY = startY - e.clientY;
-                const newHeight = Math.max(100, Math.min(window.innerHeight * 0.8, startHeight + deltaY));
-                this.panel.style.height = `${newHeight}px`;
-                this.resizeAll();
-            });
 
-            document.addEventListener('mouseup', () => {
+                // Prevent excessive updates
+                if (animationFrameId) return;
+
+                animationFrameId = requestAnimationFrame(() => {
+                    if (!this.panel) return;
+                    const deltaY = startY - e.clientY;
+                    const newHeight = Math.max(100, Math.min(window.innerHeight * 0.8, startHeight + deltaY));
+                    this.panel.style.height = `${newHeight}px`;
+
+                    try {
+                        this.resizeAll();
+                    } catch (err) {
+                        console.error('Error resizing terminals:', err);
+                    }
+
+                    animationFrameId = null;
+                });
+            };
+
+            const mouseupHandler = () => {
                 if (isResizing) {
                     isResizing = false;
                     document.body.style.cursor = '';
                     document.body.style.userSelect = '';
                 }
-            });
+            };
+
+            addListener(resizer, 'mousedown', mousedownHandler);
+            addListener(document, 'mousemove', mousemoveHandler);
+            addListener(document, 'mouseup', mouseupHandler);
         }
     }
 
@@ -232,5 +271,28 @@ export class TerminalManager {
 
     public setDefaultCwd(cwd: string): void {
         this.defaultCwd = cwd;
+    }
+
+    /**
+     * MEMORY LEAK FIX: Dispose all resources and clean up listeners
+     */
+    public dispose(): void {
+        // Remove all event listeners
+        this.listeners.forEach(({ element, event, handler }) => {
+            element?.removeEventListener(event, handler);
+        });
+        this.listeners = [];
+
+        // Dispose all terminals
+        this.terminals.forEach(terminal => {
+            terminal.dispose();
+        });
+        this.terminals.clear();
+
+        // Clear references
+        this.activeTerminalId = null;
+        this.container = null;
+        this.panel = null;
+        this.tabsContainer = null;
     }
 }

@@ -192,8 +192,8 @@ export class BinaryParser {
             const magic = exe.newHeader?.optionalHeader?.magic;
             if (magic === 0x10b) return 'PE32';
             if (magic === 0x20b) return 'PE32+';
-        } catch {
-            // Ignore
+        } catch (error) {
+            console.warn('BinaryParser: Failed to detect PE format:', error);
         }
         return 'Unknown';
     }
@@ -209,7 +209,8 @@ export class BinaryParser {
                 0x1c4: 'ARMv7'
             };
             return machineTypes[machine || 0] || `Unknown (0x${machine?.toString(16)})`;
-        } catch {
+        } catch (error) {
+            console.warn('BinaryParser: Failed to get architecture:', error);
             return 'Unknown';
         }
     }
@@ -227,7 +228,8 @@ export class BinaryParser {
                 headerSizeInParagraphs: dos.headerSizeInParagraph || 0,
                 addressOfNewExeHeader: dos.newHeaderAddress || 0
             };
-        } catch {
+        } catch (error) {
+            console.warn('BinaryParser: Failed to parse DOS header:', error);
             return undefined;
         }
     }
@@ -255,7 +257,8 @@ export class BinaryParser {
                 sizeOfHeaders: nt.optionalHeader?.sizeOfHeaders || 0,
                 subsystem
             };
-        } catch {
+        } catch (error) {
+            console.warn('BinaryParser: Failed to parse NT headers:', error);
             return undefined;
         }
     }
@@ -271,7 +274,8 @@ export class BinaryParser {
                 pointerToRawData: section.info?.pointerToRawData || 0,
                 characteristics: this.parseSectionCharacteristics(section.info?.characteristics || 0)
             }));
-        } catch {
+        } catch (error) {
+            console.warn('BinaryParser: Failed to parse sections:', error);
             return [];
         }
     }
@@ -282,7 +286,8 @@ export class BinaryParser {
             // Simplified - in real implementation, would parse import directory table from sections
             // For now, return empty array
             return imports;
-        } catch {
+        } catch (error) {
+            console.warn('BinaryParser: Failed to parse imports:', error);
             return [];
         }
     }
@@ -291,7 +296,8 @@ export class BinaryParser {
         try {
             // Simplified - in real implementation, would parse export directory table
             return [];
-        } catch {
+        } catch (error) {
+            console.warn('BinaryParser: Failed to parse exports:', error);
             return [];
         }
     }

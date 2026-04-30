@@ -87,8 +87,6 @@ export class MenuBarManager {
     }
 
     private handleMenuAction(action: string): void {
-        console.log('Menu action:', action);
-
         switch (action) {
             case 'new-file':
                 document.getElementById('btn-new')?.click();
@@ -140,6 +138,18 @@ export class MenuBarManager {
             case 'settings':
                 document.getElementById('btn-settings')?.click();
                 break;
+            case 'keyboard-shortcuts':
+                // Dispatch event to show shortcuts panel
+                window.dispatchEvent(new CustomEvent('show-shortcuts-panel'));
+                break;
+            case 'toggle-deepview':
+                // Dispatch event to toggle Deep View
+                window.dispatchEvent(new CustomEvent('toggle-deepview'));
+                break;
+            case 'support':
+                // Open GitHub support link
+                (window as any).electronAPI.openExternal('https://github.com/inborastudio');
+                break;
             case 'about':
                 this.showAbout();
                 break;
@@ -162,6 +172,6 @@ export class MenuBarManager {
     }
 
     private showAbout(): void {
-        alert('QuinCode Editor\nVersion 1.0.0\n\nA lightweight, scalable code editor.');
+        alert('QuinCode Editor\nVersion 1.2.4\nby Inbora Studio\n\nA lightweight, and small code editor.');
     }
 }

@@ -1,0 +1,645 @@
+/* Shortcuts Panel Styles - Beautiful tech-inspired keyboard shortcuts UI */
+
+/* ========== Panel Container ========== */
+.shortcuts-panel {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    transition: opacity 0.2s ease;
+}
+
+.shortcuts-panel.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Backdrop */
+.shortcuts-panel-backdrop {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+}
+
+/* Main content container */
+.shortcuts-panel-content {
+    position: relative;
+    width: 90%;
+    max-width: 800px;
+    max-height: 85vh;
+    background: var(--bg-secondary, #1e1e2e);
+    border-radius: 16px;
+    box-shadow:
+        0 25px 50px rgba(0, 0, 0, 0.5),
+        0 0 0 1px rgba(255, 255, 255, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: panelSlideIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes panelSlideIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+/* ========== Header ========== */
+.shortcuts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, transparent 100%);
+}
+
+.shortcuts-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.shortcuts-icon {
+    font-size: 28px;
+    color: var(--accent-primary, #7c3aed);
+    text-shadow: 0 0 20px rgba(124, 58, 237, 0.5);
+}
+
+.shortcuts-header h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-primary, #ffffff);
+    letter-spacing: -0.025em;
+}
+
+.shortcuts-close-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-secondary, #a1a1aa);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.shortcuts-close-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary, #ffffff);
+}
+
+/* ========== Toolbar ========== */
+.shortcuts-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.shortcuts-search-wrapper {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-icon {
+    position: absolute;
+    left: 14px;
+    font-size: 20px;
+    color: var(--text-tertiary, #71717a);
+    pointer-events: none;
+}
+
+.shortcuts-search {
+    width: 100%;
+    height: 42px;
+    padding: 0 44px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.2);
+    color: var(--text-primary, #ffffff);
+    font-size: 14px;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+.shortcuts-search::placeholder {
+    color: var(--text-tertiary, #71717a);
+}
+
+.shortcuts-search:focus {
+    border-color: var(--accent-primary, #7c3aed);
+    box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+}
+
+.shortcuts-search-clear {
+    position: absolute;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-tertiary, #71717a);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.shortcuts-search-clear:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary, #ffffff);
+}
+
+.shortcuts-preset-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.shortcuts-preset-wrapper label {
+    font-size: 13px;
+    color: var(--text-secondary, #a1a1aa);
+    white-space: nowrap;
+}
+
+.shortcuts-preset-selector {
+    height: 42px;
+    padding: 0 36px 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.2);
+    color: var(--text-primary, #ffffff);
+    font-size: 14px;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    transition: all 0.2s ease;
+}
+
+.shortcuts-preset-selector:focus {
+    border-color: var(--accent-primary, #7c3aed);
+}
+
+.shortcuts-preset-selector option {
+    background: var(--bg-secondary, #1e1e2e);
+    color: var(--text-primary, #ffffff);
+}
+
+/* ========== Body ========== */
+.shortcuts-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 24px;
+}
+
+.shortcuts-body::-webkit-scrollbar {
+    width: 8px;
+}
+
+.shortcuts-body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.shortcuts-body::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+
+.shortcuts-body::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* ========== Categories ========== */
+.shortcuts-category {
+    margin-bottom: 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+    transition: all 0.2s ease;
+}
+
+.shortcuts-category:hover {
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.shortcuts-category-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s ease;
+}
+
+.shortcuts-category-header:hover {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.category-icon {
+    font-size: 20px;
+    color: var(--accent-primary, #7c3aed);
+}
+
+.category-label {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary, #ffffff);
+}
+
+.category-count {
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(124, 58, 237, 0.2);
+    color: var(--accent-primary, #7c3aed);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.expand-icon {
+    font-size: 20px;
+    color: var(--text-tertiary, #71717a);
+    transition: transform 0.2s ease;
+}
+
+.shortcuts-category.collapsed .expand-icon {
+    transform: rotate(-90deg);
+}
+
+.shortcuts-category-content {
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    max-height: 500px;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+}
+
+.shortcuts-category.collapsed .shortcuts-category-content {
+    max-height: 0;
+    border-top-color: transparent;
+}
+
+/* ========== Shortcut Items ========== */
+.shortcut-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    transition: background 0.2s ease;
+}
+
+.shortcut-item:last-child {
+    border-bottom: none;
+}
+
+.shortcut-item:hover {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.shortcut-item.editing {
+    background: rgba(124, 58, 237, 0.1);
+}
+
+.shortcut-info {
+    flex: 1;
+}
+
+.shortcut-label {
+    font-size: 13px;
+    color: var(--text-primary, #ffffff);
+}
+
+.shortcut-keys-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.shortcut-keys {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* ========== Key Badges - 3D Style ========== */
+.key-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', 'Consolas', monospace;
+    user-select: none;
+}
+
+.key-badge.modifier {
+    background: linear-gradient(180deg, #3f3f46 0%, #27272a 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 3px solid #18181b;
+    color: var(--text-secondary, #a1a1aa);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+    box-shadow:
+        0 2px 3px rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.key-badge.key {
+    background: linear-gradient(180deg, #52525b 0%, #3f3f46 100%);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-bottom: 3px solid #27272a;
+    color: var(--text-primary, #ffffff);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+    box-shadow:
+        0 2px 3px rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.key-separator {
+    color: var(--text-tertiary, #71717a);
+    font-size: 12px;
+    margin: 0 2px;
+}
+
+/* Edit button */
+.shortcut-edit-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-tertiary, #71717a);
+    cursor: pointer;
+    opacity: 0;
+    transition: all 0.2s ease;
+}
+
+.shortcut-item:hover .shortcut-edit-btn,
+.shortcut-item.editing .shortcut-edit-btn {
+    opacity: 1;
+}
+
+.shortcut-edit-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary, #ffffff);
+}
+
+.shortcut-edit-btn .material-icons {
+    font-size: 16px;
+}
+
+/* Key Recorder */
+.key-recorder {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: rgba(124, 58, 237, 0.1);
+    border: 1px dashed var(--accent-primary, #7c3aed);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.key-recorder.recording {
+    animation: recorderPulse 1.5s ease-in-out infinite;
+    border-style: solid;
+}
+
+@keyframes recorderPulse {
+
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(124, 58, 237, 0.4);
+    }
+
+    50% {
+        box-shadow: 0 0 0 6px rgba(124, 58, 237, 0);
+    }
+}
+
+.recorder-hint {
+    font-size: 11px;
+    color: var(--accent-primary, #7c3aed);
+    white-space: nowrap;
+}
+
+/* Empty state */
+.shortcuts-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    text-align: center;
+}
+
+.shortcuts-empty .material-icons {
+    font-size: 48px;
+    color: var(--text-tertiary, #71717a);
+    margin-bottom: 16px;
+}
+
+.shortcuts-empty p {
+    color: var(--text-secondary, #a1a1aa);
+    font-size: 14px;
+}
+
+/* ========== Footer ========== */
+.shortcuts-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.shortcuts-footer-left,
+.shortcuts-footer-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.shortcuts-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-secondary, #a1a1aa);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.shortcuts-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary, #ffffff);
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.shortcuts-btn .material-icons {
+    font-size: 16px;
+}
+
+.shortcuts-reset-btn:hover {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #ef4444;
+}
+
+/* ========== Light Theme ========== */
+body.light-theme .shortcuts-panel-backdrop {
+    background: rgba(0, 0, 0, 0.4);
+}
+
+body.light-theme .shortcuts-panel-content {
+    background: var(--bg-secondary, #ffffff);
+    box-shadow:
+        0 25px 50px rgba(0, 0, 0, 0.25),
+        0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+body.light-theme .shortcuts-header {
+    border-bottom-color: rgba(0, 0, 0, 0.1);
+}
+
+body.light-theme .shortcuts-toolbar {
+    border-bottom-color: rgba(0, 0, 0, 0.05);
+}
+
+body.light-theme .shortcuts-search {
+    background: rgba(0, 0, 0, 0.03);
+    border-color: rgba(0, 0, 0, 0.1);
+    color: var(--text-primary, #1f2937);
+}
+
+body.light-theme .shortcuts-preset-selector {
+    background: rgba(0, 0, 0, 0.03);
+    border-color: rgba(0, 0, 0, 0.1);
+    color: var(--text-primary, #1f2937);
+}
+
+body.light-theme .shortcuts-category {
+    background: rgba(0, 0, 0, 0.01);
+    border-color: rgba(0, 0, 0, 0.05);
+}
+
+body.light-theme .shortcuts-category:hover {
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+body.light-theme .shortcuts-category-content {
+    border-top-color: rgba(0, 0, 0, 0.05);
+}
+
+body.light-theme .shortcut-item {
+    border-bottom-color: rgba(0, 0, 0, 0.03);
+}
+
+body.light-theme .key-badge.modifier {
+    background: linear-gradient(180deg, #e5e7eb 0%, #d1d5db 100%);
+    border-color: rgba(0, 0, 0, 0.1);
+    border-bottom-color: #9ca3af;
+    color: #4b5563;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+body.light-theme .key-badge.key {
+    background: linear-gradient(180deg, #f3f4f6 0%, #e5e7eb 100%);
+    border-color: rgba(0, 0, 0, 0.15);
+    border-bottom-color: #9ca3af;
+    color: #1f2937;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+body.light-theme .shortcuts-footer {
+    border-top-color: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.02);
+}
+
+body.light-theme .shortcuts-btn {
+    border-color: rgba(0, 0, 0, 0.1);
+    background: rgba(0, 0, 0, 0.03);
+}
+
+body.light-theme .shortcuts-btn:hover {
+    background: rgba(0, 0, 0, 0.05);
+    border-color: rgba(0, 0, 0, 0.15);
+}
+
+/* ========== Responsive ========== */
+@media (max-width: 640px) {
+    .shortcuts-panel-content {
+        width: 95%;
+        max-height: 90vh;
+    }
+
+    .shortcuts-toolbar {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .shortcuts-preset-wrapper {
+        width: 100%;
+    }
+
+    .shortcuts-preset-selector {
+        flex: 1;
+    }
+
+    .shortcuts-footer {
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .shortcuts-footer-left,
+    .shortcuts-footer-right {
+        width: 100%;
+        justify-content: center;
+    }
+}

@@ -1,0 +1,407 @@
+/* Background Remover Modal Styles */
+/* Premium design matching IDE theme with transparency preview */
+
+.bg-remover {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bg-remover.hidden {
+    display: none;
+}
+
+/* Overlay */
+.bgr-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(6px);
+    animation: bgr-fadeIn 0.2s ease;
+}
+
+@keyframes bgr-fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* Modal */
+.bgr-modal {
+    position: relative;
+    width: 850px;
+    max-width: 95vw;
+    max-height: 90vh;
+    background: linear-gradient(145deg, #1a1a1a 0%, #222222 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    box-shadow:
+        0 24px 48px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: bgr-slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes bgr-slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.96);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Header */
+.bgr-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(0, 0, 0, 0.3);
+}
+
+.bgr-header-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.bgr-header-icon {
+    font-size: 24px;
+    color: #9b59b6;
+}
+
+.bgr-title {
+    font-size: 17px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: -0.3px;
+}
+
+.bgr-close-btn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    transition: all 0.15s ease;
+}
+
+.bgr-close-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+/* Body */
+.bgr-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Preview Container */
+.bgr-preview-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.bgr-preview-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bgr-preview-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+}
+
+.bgr-preview-image {
+    width: 100%;
+    height: 280px;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #141414;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.bgr-preview-image img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+/* Checkerboard pattern for transparency */
+.bgr-preview-image.checkerboard {
+    background-image:
+        linear-gradient(45deg, #2a2a2a 25%, transparent 25%),
+        linear-gradient(-45deg, #2a2a2a 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2a2a2a 75%),
+        linear-gradient(-45deg, transparent 75%, #2a2a2a 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    background-color: #1a1a1a;
+}
+
+.bgr-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.bgr-placeholder .material-icons {
+    font-size: 48px;
+    opacity: 0.3;
+}
+
+/* Controls */
+.bgr-controls {
+    display: flex;
+    gap: 20px;
+    padding: 16px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.bgr-control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+}
+
+.bgr-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.bgr-select {
+    padding: 10px 12px;
+    font-size: 13px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    color: #fff;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23999' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+}
+
+.bgr-select:focus {
+    outline: none;
+    border-color: #9b59b6;
+}
+
+.bgr-select option {
+    background: #1a1a1a;
+    color: #fff;
+}
+
+/* Progress */
+.bgr-progress {
+    padding: 16px;
+    background: rgba(155, 89, 182, 0.1);
+    border: 1px solid rgba(155, 89, 182, 0.2);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.bgr-progress.hidden {
+    display: none;
+}
+
+.bgr-progress-bar {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.bgr-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #9b59b6 0%, #8e44ad 100%);
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.bgr-progress-text {
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.bgr-progress-text.bgr-error {
+    color: #e74c3c;
+}
+
+/* Footer */
+.bgr-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 16px 20px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.bgr-btn {
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.bgr-btn.hidden {
+    display: none;
+}
+
+.bgr-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.bgr-btn-secondary {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-secondary);
+}
+
+.bgr-btn-secondary:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+}
+
+.bgr-btn-primary {
+    background: linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(155, 89, 182, 0.3);
+}
+
+.bgr-btn-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #a569c0 0%, #9b59b6 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(155, 89, 182, 0.4);
+}
+
+.bgr-btn-success {
+    background: linear-gradient(135deg, #27ae60 0%, #219a52 100%);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(39, 174, 96, 0.3);
+}
+
+.bgr-btn-success:hover:not(:disabled) {
+    background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(39, 174, 96, 0.4);
+}
+
+.bgr-btn .material-icons {
+    font-size: 18px;
+}
+
+/* Light theme */
+[data-theme="light"] .bgr-modal {
+    background: linear-gradient(145deg, #ffffff 0%, #f5f5f5 100%);
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .bgr-header {
+    background: rgba(0, 0, 0, 0.02);
+    border-color: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .bgr-title {
+    color: #333;
+}
+
+[data-theme="light"] .bgr-preview-image {
+    background: #f0f0f0;
+    border-color: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .bgr-preview-image.checkerboard {
+    background-image:
+        linear-gradient(45deg, #e0e0e0 25%, transparent 25%),
+        linear-gradient(-45deg, #e0e0e0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e0e0e0 75%),
+        linear-gradient(-45deg, transparent 75%, #e0e0e0 75%);
+    background-color: #f5f5f5;
+}
+
+[data-theme="light"] .bgr-select {
+    background: rgba(0, 0, 0, 0.05);
+    border-color: rgba(0, 0, 0, 0.15);
+    color: #333;
+}
+
+[data-theme="light"] .bgr-select option {
+    background: #fff;
+    color: #333;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .bgr-preview-container {
+        grid-template-columns: 1fr;
+    }
+
+    .bgr-preview-image {
+        height: 200px;
+    }
+
+    .bgr-controls {
+        flex-direction: column;
+        gap: 12px;
+    }
+}

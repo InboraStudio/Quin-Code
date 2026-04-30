@@ -76,7 +76,6 @@ export class SystemMonitor {
             console.error('Failed to get system stats:', error);
             // Retry after a delay if update fails
             if (this.isRunning && this.updateInterval === null) {
-                console.log('Retrying system stats in 5 seconds...');
                 setTimeout(() => {
                     if (this.isRunning) {
                         this.updateStats();

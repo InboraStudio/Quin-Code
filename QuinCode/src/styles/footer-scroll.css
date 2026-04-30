@@ -1,0 +1,103 @@
+/* Footer Scroll Indicator */
+
+/* Show scroll hint when hovering footer with scrollable content */
+#status-bar {
+    position: relative;
+    transition: all 0.2s ease;
+}
+
+/* Subtle indicator when footer is hoverable for scrolling */
+[data-has-h-scroll="true"] #status-bar {
+    cursor: ew-resize;
+}
+
+[data-has-h-scroll="true"] #status-bar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg,
+            transparent,
+            rgba(0, 122, 204, 0.3) 50%,
+            transparent);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+}
+
+[data-has-h-scroll="true"] #status-bar:hover::before {
+    opacity: 1;
+}
+
+/* Glow effect on footer when hovering and scrollable */
+[data-has-h-scroll="true"] #status-bar:hover {
+    background: linear-gradient(to bottom,
+            rgba(0, 122, 204, 0.05),
+            transparent);
+    box-shadow: 0 -1px 3px rgba(0, 122, 204, 0.2);
+}
+
+/* Tooltip hint for footer scroll */
+[data-has-h-scroll="true"] #status-bar:hover::after {
+    content: '← Scroll to navigate panels →';
+    position: absolute;
+    top: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 122, 204, 0.95);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    animation: tooltip-fade-in 0.3s ease forwards 0.5s;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    z-index: 10000;
+}
+
+@keyframes tooltip-fade-in {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+}
+
+/* Hide tooltip after a few seconds */
+[data-has-h-scroll="true"] #status-bar:hover::after {
+    animation: tooltip-fade-in 0.3s ease forwards 0.5s,
+        tooltip-fade-out 0.3s ease forwards 3s;
+}
+
+@keyframes tooltip-fade-out {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+    }
+}
+
+/* Light theme adjustments */
+[data-theme="light"] #status-bar::before {
+    background: linear-gradient(90deg,
+            transparent,
+            rgba(0, 122, 204, 0.5) 50%,
+            transparent);
+}
+
+[data-theme="light"] #status-bar:hover {
+    background: linear-gradient(to bottom,
+            rgba(0, 122, 204, 0.08),
+            transparent);
+}

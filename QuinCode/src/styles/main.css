@@ -1,14 +1,28 @@
 /* QuinCode Editor - Main Stylesheet */
 
 @import url('./binary-viewer.css');
+@import url('./format-converter.css');
+@import url('./background-remover.css');
+@import url('./export-hub.css');
+@import url('./image-editor.css');
+@import url('./drag-drop.css');
+@import url('./split-view.css');
+@import url('./split-view-addon.css');
+@import url('./split-view-scrolling.css');
+@import url('./footer-scroll.css');
+@import url('./panel-drag.css');
+@import url('./screen-edge-zones.css');
+@import url('./multi-select.css');
+@import url('./tab-drag-drop.css');
+
 
 /* ===== CSS Variables (Theme System) ===== */
 :root {
   /* Dark theme (default) */
   --bg-primary: #111111;
   --bg-secondary: #191919;
-  --bg-tertiary: #292929;
-  --bg-hover: #3e3e42;
+  --bg-tertiary: #181818;
+  --bg-hover: #2A2D2E;
   --bg-active: #094771;
 
   --text-primary: #cccccc;
@@ -40,11 +54,34 @@
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, 'Courier New', monospace;
 
+  /* Layout dimensions */
   --menubar-height: 30px;
   --toolbar-height: 40px;
   --statusbar-height: 24px;
   --sidebar-width: 250px;
   --tab-height: 35px;
+
+  /* Special UI backgrounds */
+  --menubar-bg: #181818;
+  --menubar-border: #1e1e1e;
+  --tabs-bg: #2D2D30;
+  --editor-bg: #181818;
+  --guide-color: rgba(255, 255, 255, 0.2);
+  --guide-color-light: rgba(255, 255, 255, 0.05);
+
+  /* Tab-specific colors */
+  --tab-bg: #2D2D30;
+  --tab-border: #252526;
+  --tab-text: #999999;
+  --tab-hover-bg: #3e3e42;
+  --tab-active-bg: #1e1e1e;
+  --tab-active-text: #ffffff;
+
+  /* Tooltip colors */
+  --tooltip-bg: linear-gradient(135deg, #2a2a2a 0%, #1f1f1f 100%);
+  --tooltip-text: #ffffff;
+  --tooltip-border: rgba(255, 255, 255, 0.15);
+  --tooltip-shadow: 0 6px 16px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
 
 /* Light theme */
@@ -67,6 +104,28 @@
 
   --shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
+
+  /* Special UI backgrounds */
+  --menubar-bg: #f8f8f8;
+  --menubar-border: #d4d4d4;
+  --tabs-bg: #f3f3f3;
+  --editor-bg: #ffffff;
+  --guide-color: rgba(0, 0, 0, 0.15);
+  --guide-color-light: rgba(0, 0, 0, 0.05);
+
+  /* Tab-specific colors */
+  --tab-bg: #f3f3f3;
+  --tab-border: #d4d4d4;
+  --tab-text: #666666;
+  --tab-hover-bg: #e0e0e0;
+  --tab-active-bg: #ffffff;
+  --tab-active-text: #333333;
+
+  /* Tooltip colors */
+  --tooltip-bg: linear-gradient(135deg, #ffffff 0%, #f0f0f0 100%);
+  --tooltip-text: #333333;
+  --tooltip-border: rgba(0, 0, 0, 0.15);
+  --tooltip-shadow: 0 6px 16px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(0, 0, 0, 0.05);
 }
 
 /* ===== Base Styles ===== */
@@ -83,7 +142,7 @@ body {
   font-family: var(--font-family);
   font-size: 13px;
   color: var(--text-primary);
-  background-color: var(--bg-primary);
+  background-color: transparent !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -93,16 +152,27 @@ body {
   flex-direction: column;
   height: 100vh;
   width: 100vw;
+  background-color: transparent !important;
+}
+
+/* Translucent sidebar using the CSS variable set in theme.ts */
+#sidebar {
+  background-color: color-mix(in srgb, var(--bg-secondary) calc(var(--sidebar-opacity, 60) * 1%), transparent) !important;
+}
+
+/* Ensure editor area is opaque */
+#editor-area {
+  background-color: var(--bg-primary) !important;
 }
 
 /* ===== Custom Menu Bar (VS Code Style) ===== */
 .custom-menubar {
-  height: 30px;
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-color);
+  height: 35px;
+  background: color-mix(in srgb, var(--menubar-bg) calc(var(--sidebar-opacity, 60) * 1%), transparent) !important;
+  border-bottom: 1px solid var(--menubar-border);
   display: flex;
-  align-items: center;
-  padding: 0 8px;
+  align-items: stretch;
+  padding: 0;
   user-select: none;
   z-index: 1000;
   -webkit-app-region: drag;
@@ -112,8 +182,17 @@ body {
 .menubar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
-  /* Remove flex: 1 to prevent taking up all space */
+  gap: 4px;
+}
+
+.menubar-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  /* Push to right */
+  padding-right: 8px;
+  -webkit-app-region: no-drag;
 }
 
 .menubar-center {
@@ -855,15 +934,20 @@ body {
 /* Light theme adjustments for file/folder icons */
 [data-theme="light"] .file-type-icon,
 [data-theme="light"] .folder-type-icon {
-  opacity: 0.85;
+  opacity: 1;
+  /* Invert to make white icons dark on light background */
+  filter: brightness(0) invert(0.3);
 }
 
 [data-theme="light"] .expand-icon-img {
-  opacity: 0.5;
+  opacity: 0.65;
+  /* Make chevrons darker on light background */
+  filter: brightness(0) invert(0.3);
 }
 
 [data-theme="light"] .tree-node:hover .expand-icon-img {
-  opacity: 0.75;
+  opacity: 0.85;
+  filter: brightness(0) invert(0.15);
 }
 
 
@@ -992,13 +1076,19 @@ body {
   width: 0;
   min-width: 0;
   overflow: hidden;
+  border: none;
+  margin: 2.5px 0 2.5px 2.5px;
+  /* Keep left margin but remove right? Or just reduce */
+  opacity: 0;
 }
 
 .sidebar-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 0 12px;
+  height: 30px;
+  /* Fixed height for alignment */
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-tertiary);
   margin-bottom: 0px;
@@ -1065,7 +1155,7 @@ body {
   padding: 4px 6px;
   /* Reduced side padding */
   cursor: pointer;
-  transition: background var(--transition-fast);
+  /* Removed transition - indicator handles it */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1083,17 +1173,37 @@ body {
 
 /* Show guide line on hover (shows full path to root) */
 .tree-children:hover {
-  border-left-color: rgba(255, 255, 255, 0.2);
+  border-left-color: var(--guide-color);
 }
 
+/* NEW: Smooth hover indicator - floating background */
+.tree-hover-indicator {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 0;
+  height: 28px;
+  background: var(--bg-hover);
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1),
+    height 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: transform;
+}
+
+/* Fallback hover effect (also helps with visibility) */
 .tree-node:hover {
   background: var(--bg-hover);
 }
 
-.tree-node:hover {
-  background: var(--bg-hover);
+/* Active class for hovered node */
+.tree-node.hover-active {
+  position: relative;
+  z-index: 1;
 }
 
+/* Keep active state for clicked/open files */
 .tree-node.active {
   background: var(--bg-active);
 }
@@ -1113,33 +1223,115 @@ body {
   color: var(--text-primary);
 }
 
-/* ===== Editor Area ===== */
-#editor-area {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
+/* File Explorer Tooltip - Soft path tooltip on long hover */
+.file-explorer-tooltip {
+  position: fixed;
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-family: 'Consolas', 'Monaco', monospace;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3),
+    0 0 0 1px var(--tooltip-border);
+  z-index: 10000;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  max-width: 450px;
   overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-explorer-tooltip.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ===== Editor Area ===== */
+/* ===== Sidebar & Editor Area (Floating Cards) ===== */
+#sidebar,
+#editor-area {
+  margin: 2.5px;
+  /* Floating gap */
+  border-radius: 2px;
+  /* Light rounding */
+  border: 1px solid var(--border-color);
+  /* Defined edges */
+  overflow: visible;
+  /* Allow active tab to overlap borders */
+  background: var(--editor-bg);
+  /* Ensure bg match */
   position: relative;
 }
 
-/* ===== Tabs ===== */
-#tabs-container {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  margin: 8px 8px 0 0;
-  border-radius: 12px;
-  height: var(--tab-height);
-  overflow-x: auto;
-  overflow-y: hidden;
-  /* border-bottom: 1px solid var(--border-color); removed to avoid double border look or keep if needed */
+/* ===== Editor Area Specifics ===== */
+#editor-area {
+  flex: 1;
+  min-width: 0;
+  /* Prevent flex item from expanding beyond container */
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.1s ease;
+  overflow: hidden;
+  /* Constrain children */
 }
 
-#tabs-container::-webkit-scrollbar {
-  height: 3px;
+/* Focus: Blue sides/bottom, but GREY top (exclude inactive tabs) */
+/* #editor-area:focus-within {
+  border-color: var(--accent-primary);
+  border-top-color: var(--border-color);
+} Highlight removed for now */
+
+/* Clip bottom content manually since parent is overflow: visible */
+#editor-container {
+  border-radius: 0 0 6px 6px;
+  overflow: hidden;
 }
+
+/* ===== Tabs (Visual Studio 2022 Style) ===== */
+.tabs-container {
+  height: 30px;
+  /* Match sidebar header height */
+  background: var(--tabs-bg);
+  display: flex;
+  flex-wrap: nowrap;
+  /* Ensure tabs don't wrap */
+  align-items: flex-end;
+  padding: 0;
+  /* Remove padding to allow full height tabs */
+  max-width: 100%;
+  /* Prevent expanding beyond parent */
+  overflow-x: auto;
+  overflow-y: visible;
+  /* Allow tooltip to show above tabs */
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 4px 4px 0 0;
+  /* Match new panel radius */
+  transition: border-bottom-color 0.1s ease;
+  scroll-behavior: smooth;
+  /* Smooth scrolling animation */
+  scrollbar-width: none;
+  /* Firefox */
+  -ms-overflow-style: none;
+  /* IE and Edge */
+}
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+.tabs-container::-webkit-scrollbar {
+  display: none;
+}
+
+/* When editor is focused, turn separator Blue to complete outline */
+/* #editor-area:focus-within .tabs-container {
+  border-bottom-color: var(--accent-primary);
+} Override removed */
+
 
 .tabs {
-  display: flex;
+  display: inline-flex;
   height: 100%;
 }
 
@@ -1148,38 +1340,104 @@ body {
   align-items: center;
   gap: 6px;
   padding: 0 12px;
-  height: 100%;
-  background: var(--bg-tertiary);
-  border-right: 1px solid var(--border-color);
-  border-radius: 8px 8px 0 0;
+  height: 30px;
+  /* Strict height */
+  background: var(--tab-bg);
+  color: var(--tab-text);
+  font-weight: 400;
+  border-right: 1px solid var(--tab-border);
+  border-bottom: 1px solid var(--tab-border);
+  /* Inactive bottom border */
+  border-top: 1px solid transparent;
+  /* Placeholder */
+  border-radius: 4px 4px 0 0;
+  /* Tight VS rounding */
   cursor: pointer;
-  transition: background var(--transition-fast);
-  white-space: nowrap;
-  min-width: 100px;
+  min-width: 120px;
   max-width: 200px;
+  flex-shrink: 0;
+  /* Prevent shrinking to ensure scrolling works */
   user-select: none;
-  margin-right: 1px;
+  position: relative;
+  font-size: 13px;
+  margin-right: 0;
+  /* Touching tabs (Dense) */
+  overflow: visible;
+  /* Allow tooltip to show outside */
 }
+
+/* Tab Tooltip - Real HTML element */
+.tab-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  /* Show above the tab */
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: var(--tooltip-shadow);
+  z-index: 10000;
+  pointer-events: none;
+  border: 1px solid var(--tooltip-border);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+}
+
+.tab-tooltip.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+  /* Slide up into view */
+}
+
+.tab:hover {
+  background: var(--tab-hover-bg);
+}
+
+.tab.active {
+  background: var(--tab-active-bg);
+  color: var(--tab-active-text);
+  font-weight: 500;
+  height: 32px;
+  /* 30px + 1px Top + 1px Bottom overlap */
+  border-top: 1px solid transparent;
+  /* Accent removed */
+  border-bottom: none;
+  /* Merges with editor */
+  z-index: 10;
+  /* Above container border */
+  border-radius: 4px 4px 0 0;
+  margin: -1px 0 -1px 0;
+  /* Overlap Top and Bottom borders */
+  transition: border-top-color 0.1s ease;
+}
+
+/* Ensure active tab border matches focus state if needed, or stays Accent */
+/* #editor-area:focus-within .tab.active {
+  border-top-color: var(--accent-primary);
+} Override removed */
+
+/* Removed ::after pseudo-element */
+
+
 
 /* Tab Drag & Drop Styles */
 .tab.dragging {
   opacity: 0.5;
-  background: var(--bg-tertiary);
-  border: 1px dashed var(--border-color);
+  background: #2D2D30;
+  border: 1px dashed #555;
+  border-radius: 4px 4px 0 0;
 }
 
 .tab.drag-over {
-  background: var(--bg-hover);
+  background: #3e3e42;
   border-left: 2px solid var(--accent-primary);
-}
-
-.tab:hover {
-  background: var(--bg-hover);
-}
-
-.tab.active {
-  background: var(--bg-primary);
-  border-bottom: 2px solid var(--accent-primary);
 }
 
 .tab-icon {
@@ -1191,6 +1449,7 @@ body {
   font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tab-modified {
@@ -1202,8 +1461,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   background: transparent;
   border: none;
   border-radius: 4px;
@@ -1212,6 +1471,11 @@ body {
   font-size: 14px;
   opacity: 0;
   transition: all var(--transition-fast);
+  font-weight: 300;
+}
+
+.tab.active .tab-close {
+  opacity: 1;
 }
 
 .tab:hover .tab-close {
@@ -1219,22 +1483,23 @@ body {
 }
 
 .tab-close:hover {
-  background: var(--bg-hover);
+  background: rgba(255, 255, 255, 0.1);
   color: var(--text-primary);
 }
 
 /* ===== Editor Container ===== */
 #editor-container {
-  position: absolute;
-  top: calc(var(--tab-height) + 8px);
-  left: 0;
-  right: 8px;
-  bottom: 8px;
+  position: relative;
+  flex: 1;
+  width: 100%;
+  height: auto;
+  top: 0;
   overflow: hidden;
   z-index: 1;
-  border-radius: 12px;
-  border: 1px solid var(--border-color);
-  background: #111111;
+  background: #181818;
+  /* Match active tab */
+  border: none;
+  border-radius: 0;
 }
 
 /* Light theme override for editor container */
@@ -1284,7 +1549,7 @@ body {
 .editor-background-image {
   position: absolute;
   object-fit: contain;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.3s ease, right 0.3s ease;
   pointer-events: none;
 }
 
@@ -1327,7 +1592,29 @@ body {
   transform-origin: bottom center;
 }
 
-/* Fade in animation */
+/* Custom positioning - allows manual X/Y placement */
+.editor-background-image.position-custom {
+  position: absolute;
+  /* Left and top will be set via inline styles */
+  transform-origin: center;
+  transition: opacity 0.3s ease, transform 0.1s ease;
+  pointer-events: auto;
+  /* Allow interaction for dragging */
+}
+
+/* Adjustments when minimap is enabled */
+.editor-background-image.minimap-active.position-bottom-right,
+.editor-background-image.minimap-active.position-top-right {
+  right: 120px;
+}
+
+.editor-background-image.minimap-active.position-center,
+.editor-background-image.minimap-active.position-bottom-center {
+  /* Shift left to compensate for minimap on the right */
+  left: calc(50% - 60px);
+}
+
+/* Fade in animation - now handled by JavaScript for better control */
 @keyframes fadeInBackground {
   from {
     opacity: 0;
@@ -1338,15 +1625,16 @@ body {
   }
 }
 
-.editor-background-image {
+/* Removed automatic animation to prevent glitches - JS handles fade-in now */
+/* .editor-background-image {
   animation: fadeInBackground 0.5s ease-in;
-}
+} */
 
 
 /* ===== Welcome Screen ===== */
 .welcome-screen {
   position: absolute;
-  top: var(--tab-height);
+  top: 35px;
   left: 0;
   right: 0;
   bottom: 0;
@@ -1481,7 +1769,7 @@ body {
 .status-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
 }
 
 .status-item {
@@ -1671,19 +1959,21 @@ body {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 2px 4px;
+  /* Reduced from 8px */
   border-radius: 4px;
   transition: background var(--transition-fast);
   cursor: default;
-  margin-right: 8px;
+  margin-right: 4px;
+  /* Reduced from 8px */
 }
 
 .workspace-lines:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--guide-color-light);
 }
 
 [data-theme="light"] .workspace-lines:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--guide-color-light);
 }
 
 .workspace-lines-text {
@@ -1697,9 +1987,73 @@ body {
   color: var(--accent-primary);
 }
 
+/* Loading spinner for workspace lines */
+.workspace-lines-loading {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+}
+
+.workspace-lines-loading.hidden {
+  display: none;
+}
+
+.loading-spinner {
+  width: 10px;
+  height: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: var(--accent-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+[data-theme="light"] .loading-spinner {
+  border-color: rgba(0, 0, 0, 0.2);
+  border-top-color: var(--accent-primary);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Hover tooltip for loading state */
+.workspace-lines[data-status="loading"] {
+  position: relative;
+}
+
+.workspace-lines[data-status="loading"]::after {
+  content: attr(data-progress);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.9);
+  color: white;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  z-index: 1000;
+}
+
+[data-theme="light"] .workspace-lines[data-status="loading"]::after {
+  background: rgba(50, 50, 50, 0.95);
+}
+
+.workspace-lines[data-status="loading"]:hover::after {
+  opacity: 1;
+}
+
 /* Discord status styling adjustments for spacing */
 .discord-status {
   margin-left: 4px;
+  margin-right: 8px;
+  /* Added right margin for separation */
 }
 
 /* ===== Find/Replace Panel ===== */
@@ -1792,95 +2146,7 @@ body {
   color: var(--text-primary);
 }
 
-/* ===== Settings Panel ===== */
-.settings-panel {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
-  z-index: 200;
-  width: 400px;
-  max-height: 80vh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
 
-.settings-panel.hidden {
-  display: none;
-}
-
-.settings-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.settings-header h2 {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.settings-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-}
-
-.setting-group {
-  margin-bottom: 24px;
-}
-
-.setting-group h3 {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-secondary);
-  margin-bottom: 12px;
-}
-
-.setting-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 0;
-}
-
-.setting-item label {
-  font-size: 13px;
-  color: var(--text-primary);
-}
-
-.setting-item input[type="number"],
-.setting-item select {
-  width: 100px;
-  padding: 6px 10px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  color: var(--text-primary);
-  font-size: 13px;
-}
-
-.setting-item input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent-primary);
-}
-
-.settings-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 16px 20px;
-  border-top: 1px solid var(--border-color);
-}
 
 /* ===== Buttons ===== */
 .primary-btn {
@@ -1902,11 +2168,12 @@ body {
 .discord-status {
   display: flex;
   align-items: center;
-  gap: 8px;
-  /* Slightly more gap */
+  gap: 6px;
+  /* Slightly less gap */
   cursor: pointer;
   transition: opacity var(--transition-fast);
-  margin-right: 15px;
+  margin-right: 8px;
+  /* Reduced from 15px */
   font-weight: 600;
   /* Bolder text like "READY" */
   letter-spacing: 0.5px;
@@ -2005,9 +2272,7 @@ body {
   animation: slideIn var(--transition-normal);
 }
 
-.settings-panel:not(.hidden) {
-  animation: fadeIn var(--transition-normal);
-}
+
 
 /* ===== Overlay (for modals) ===== */
 .overlay {
@@ -2210,6 +2475,43 @@ body {
   }
 }
 
+/* Responsive Status Bar */
+@media (max-width: 800px) {
+  .status-item.system-monitor {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+
+  #status-encoding,
+  #status-eol,
+  #status-cursor,
+  .workspace-lines {
+    display: none !important;
+  }
+
+  .status-right {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 450px) {
+  .discord-status {
+    display: none !important;
+  }
+
+  .status-left {
+    max-width: 150px;
+    overflow: hidden;
+  }
+
+  .breadcrumb-container {
+    mask-image: linear-gradient(to right, black 80%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, black 80%, transparent 100%);
+  }
+}
+
 /* Settings Panel Notes */
 .setting-note {
   font-size: 12px;
@@ -2224,4 +2526,505 @@ body {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--accent-primary);
+}
+
+/* ===== File Explorer Context Menu ===== */
+.file-explorer-context-menu {
+  position: fixed;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  min-width: 200px;
+  padding: 6px;
+  z-index: 10000;
+  animation: contextMenuAppear 0.15s ease-out;
+}
+
+.file-explorer-context-menu.hidden {
+  display: none;
+}
+
+@keyframes contextMenuAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+  border-radius: 5px;
+  transition: background var(--transition-fast);
+  user-select: none;
+}
+
+.context-menu-item:hover:not(.disabled) {
+  background: var(--bg-hover);
+}
+
+.context-menu-item.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.context-menu-item .material-icons {
+  font-size: 16px;
+  color: var(--text-secondary);
+}
+
+.context-menu-separator {
+  height: 1px;
+  background: var(--border-color);
+  margin: 4px 0;
+}
+
+/* Inline rename input */
+.inline-rename-input {
+  background: var(--bg-primary);
+  border: 1px solid var(--accent-primary);
+  border-radius: 3px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: var(--font-family);
+  padding: 2px 4px;
+  width: 100%;
+  min-width: 100px;
+  outline: none;
+}
+
+.inline-rename-input:focus {
+  box-shadow: 0 0 0 2px rgba(0, 122, 204, 0.3);
+}
+
+/* ===== Drag and Drop Styles for File Explorer ===== */
+.tree-node.active {
+  background: rgba(0, 122, 204, 0.3) !important;
+  color: white;
+}
+
+.tree-node.dragging {
+  opacity: 0.5;
+  background: var(--bg-tertiary);
+  transform: scale(0.98);
+  filter: grayscale(0.2);
+  transition: all 0.2s ease;
+}
+
+.tree-node.drop-target {
+  background: rgba(0, 122, 204, 0.15) !important;
+  border: 1px dashed var(--accent-primary);
+  border-radius: 6px;
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.tree-node.drop-target::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(0, 122, 204, 0.1), transparent);
+  animation: dropTargetShimmer 1.5s infinite;
+  pointer-events: none;
+}
+
+.tree-node.drop-target .node-name {
+  color: var(--accent-primary);
+  font-weight: 500;
+  transform: translateX(4px);
+  transition: transform 0.2s ease;
+}
+
+@keyframes dropTargetShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* ===== Split Editor Panes ===== */
+
+/* Container for all editor groups */
+#editor-groups-container {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  flex: 1;
+  gap: 0;
+}
+
+/* Layout modes */
+#editor-groups-container.layout-single {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+#editor-groups-container.layout-horizontal {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
+  gap: 4px;
+}
+
+#editor-groups-container.layout-vertical {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 4px;
+}
+
+#editor-groups-container.layout-grid {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 4px;
+}
+
+/* Individual editor group */
+.editor-group {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 250px;
+  min-height: 150px;
+  overflow: hidden;
+  background: var(--editor-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Active group highlighting */
+.editor-group.active {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 1px var(--accent-primary);
+  z-index: 1;
+}
+
+/* Tabs container within group */
+.editor-group .tabs-container-group {
+  height: 30px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--tabs-bg);
+  border-bottom: 1px solid var(--border-color);
+  scrollbar-width: thin;
+}
+
+.editor-group .tabs-container-group::-webkit-scrollbar {
+  height: 4px;
+}
+
+.editor-group .tabs-container-group::-webkit-scrollbar-track {
+  background: var(--tabs-bg);
+}
+
+.editor-group .tabs-container-group::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 2px;
+}
+
+.editor-group .tabs-container-group::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Editor container within group */
+.editor-group .editor-container-group {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Ensure tabs styling works within groups */
+.editor-group .tabs {
+  display: flex;
+  gap: 0;
+  height: 100%;
+}
+
+/* ===== Unsupported File Warning Dialog ===== */
+.unsupported-file-warning {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.unsupported-file-warning.hidden {
+  display: none;
+}
+
+.ufw-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  /* Simpler darker overlay */
+  animation: ufwFadeIn 0.2s ease-out;
+}
+
+.ufw-dialog {
+  position: relative;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+  /* Cleaner shadow */
+  min-width: 420px;
+  max-width: 500px;
+  animation: ufwSlideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  /* VS Code curve */
+  /* Remove border-radius for cleaner VS Code look or keep small */
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes ufwFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ufwSlideIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98) translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Header - simplified */
+.ufw-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px 0 20px;
+  /* Merged visually with content */
+  /* No background color */
+}
+
+.ufw-warning-icon {
+  font-size: 20px;
+  color: #cca700;
+  /* VS Code warning yellow */
+  flex-shrink: 0;
+}
+
+.ufw-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  /* Optional stylization */
+  letter-spacing: 0.5px;
+}
+
+/* Content */
+.ufw-content {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ufw-body-text {
+  margin-bottom: 8px;
+}
+
+.ufw-filename {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  padding: 8px 12px;
+  background: var(--bg-primary);
+  /* Darker inset */
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  /* Default radius */
+  word-break: break-all;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ufw-filename::before {
+  content: 'FILE';
+  font-size: 9px;
+  padding: 2px 4px;
+  background: var(--bg-tertiary);
+  border-radius: 2px;
+  color: var(--text-muted);
+}
+
+.ufw-reason {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.ufw-description {
+  color: var(--text-secondary);
+}
+
+/* Actions */
+.ufw-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 20px;
+  /* No background color typically, or subtle */
+}
+
+.ufw-btn {
+  padding: 6px 14px;
+  border-radius: 4px;
+  /* Standard VS Code radius */
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  min-width: 80px;
+  text-align: center;
+}
+
+.ufw-btn-cancel {
+  background: var(--button-secondary-bg, var(--bg-tertiary));
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.ufw-btn-cancel:hover {
+  background: var(--bg-hover);
+}
+
+.ufw-btn-open {
+  background: var(--accent-primary);
+  /* Use theme accent instead of forced orange */
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ufw-btn-open:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.ufw-btn-open:focus {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* Light theme overrides */
+[data-theme="light"] .ufw-dialog {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+[data-theme="light"] .ufw-warning-icon {
+  color: #bfa100;
+}
+
+[data-theme="light"] .ufw-filename {
+  background: #f3f3f3;
+}
+
+/* Responsive */
+@media (max-width: 520px) {
+  .ufw-dialog {
+    width: 90%;
+    min-width: 0;
+  }
+}
+
+/* ===== Export Hub Trigger Button ===== */
+.export-hub-trigger {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #007acc 0%, #0063a5 100%);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(0, 122, 204, 0.4);
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 100;
+  opacity: 0.9;
+}
+
+.export-hub-trigger:hover {
+  opacity: 1;
+  transform: scale(1.1) rotate(5deg);
+  box-shadow: 0 6px 24px rgba(0, 122, 204, 0.6);
+}
+
+.export-hub-trigger:active {
+  transform: scale(0.95) rotate(5deg);
+}
+
+.export-hub-trigger .material-icons {
+  font-size: 28px;
+  animation: pulse-icon 2s ease-in-out infinite;
+}
+
+@keyframes pulse-icon {
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+/* Light theme adjustments */
+[data-theme="light"] .export-hub-trigger {
+  box-shadow: 0 4px 16px rgba(0, 122, 204, 0.3);
+}
+
+[data-theme="light"] .export-hub-trigger:hover {
+  box-shadow: 0 6px 24px rgba(0, 122, 204, 0.5);
 }

@@ -1,0 +1,238 @@
+/* 3D Model Viewer Component Styles */
+
+.model-viewer-container {
+    position: absolute;
+    top: var(--tab-height);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--editor-bg);
+    z-index: 2;
+}
+
+.model-viewer-container.hidden {
+    display: none;
+}
+
+/* Header */
+.model-viewer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background: var(--toolbar-bg);
+    border-bottom: 1px solid var(--border-color);
+    min-height: 40px;
+}
+
+.model-viewer-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--text-color);
+}
+
+.model-viewer-title .preview-icon {
+    font-size: 20px;
+    color: var(--accent-color);
+}
+
+.model-viewer-name {
+    font-weight: 500;
+}
+
+.model-viewer-controls {
+    display: flex;
+    gap: 4px;
+}
+
+.model-viewer-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    transition: all 0.2s ease;
+}
+
+.model-viewer-btn:hover {
+    background: var(--hover-bg);
+    color: var(--text-color);
+}
+
+.model-viewer-btn:active {
+    transform: scale(0.95);
+}
+
+.model-viewer-btn .material-icons {
+    font-size: 18px;
+}
+
+/* Content Area */
+.model-viewer-content {
+    flex: 1;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+    /* Important for flex children */
+}
+
+.model-viewer-canvas-wrapper {
+    flex: 1;
+    position: relative;
+    background: #1e1e1e;
+    min-width: 0;
+    /* Important for flex children */
+}
+
+.model-viewer-canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+}
+
+/* Loading Spinner */
+.model-loading-spinner {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    color: var(--text-color);
+    z-index: 20;
+}
+
+.model-loading-spinner.hidden {
+    display: none;
+}
+
+.model-loading-spinner .spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid var(--border-color);
+    border-top-color: var(--accent-color);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.model-loading-spinner p {
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+/* Info Panel */
+.model-viewer-info {
+    width: 280px;
+    background: var(--sidebar-bg);
+    border-left: 1px solid var(--border-color);
+    padding: 16px;
+    overflow-y: auto;
+    display: none;
+    /* Hidden by default for full canvas */
+    flex-direction: column;
+    gap: 12px;
+}
+
+.model-viewer-info.visible {
+    display: flex;
+}
+
+.model-info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 13px;
+}
+
+.model-info-row:last-child {
+    border-bottom: none;
+}
+
+.info-label {
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.info-value {
+    color: var(--text-color);
+    text-align: right;
+    word-break: break-all;
+    max-width: 160px;
+}
+
+.model-info-hint {
+    margin-top: 16px;
+    padding: 12px;
+    background: var(--hover-bg);
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.model-info-hint p {
+    margin: 4px 0;
+    color: var(--text-secondary);
+}
+
+.model-info-hint strong {
+    color: var(--text-color);
+    display: block;
+    margin-bottom: 8px;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .model-viewer-info {
+        width: 100%;
+        max-height: 200px;
+        border-left: none;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .model-viewer-content {
+        flex-direction: column;
+    }
+}
+
+/* Light theme adjustments */
+body.light-theme .model-viewer-canvas-wrapper {
+    background: #f5f5f5;
+}
+
+/* Dark theme specific */
+body.dark-theme .model-viewer-canvas-wrapper {
+    background: #1e1e1e;
+}
+
+/* Fullscreen mode */
+.model-viewer-container:fullscreen {
+    background: #000;
+}
+
+.model-viewer-container:fullscreen .model-viewer-canvas-wrapper {
+    background: #000;
+}
+
+.model-viewer-container:fullscreen .model-viewer-info {
+    background: rgba(0, 0, 0, 0.8);
+    border-left-color: rgba(255, 255, 255, 0.1);
+}

@@ -14,18 +14,16 @@ export class BinaryViewer {
     private currentView: 'hex' | 'info' | 'graph' = 'hex';
     private cy: Core | null = null;
     private hexScrollOffset: number = 0;
+    private editorToHide: HTMLElement | null = null;
     private readonly HEX_CHUNK_SIZE = 4096; // Show 4KB at a time
 
     init(): void {
-        this.createContainer();
+        // Container will be created dynamically
     }
 
-    private createContainer(): void {
-        const editorArea = document.querySelector('.editor-area');
-        if (!editorArea) return;
-
+    private createContainer(parentContainer: HTMLElement): void {
         this.container = document.createElement('div');
-        this.container.id = 'binary-viewer';
+        this.container.id = `binary-viewer-${Date.now()}`;
         this.container.className = 'binary-viewer hidden';
         this.container.innerHTML = `
             <div class="binary-viewer-toolbar">
@@ -81,7 +79,19 @@ export class BinaryViewer {
             </div>
         `;
 
-        editorArea.appendChild(this.container);
+        parentContainer.appendChild(this.container);
+        
+        // Let it resize properly in flex container
+        this.container.style.position = 'absolute';
+        this.container.style.top = '0';
+        this.container.style.left = '0';
+        this.container.style.width = '100%';
+        this.container.style.height = '100%';
+        this.container.style.zIndex = '10';
+        this.container.style.backgroundColor = 'var(--background)';
+        this.container.style.display = 'flex';
+        this.container.style.flexDirection = 'column';
+
         this.setupEventListeners();
     }
 
@@ -137,8 +147,8 @@ export class BinaryViewer {
 
         // Refresh
         document.getElementById('binary-refresh-btn')?.addEventListener('click', () => {
-            if (this.currentBinaryData && this.currentBinaryPath) {
-                this.showBinary(this.currentBinaryData, '', this.currentBinaryPath, this.currentBinaryData.byteLength);
+            if (this.currentBinaryData && this.currentBinaryPath && this.container?.parentElement && this.editorToHide) {
+                this.showBinary(this.currentBinaryData, '', this.currentBinaryPath, this.currentBinaryData.byteLength, this.container.parentElement, this.editorToHide);
             }
         });
     }
@@ -146,8 +156,23 @@ export class BinaryViewer {
     /**
      * Show binary file in viewer
      */
-    async showBinary(binaryData: ArrayBuffer, fileName: string, filePath: string, fileSize: number): Promise<void> {
+    async showBinary(
+        binaryData: ArrayBuffer, 
+        fileName: string, 
+        filePath: string, 
+        fileSize: number,
+        parentContainer: HTMLElement,
+        editorContainer: HTMLElement
+    ): Promise<void> {
         try {
+            this.editorToHide = editorContainer;
+
+            if (!this.container) {
+                this.createContainer(parentContainer);
+            } else if (this.container.parentElement !== parentContainer) {
+                parentContainer.appendChild(this.container);
+            }
+
             this.currentBinaryData = binaryData;
             this.currentBinaryPath = filePath;
             this.hexScrollOffset = 0;
@@ -485,10 +510,9 @@ export class BinaryViewer {
         if (this.container) {
             this.container.classList.remove('hidden');
         }
-        // Hide Monaco editor
-        const monacoContainer = document.getElementById('editor-container');
-        if (monacoContainer) {
-            monacoContainer.style.display = 'none';
+        // Hide local editor
+        if (this.editorToHide) {
+            this.editorToHide.style.display = 'none';
         }
     }
 
@@ -496,10 +520,10 @@ export class BinaryViewer {
         if (this.container) {
             this.container.classList.add('hidden');
         }
-        // Show Monaco editor
-        const monacoContainer = document.getElementById('editor-container');
-        if (monacoContainer) {
-            monacoContainer.style.display = 'block';
+        // Show local editor
+        if (this.editorToHide) {
+            this.editorToHide.style.display = 'block';
+            this.editorToHide = null;
         }
 
         // Cleanup graph

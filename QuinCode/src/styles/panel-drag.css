@@ -1,0 +1,247 @@
+/* Panel Drag & Drop Styles */
+
+/* Drag Handle */
+.panel-drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 6px;
+    margin-right: 8px;
+    cursor: move;
+    color: var(--text-secondary);
+    background: transparent;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+
+.panel-drag-handle:hover {
+    color: var(--accent-primary);
+    background: var(--bg-hover);
+}
+
+.panel-drag-handle .material-icons {
+    font-size: 18px;
+}
+
+.panel-drag-handle:active {
+    transform: scale(0.95);
+}
+
+/* Panel Being Dragged */
+.panel-dragging {
+    opacity: 0. 5;
+    border: 2px dashed var(--accent-primary);
+    background: var(--bg-hover);
+}
+
+/* Panel Ghost */
+.panel-ghost {
+    position: fixed;
+    opacity: 0.8 !important;
+    pointer-events: none;
+    z-index: 10000;
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.5),
+        0 0 0 3px var(--accent-primary);
+    transform: rotate(2deg) scale(0.95);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: transform 0.1s ease;
+}
+
+.panel-ghost::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg,
+            rgba(0, 122, 204, 0.2),
+            rgba(0, 122, 204, 0.05));
+    pointer-events: none;
+}
+
+/* Drop Preview */
+.panel-drop-preview {
+    position: fixed;
+    background: rgba(0, 122, 204, 0.15);
+    border: 3px dashed var(--accent-primary);
+    border-radius: 8px;
+    pointer-events: none;
+    z-index: 9999;
+    box-shadow: 0 8px 32px rgba(0, 122, 204, 0.4),
+        inset 0 0 60px rgba(0, 122, 204, 0.2);
+    backdrop-filter: blur(4px);
+}
+
+@keyframes preview-pulse {
+
+    0%,
+    100% {
+        opacity: 0.6;
+        transform: scale(0.98);
+        border-color: var(--accent-primary);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1);
+        border-color: rgba(0, 204, 122, 0.8);
+    }
+}
+
+.panel-drop-preview::before {
+    content: '';
+    position: absolute;
+    inset: -3px;
+    border-radius: 8px;
+    background: linear-gradient(45deg,
+            transparent 30%,
+            rgba(255, 255, 255, 0.1) 50%,
+            transparent 70%);
+    animation: shimmer 2s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+    0% {
+        transform: translateX(-100%);
+    }
+
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+/* Panel Swap Preview */
+.panel-swap-preview {
+    border-color: rgba(255, 165, 0, 0.8);
+    background: rgba(255, 165, 0, 0.1);
+}
+
+.panel-swap-preview::after {
+    content: '⇄';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 48px;
+    color: rgba(255, 165, 0, 0.8);
+    font-weight: bold;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Panel Merge Preview */
+.panel-merge-preview {
+    border-color: rgba(76, 175, 80, 0.8);
+    background: rgba(76, 175, 80, 0.1);
+}
+
+.panel-merge-preview::after {
+    content: '+';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 64px;
+    color: rgba(76, 175, 80, 0.8);
+    font-weight: bold;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Swap Animation */
+@keyframes panel-swap {
+    0% {
+        transform: translate(0, 0) scale(1);
+    }
+
+    50% {
+        transform: translate(var(--swap-x), var(--swap-y)) scale(1.05);
+    }
+
+    100% {
+        transform: translate(0, 0) scale(1);
+    }
+}
+
+.panel-swapping {
+    animation: panel-swap 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Merge Animation */
+@keyframes panel-merge-source {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+}
+
+@keyframes panel-merge-target {
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.05);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+.panel-merging-source {
+    animation: panel-merge-source 0.3s ease-out forwards;
+}
+
+.panel-merging-target {
+    animation: panel-merge-target 0.3s ease-in-out;
+}
+
+/* Light Theme */
+[data-theme="light"] .panel-drag-handle {
+    color: #666;
+}
+
+[data-theme="light"] .panel-drag-handle:hover {
+    color: var(--accent-primary);
+    background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .panel-ghost {
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.2),
+        0 0 0 3px var(--accent-primary);
+}
+
+[data-theme="light"] .panel-drop-preview {
+    background: rgba(0, 122, 204, 0.1);
+    box-shadow: 0 8px 32px rgba(0, 122, 204, 0.2),
+        inset 0 0 60px rgba(0, 122, 204, 0.1);
+}
+
+/* Accessibility */
+.panel-drag-handle:focus {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+.panel-drag-handle[aria-grabbed="true"] {
+    border: 2px solid var(--accent-primary);
+}
+
+/* Cursor feedback */
+body.panel-dragging {
+    cursor: grabbing !important;
+}
+
+body.panel-dragging * {
+    cursor: grabbing !important;
+}
+
+/* Prevent text selection during drag */
+.panel-dragging {
+    user-select: none;
+    -webkit-user-select: none;
+}

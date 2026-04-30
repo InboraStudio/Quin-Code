@@ -1,16 +1,25 @@
-// Status Bar Component - Display file info, cursor position, language, etc.
+import { SettingsManager, AppSettings } from '../core/settings';
 
 export class StatusBar {
+    private settingsManager: SettingsManager;
     private filePathEl: HTMLElement | null = null;
     private cursorEl: HTMLElement | null = null;
     private selectionEl: HTMLElement | null = null;
     private languageEl: HTMLElement | null = null;
     private encodingEl: HTMLElement | null = null;
     private eolEl: HTMLElement | null = null;
+    private workspaceLinesEl: HTMLElement | null = null;
+    private ramEl: HTMLElement | null = null;
+    private cpuEl: HTMLElement | null = null;
+    private discordEl: HTMLElement | null = null;
+    private goLiveEl: HTMLElement | null = null;
     private messageTimeout: number | null = null;
+    private currentHtmlPath: string | null = null;
 
-    constructor() {
+    constructor(settingsManager: SettingsManager) {
+        this.settingsManager = settingsManager;
         this.initElements();
+        this.setupSettingsListener();
     }
 
     private initElements(): void {
@@ -20,6 +29,46 @@ export class StatusBar {
         this.languageEl = document.getElementById('status-language');
         this.encodingEl = document.getElementById('status-encoding');
         this.eolEl = document.getElementById('status-eol');
+
+        // Feature elements
+        this.workspaceLinesEl = document.getElementById('status-workspace-lines');
+        this.ramEl = document.getElementById('status-ram');
+        this.cpuEl = document.getElementById('status-cpu');
+        this.discordEl = document.getElementById('status-discord');
+        this.goLiveEl = document.getElementById('status-go-live');
+
+        if (this.goLiveEl) {
+            this.goLiveEl.addEventListener('click', () => {
+                if (this.currentHtmlPath) {
+                    (window as any).electronAPI.openExternal(`file://${this.currentHtmlPath}`);
+                }
+            });
+        }
+    }
+
+    private setupSettingsListener(): void {
+        this.settingsManager.onChange((settings) => {
+            this.updateVisibility(settings);
+        });
+        // Initial update
+        this.updateVisibility(this.settingsManager.getSettings());
+    }
+
+    private updateVisibility(settings: AppSettings): void {
+        if (!settings.features) return;
+
+        if (this.workspaceLinesEl) {
+            this.workspaceLinesEl.style.display = settings.features.showWorkspaceLines ? '' : 'none';
+        }
+        if (this.ramEl) {
+            this.ramEl.style.display = settings.features.showMemoryUsage ? '' : 'none';
+        }
+        if (this.cpuEl) {
+            this.cpuEl.style.display = settings.features.showCPUUsage ? '' : 'none';
+        }
+        if (this.discordEl) {
+            this.discordEl.style.display = settings.features.showDiscord ? '' : 'none';
+        }
     }
 
     setFilePath(path: string): void {
@@ -146,6 +195,20 @@ export class StatusBar {
         }
     }
 
+    toggleGoLive(show: boolean, filePath?: string): void {
+        if (this.goLiveEl) {
+            if (show) {
+                this.goLiveEl.classList.remove('hidden');
+                this.goLiveEl.classList.add('flex');
+                this.currentHtmlPath = filePath || null;
+            } else {
+                this.goLiveEl.classList.add('hidden');
+                this.goLiveEl.classList.remove('flex');
+                this.currentHtmlPath = null;
+            }
+        }
+    }
+
     updateLanguageFromModel(model: any): void {
         const language = model.getLanguageId();
         const languageMap: Record<string, string> = {
@@ -162,7 +225,8 @@ export class StatusBar {
             'go': 'Go',
             'rust': 'Rust',
             'ruby': 'Ruby',
-            'php': 'PHP'
+            'php': 'PHP',
+            'asm': 'Assembly'
         };
 
         this.setLanguage(languageMap[language] || language.toUpperCase());

@@ -1,4 +1,4 @@
-/* Terminal Panel Styles */
+/* Subtler border and shadow for the panel */
 .terminal-panel {
     position: fixed;
     bottom: 0;
@@ -7,17 +7,21 @@
     height: 250px;
     background: var(--editor-background);
     border-top: 1px solid var(--border-color);
-    border-top-left-radius: 16px;
-    border-top-right-radius: 16px;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
     display: flex;
     flex-direction: column;
     z-index: 100;
-    transition: transform 0.2s ease;
-    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.3);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.5);
+    /* Darker shadow */
+    /* backdrop-filter removed to ensure deep black background */
 }
 
 .terminal-panel.hidden {
     transform: translateY(100%);
+    display: flex !important;
+    /* Ensure it stays in DOM for transition */
 }
 
 .terminal-resizer {
@@ -25,121 +29,114 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 6px;
+    height: 8px;
+    /* Slightly larger hit area */
+    margin-top: -4px;
+    /* Center over border */
     background: transparent;
     cursor: row-resize;
-    z-index: 10;
-    border-top-left-radius: 16px;
-    border-top-right-radius: 16px;
+    z-index: 1000;
+    /* Ensure above everything else */
     transition: all 0.2s ease;
 }
 
 .terminal-resizer:hover {
-    background: linear-gradient(to bottom, var(--accent-color), transparent);
-    box-shadow: 0 0 8px var(--accent-color);
+    background: rgba(255, 255, 255, 0.1);
+    /* Subtle neutral hover */
+    opacity: 1;
+    box-shadow: none;
 }
 
+/* Glassy header */
 .terminal-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: 35px;
-    background: var(--sidebar-background);
+    height: 40px;
+    background: rgba(0, 0, 0, 0.3);
+    /* Darker header */
     border-bottom: 1px solid var(--border-color);
-    border-top-left-radius: 16px;
-    border-top-right-radius: 16px;
-    padding: 0 10px;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+    padding: 0 12px;
     overflow: hidden;
 }
 
-.terminal-tabs {
-    display: flex;
-    gap: 2px;
-    flex: 1;
-    overflow-x: auto;
-    overflow-y: hidden;
-}
-
+/* Tab styling updates */
 .terminal-tab {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 12px;
-    background: var(--tab-inactive-background);
-    border: 1px solid transparent;
-    border-radius: 10px 10px 0 0;
+    padding: 8px 16px;
+    background: transparent;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
     cursor: pointer;
     transition: all 0.2s ease;
-    white-space: nowrap;
-    position: relative;
+    font-size: 13px;
+    border-radius: 4px 4px 0 0;
+    margin-top: 4px;
 }
 
 .terminal-tab:hover {
-    background: var(--tab-hover-background);
-    transform: translateY(-1px);
+    color: var(--text-color);
+    background: rgba(255, 255, 255, 0.05);
 }
 
 .terminal-tab.active {
-    background: var(--editor-background);
-    border-color: var(--border-color);
-    border-bottom-color: transparent;
-    box-shadow: 0 -2px 4px rgba(0, 0, 0, 0.2);
-    z-index: 1;
+    color: var(--accent-color);
+    border-bottom-color: var(--accent-color);
+    background: rgba(255, 255, 255, 0.03);
 }
 
 .terminal-tab-name {
     font-size: 13px;
-    color: var(--text-color);
+    color: inherit;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
 }
 
+/* Tab close button refined */
 .terminal-tab-close {
+    opacity: 0;
+    transform: scale(0.8);
+    transition: all 0.2s;
     background: none;
     border: none;
-    color: var(--text-muted);
-    cursor: pointer;
-    padding: 0;
+    color: inherit;
+    padding: 2px;
+    border-radius: 4px;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 16px;
-    height: 16px;
-    border-radius: 6px;
+}
+
+.terminal-tab:hover .terminal-tab-close {
+    opacity: 1;
+    transform: scale(1);
 }
 
 .terminal-tab-close:hover {
-    background: var(--button-hover-background);
+    background: rgba(22, 22, 22, 0.1);
     color: var(--text-color);
+    border-radius: 4px;
 }
 
-.terminal-tab-close .material-icons {
-    font-size: 16px;
-}
-
-.terminal-actions {
-    display: flex;
-    gap: 2px;
-}
-
+/* Action buttons */
 .terminal-btn {
-    background: none;
-    border: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
     color: var(--text-muted);
-    cursor: pointer;
-    padding: 4px;
+    transition: all 0.2s;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
-    transition: background 0.2s, color 0.2s;
+    background: transparent;
+    border: none;
 }
 
 .terminal-btn:hover {
-    background: var(--button-hover-background);
+    background: rgba(0, 0, 0, 0.1);
     color: var(--text-color);
-}
-
-.terminal-btn .material-icons {
-    font-size: 18px;
 }
 
 .terminal-content {

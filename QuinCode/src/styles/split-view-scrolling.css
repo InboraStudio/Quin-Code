@@ -1,0 +1,188 @@
+/* Professional Horizontal Scrolling for Split Views */
+
+/* Main split view container - Horizontal scrolling when overflowed */
+#split-view-container {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-behavior: smooth;
+    position: relative;
+    white-space: nowrap;
+}
+
+/* Custom Professional Scrollbars */
+#split-view-container::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+}
+
+#split-view-container::-webkit-scrollbar-track {
+    background: var(--bg-secondary);
+    border-radius: 6px;
+    margin: 4px;
+}
+
+#split-view-container::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 6px;
+    border: 2px solid var(--bg-secondary);
+    transition: background 0.2s ease;
+}
+
+#split-view-container::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-primary);
+}
+
+#split-view-container::-webkit-scrollbar-thumb:active {
+    background: var(--accent-primary);
+}
+
+#split-view-container::-webkit-scrollbar-corner {
+    background: var(--bg-secondary);
+}
+
+/* Firefox Scrollbar Styling */
+#split-view-container {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-color) var(--bg-secondary);
+}
+
+/* Smooth scrolling on all containers */
+.split-container {
+    scroll-behavior: smooth;
+}
+
+/* Visual indicator for scroll */
+#split-view-container::before {
+    content: '';
+    position: sticky;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg,
+            transparent,
+            var(--accent-primary) 50%,
+            transparent);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+    z-index: 1000;
+}
+
+#split-view-container.scrolling::before {
+    opacity: 0.8;
+}
+
+/* Scroll shadow indicators */
+#split-view-container {
+    background:
+        /* Shadows for horizontal scroll */
+        linear-gradient(90deg, var(--bg-primary) 30%, rgba(0, 0, 0, 0)),
+        linear-gradient(90deg, rgba(0, 0, 0, 0), var(--bg-primary) 70%) 100% 0,
+
+        /* Shadows for vertical scroll */
+        linear-gradient(var(--bg-primary) 30%, rgba(0, 0, 0, 0)),
+        linear-gradient(rgba(0, 0, 0, 0), var(--bg-primary) 70%) 0 100%,
+
+        /* Scroll indicators */
+        radial-gradient(farthest-side at 0 50%, rgba(0, 122, 204, .3), rgba(0, 0, 0, 0)),
+        radial-gradient(farthest-side at 100% 50%, rgba(0, 122, 204, .3), rgba(0, 0, 0, 0)) 100% 0,
+        radial-gradient(farthest-side at 50% 0, rgba(0, 122, 204, .3), rgba(0, 0, 0, 0)),
+        radial-gradient(farthest-side at 50% 100%, rgba(0, 122, 204, .3), rgba(0, 0, 0, 0)) 0 100%;
+
+    background-repeat: no-repeat;
+    background-color: var(--bg-primary);
+    background-size: 40px 100%, 40px 100%, 100% 40px, 100% 40px, 14px 100%, 14px 100%, 100% 14px, 100% 14px;
+    background-attachment: local, local, local, local, scroll, scroll, scroll, scroll;
+}
+
+/* Keyboard scroll navigation */
+#split-view-container:focus {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: -2px;
+}
+
+/* Ensure panels don't break scrolling */
+.split-panel {
+    flex-shrink: 0;
+    min-width: 200px;
+}
+
+.split-container {
+    flex-shrink: 0;
+}
+
+/* Scrollbar appears on hover */
+#split-view-container::-webkit-scrollbar {
+    opacity: 0.5;
+}
+
+#split-view-container:hover::-webkit-scrollbar {
+    opacity: 1;
+}
+
+/* Scroll button hints (optional - can be toggled) */
+.scroll-hint {
+    position: fixed;
+    background: rgba(0, 122, 204, 0.9);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+    z-index: 10000;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.scroll-hint.visible {
+    opacity: 1;
+}
+
+.scroll-hint-horizontal {
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.scroll-hint-vertical {
+    right: 20px;
+    top: 50%;
+    transform: translateY(-50%) rotate(-90deg);
+}
+
+/* Smooth momentum scrolling on mobile/trackpad */
+#split-view-container {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+/* Light theme adjustments */
+[data-theme="light"] #split-view-container::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="light"] #split-view-container::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-primary);
+}
+
+/* Accessibility - high contrast mode */
+@media (prefers-contrast: high) {
+    #split-view-container::-webkit-scrollbar-thumb {
+        background: var(--text-primary);
+        border-width: 1px;
+    }
+}
+
+/* Reduce motion for users who prefer it */
+@media (prefers-reduced-motion: reduce) {
+    #split-view-container {
+        scroll-behavior: auto;
+    }
+
+    .split-container {
+        scroll-behavior: auto;
+    }
+}
