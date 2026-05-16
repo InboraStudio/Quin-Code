@@ -10,6 +10,7 @@ import { AudioViewer } from './audio-viewer';
 import { MarkdownPreview } from './markdown-preview';
 import { MultiSelectManager } from './multi-select-manager';
 import { getFileIcon } from '../utils/file-icons';
+import { DiscordRPC } from '../tools/DiscordRPC';
 
 export interface Tab {
     id: string;
@@ -513,6 +514,7 @@ export class EditorGroup {
     }
 
     setActiveTab(tabId: string): void {
+        document.getElementById('welcome-screen')?.classList.add('hidden');
         this.saveCurrentTabContent();
         this.tabs.forEach(t => t.isActive = false);
 
@@ -655,6 +657,23 @@ export class EditorGroup {
                 }
             }
 
+            // Update Discord activity for the active tab
+            const discordRpc = DiscordRPC.getInstance();
+            let workspaceName = 'No Workspace';
+            const globalWorkspace = (window as any).currentWorkspacePath;
+            if (globalWorkspace) {
+                workspaceName = globalWorkspace.split(/[/\\]/).pop() || 'No Workspace';
+            } else if (tab.filePath) {
+                const parts = tab.filePath.split(/[/\\]/);
+                const srcIndex = parts.indexOf('src');
+                if (srcIndex > 0) {
+                    workspaceName = parts[srcIndex - 1];
+                } else if (parts.length > 1) {
+                    workspaceName = parts[parts.length - 2];
+                }
+            }
+            discordRpc.updateActivity(tab.fileName, undefined, workspaceName);
+
             this.renderTabs();
             this.notifyTabChange(tab);
         }
@@ -767,6 +786,9 @@ export class EditorGroup {
         } else if (this.tabs.length === 0) {
             this.activeTabId = null;
             this.editorManager.setContent('', undefined);
+            
+            // Set Discord RPC to Idle
+            DiscordRPC.getInstance().updateActivity('');
 
             // Notify SplitViewManager that this group is empty so it can be closed
             window.dispatchEvent(new CustomEvent('editor-group-empty', {

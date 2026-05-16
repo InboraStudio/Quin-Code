@@ -76,12 +76,12 @@ export class DiscordRPC {
                 // Languages
                 'ts': 'typescript',
                 'tsx': 'reactts',
-                'js': 'js',
+                'js': 'javascript',
                 'jsx': 'reactjs',
                 'py': 'python',
                 'rb': 'ruby',
                 'rs': 'rust',
-                'cs': 'csharp',
+                'cs': 'c_',
                 'go': 'go',
                 'java': 'java',
                 'c': 'c',
@@ -143,8 +143,11 @@ export class DiscordRPC {
                 'ini': 'ini',
                 'conf': 'conf',
                 'env': 'env',
-                'asm': 'binary',
-                's': 'binary',
+                'ipynb': 'jupyter_notebook',
+                'cu': 'cuda',
+                'cuh': 'cuda',
+                'asm': 'assembly',
+                's': 'assembly',
 
                 // Frameworks/Tools
                 'dockerfile': 'docker',
@@ -162,9 +165,9 @@ export class DiscordRPC {
                 // Unity/Game Dev
                 'meta': 'meta',
                 'asset': 'asset',
-                'unity': 'shaderlab',
-                'shader': 'shaderlab',
-                'cginc': 'shaderlab',
+                'unity': 'unity3d',
+                'shader': 'shader',
+                'cginc': 'shader',
                 'tres': 'tres',
                 'tscn': 'tscn',
                 'gd': 'godot'
@@ -172,12 +175,13 @@ export class DiscordRPC {
 
             const lowerFilename = filename ? filename.toLowerCase() : '';
             // Specific filename overrides
-            if (lowerFilename === 'package.json') iconKey = 'node';
+            if (lowerFilename === 'package.json') iconKey = 'node_js';
             else if (lowerFilename === 'tsconfig.json') iconKey = 'tsconfig';
             else if (lowerFilename === 'jsconfig.json') iconKey = 'js';
             else if (lowerFilename === 'vite.config.ts' || lowerFilename === 'vite.config.js') iconKey = 'vite';
             else if (lowerFilename === 'next.config.js') iconKey = 'nextconfig';
             else if (lowerFilename === 'tailwind.config.js') iconKey = 'tailwind';
+            else if (lowerFilename === 'babel.config.js' || lowerFilename === 'babel.config.json' || lowerFilename === '.babelrc') iconKey = 'babel';
             else if (lowerFilename === '.gitignore') iconKey = 'git';
             else if (lowerFilename === '.npmrc') iconKey = 'npm';
             else if (lowerFilename === 'dockerfile') iconKey = 'docker';
@@ -193,12 +197,12 @@ export class DiscordRPC {
             const languageLabels: Record<string, string> = {
                 'typescript': 'TypeScript',
                 'reactts': 'TypeScript React',
-                'js': 'JavaScript',
+                'javascript': 'JavaScript',
                 'reactjs': 'JavaScript React',
                 'python': 'Python',
                 'ruby': 'Ruby',
                 'rust': 'Rust',
-                'csharp': 'C#',
+                'c_': 'C#',
                 'go': 'Go',
                 'java': 'Java',
                 'c': 'C',
@@ -223,17 +227,21 @@ export class DiscordRPC {
                 'docker': 'Dockerfile',
                 'git': 'Git',
                 'npm': 'NPM',
-                'node': 'Node.js',
+                'node_js': 'Node.js',
                 'shell': 'Shell Script',
                 'powershell': 'PowerShell',
                 'text': 'Text',
                 'godot': 'Godot',
-                'shaderlab': 'ShaderLab',
+                'shader': 'Shader',
+                'unity3d': 'Unity',
                 'vite': 'Vite',
                 'tailwind': 'Tailwind CSS',
                 'nextconfig': 'Next.js',
                 'tsconfig': 'TSConfig',
-                'binary': 'Assembly' // Override binary icon to say Assembly for now since we mapped asm -> binary
+                'babel': 'Babel',
+                'jupyter_notebook': 'Jupyter Notebook',
+                'cuda': 'CUDA',
+                'assembly': 'Assembly' // Override binary icon to say Assembly for now since we mapped asm -> binary
             };
 
             // Format strings to match the user's request:
@@ -263,11 +271,11 @@ export class DiscordRPC {
                 lineInfo = ` ${details}`;
             }
 
-            const fileText = filename ? `Editing ${filename}${lineInfo}` : 'Idle';
+            const fileText = filename ? `File ${filename}` : 'Idle';
 
-            // State: "Project (Name)"
-            const workspaceName = this.currentWorkspace || 'No Project';
-            const stateText = `Project (${workspaceName})`;
+            // State: "Workspace [WorkspaceName]"
+            const workspaceName = this.currentWorkspace || 'No Workspace';
+            const stateText = `Workspace ${workspaceName}`;
 
             // Small Image Text: "Quin Code"
             const smallHoverText = 'Quin Code';
@@ -277,7 +285,7 @@ export class DiscordRPC {
                 state: stateText,
                 largeImageKey: iconKey,
                 largeImageText: langName,
-                smallImageKey: 'quin_logo_large', // Ensuring this matches user's request "quin logo in small"
+                smallImageKey: 'quin_code', // Ensuring this matches user's request "quin logo in small"
                 smallImageText: smallHoverText,
                 startTimestamp: this.startTimestamp
             });

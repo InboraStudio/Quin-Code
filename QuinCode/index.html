@@ -233,7 +233,7 @@
         <main id="main-container" class="flex flex-1 overflow-hidden">
             <!-- Sidebar (File Explorer) -->
             <aside id="sidebar"
-                class="w-64 flex flex-col border-r border-border bg-muted/20 shrink-0 transition-all duration-300">
+                class="w-64 flex flex-col bg-muted/20 shrink-0 transition-all duration-300">
                 <div class="sidebar-header flex items-center justify-between p-3 border-b border-border">
                     <span class="sidebar-title text-sm font-semibold text-foreground">Explorer</span>
                     <div class="flex items-center gap-1">
@@ -263,7 +263,7 @@
             </aside>
 
             <!-- Sidebar Resizer -->
-            <div id="sidebar-resizer" class="w-1 cursor-col-resize hover:bg-accent active:bg-accent"></div>
+            <div id="sidebar-resizer" class="w-[1px] bg-border cursor-col-resize hover:bg-accent hover:w-1 transition-all active:bg-accent"></div>
 
             <!-- Editor Area -->
             <section id="editor-area" class="flex-1 flex flex-col min-w-0 bg-background relative">

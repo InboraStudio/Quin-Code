@@ -142,7 +142,7 @@ body {
   font-family: var(--font-family);
   font-size: 13px;
   color: var(--text-primary);
-  background-color: transparent !important;
+  background-color: var(--bg-primary) !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -152,12 +152,12 @@ body {
   flex-direction: column;
   height: 100vh;
   width: 100vw;
-  background-color: transparent !important;
+  background-color: var(--bg-primary) !important;
 }
 
 /* Translucent sidebar using the CSS variable set in theme.ts */
 #sidebar {
-  background-color: color-mix(in srgb, var(--bg-secondary) calc(var(--sidebar-opacity, 60) * 1%), transparent) !important;
+  background-color: color-mix(in srgb, var(--bg-secondary) calc(var(--sidebar-opacity, 60) * 1%), var(--bg-primary)) !important;
 }
 
 /* Ensure editor area is opaque */
@@ -168,7 +168,7 @@ body {
 /* ===== Custom Menu Bar (VS Code Style) ===== */
 .custom-menubar {
   height: 35px;
-  background: color-mix(in srgb, var(--menubar-bg) calc(var(--sidebar-opacity, 60) * 1%), transparent) !important;
+  background: color-mix(in srgb, var(--menubar-bg) calc(var(--sidebar-opacity, 60) * 1%), var(--bg-primary)) !important;
   border-bottom: 1px solid var(--menubar-border);
   display: flex;
   align-items: stretch;

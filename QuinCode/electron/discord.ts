@@ -140,6 +140,18 @@ export class DiscordManager {
             console.error('Failed to set Discord activity:', error);
             // If setting activity fails, connection might be lost
             this.isConnected = false;
+            
+            // Clean up and attempt reconnect
+            if (this.client) {
+                this.client.destroy().catch(() => {});
+            }
+            this.cleanup();
+            setTimeout(() => {
+                if (!this.isConnected && !this.isConnecting) {
+                    console.log('Attempting to reconnect to Discord RPC after failure...');
+                    this.connect().catch(err => console.error('Auto-reconnect failed:', err));
+                }
+            }, this.retryDelay);
         }
     }
 

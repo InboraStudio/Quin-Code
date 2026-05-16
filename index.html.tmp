@@ -1,4 +1,0 @@
-    ^<div id=\
-markdown-preview-panel\ class=\hidden\ data-theme=\dark\^>        ^<div class=\markdown-preview-header\^>            ^<div class=\markdown-preview-title\^>                ^<span class=\material-icons
-text-base\^>description^</span^>                Markdown Preview            ^</div^>            ^<button id=\markdown-preview-close\ class=\markdown-preview-close\^>                ^<span class=\material-icons
-text-base\^>close^</span^>            ^</button^>        ^</div^>        ^<div class=\markdown-preview-scroll\^>            ^<div id=\markdown-preview-content\^>                ^<p^>Open a markdown file to see the preview here.^</p^>            ^</div^>        ^</div^>    ^</div^>

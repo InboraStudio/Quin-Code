@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, Menu } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, Menu, nativeTheme } from 'electron';
 import { exec } from 'child_process';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -330,22 +330,27 @@ function runBenchmarks() {
 }
 
 async function createWindow() {
+    nativeTheme.themeSource = 'dark';
+
     // Run benchmarks
     runBenchmarks();
 
     // Load settings...
     settings = await loadSettings();
 
+    const safeWidth = Math.max(settings.window.width || 1200, 800);
+    const safeHeight = Math.max(settings.window.height || 800, 600);
+
     mainWindow = new BrowserWindow({
-        width: settings.window.width,
-        height: settings.window.height,
+        width: safeWidth,
+        height: safeHeight,
         minWidth: 800,
         minHeight: 600,
         frame: true,
-        backgroundColor: '#00000000',
-        transparent: true,
-        backgroundMaterial: 'acrylic',
-        vibrancy: 'sidebar',
+        maximizable: true,
+        resizable: true,
+        transparent: false,
+        backgroundColor: '#111111',
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             nodeIntegration: false,
@@ -355,6 +360,10 @@ async function createWindow() {
         icon: path.join(__dirname, '../public/icon.png')
     });
 
+    // Explicitly enforce resizable and maximizable to fix grayed out buttons
+    mainWindow.setResizable(true);
+    mainWindow.setMaximizable(true);
+
     // Load the app
     if (process.env.VITE_DEV_SERVER_URL) {
         mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
@@ -363,24 +372,30 @@ async function createWindow() {
         mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
     }
 
+    let saveTimeout: NodeJS.Timeout | null = null;
+    const debouncedSaveSettings = () => {
+        if (saveTimeout) clearTimeout(saveTimeout);
+        saveTimeout = setTimeout(() => saveSettings(settings), 500);
+    };
+
     // Save window size on resize
     mainWindow.on('resize', () => {
         if (mainWindow && !mainWindow.isMaximized()) {
             const [width, height] = mainWindow.getSize();
             settings.window.width = width;
             settings.window.height = height;
-            saveSettings(settings); // Fire and forget - no need to await in event handler
+            debouncedSaveSettings();
         }
     });
 
     mainWindow.on('maximize', () => {
         settings.window.maximized = true;
-        saveSettings(settings);
+        debouncedSaveSettings();
     });
 
     mainWindow.on('unmaximize', () => {
         settings.window.maximized = false;
-        saveSettings(settings);
+        debouncedSaveSettings();
     });
 
     if (settings.window.maximized) {

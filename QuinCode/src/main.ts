@@ -253,20 +253,29 @@ async function init() {
             { phase: 'initialization' }
         );
 
-        // Show a simple error message if DOM is available
-        const appEl = document.getElementById('app');
-        if (appEl) {
-            appEl.innerHTML = `
-                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; padding: 20px; text-align: center;">
-                    <h2 style="color: #f14c4c; margin-bottom: 16px;">⚠️ Initialization Error</h2>
-                    <p style="color: #cccccc; margin-bottom: 24px;">QuinCode failed to initialize properly.</p>
-                    <p style="color: #9d9d9d; font-size: 12px;">Error: ${error instanceof Error ? error.message : String(error)}</p>
-                    <button onclick="location.reload()" style="margin-top: 24px; padding: 8px 16px; background: #007acc; color: white; border: none; border-radius: 4px; cursor: pointer;">
-                        Reload Application
+        // Show a simple error message overlay without destroying the DOM
+        const errorOverlay = document.createElement('div');
+        errorOverlay.style.cssText = 'position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,0.85); padding: 20px; text-align: center; backdrop-filter: blur(4px);';
+        errorOverlay.innerHTML = `
+            <div style="background: var(--bg-secondary, #1e1e1e); padding: 32px; border-radius: 8px; border: 1px solid #f14c4c; max-width: 500px; box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
+                <h2 style="color: #f14c4c; margin-bottom: 16px; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                    <span class="material-icons">error_outline</span> Initialization Error
+                </h2>
+                <p style="color: #cccccc; margin-bottom: 24px;">QuinCode encountered an issue while starting up. Some features may not work correctly.</p>
+                <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 4px; overflow-x: auto; margin-bottom: 24px; text-align: left;">
+                    <code style="color: #f14c4c; font-size: 12px; font-family: monospace;">${error instanceof Error ? error.message : String(error)}</code>
+                </div>
+                <div style="display: flex; gap: 12px; justify-content: center;">
+                    <button onclick="location.reload()" style="padding: 8px 16px; background: #007acc; color: white; border: none; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                        <span class="material-icons" style="font-size: 16px;">refresh</span> Reload Application
+                    </button>
+                    <button onclick="this.parentElement.parentElement.parentElement.remove()" style="padding: 8px 16px; background: transparent; color: #cccccc; border: 1px solid #3c3c3c; border-radius: 4px; cursor: pointer;">
+                        Dismiss
                     </button>
                 </div>
-            `;
-        }
+            </div>
+        `;
+        document.body.appendChild(errorOverlay);
     }
 }
 

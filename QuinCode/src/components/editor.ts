@@ -3,7 +3,7 @@
 import * as monaco from 'monaco-editor';
 import { SettingsManager } from '../core/settings';
 import { StatusBar } from './status-bar';
-import { DiscordRPC } from '../tools/DiscordRPC';
+
 import { convertVSCodeThemeToMonaco, loadThemeFromFile } from '../utils/theme-converter';
 
 // Language mapping from file extension
@@ -633,11 +633,6 @@ export class EditorManager {
         // Listen for cursor position changes
         this.editor.onDidChangeCursorPosition((e) => {
             this.statusBar.setCursor(e.position.lineNumber, e.position.column);
-
-            // Throttle Discord updates if needed, but for now simple update
-            const discordRpc = DiscordRPC.getInstance();
-            const fileName = this.currentFilePath ? this.currentFilePath.split(/[/\\]/).pop() || 'Untitled' : 'Untitled';
-            discordRpc.updateActivity(fileName, `Line ${e.position.lineNumber}, Col ${e.position.column}`);
         });
 
         // Listen for selection changes
@@ -713,24 +708,7 @@ export class EditorManager {
         this.statusBar.setFilePath(filePath || 'Untitled');
         this.statusBar.toggleGoLive(language === 'html' || filePath?.toLowerCase().endsWith('.html') === true, filePath);
 
-        // Update Discord activity
-        const discordRpc = DiscordRPC.getInstance();
-        const fileName = filePath ? filePath.split(/[/\\]/).pop() || 'Untitled' : 'Untitled';
 
-        // Better workspace name detection
-        let workspaceName = 'No Workspace';
-        if (filePath) {
-            const parts = filePath.split(/[/\\]/);
-            // Try to find the folder before 'src' or 'public', otherwise use parent folder
-            const srcIndex = parts.indexOf('src');
-            if (srcIndex > 0) {
-                workspaceName = parts[srcIndex - 1];
-            } else if (parts.length > 1) {
-                workspaceName = parts[parts.length - 2];
-            }
-        }
-
-        discordRpc.updateActivity(fileName, 'Editing', workspaceName);
     }
 
     getContent(): string {
