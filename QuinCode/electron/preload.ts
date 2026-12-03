@@ -49,7 +49,7 @@ const api = {
         droppedPaths: () => [...lastDropped],
     },
     window: {
-        new: () => invoke('window:new'),
+        newWindow: () => invoke('window:new'),
         close: () => invoke('window:close'),
         minimize: () => invoke('window:minimize'),
         toggleMaximize: () => invoke('window:toggleMaximize'),

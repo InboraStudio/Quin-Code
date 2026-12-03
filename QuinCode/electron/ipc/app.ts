@@ -8,7 +8,7 @@ import * as path from 'path';
 import { native } from '../native';
 import { grantRoot, guard, openExternalSafe } from '../security';
 import { clearRecents, removeRecent, settingsFile, stateFile, UserSettings, SessionState, USER_DATA } from '../store';
-import { cancelClose, confirmClose, contextFor, titleBarOverlayFor } from '../windows';
+import { cancelClose, confirmClose, contextFor, createWindow, titleBarOverlayFor } from '../windows';
 import { discord, DiscordActivity } from '../discord';
 
 // ---------------- system stats ----------------
@@ -128,8 +128,7 @@ export function registerAppIpc(): void {
         const win = BrowserWindow.fromWebContents(event.sender);
         win?.setFullScreen(!win.isFullScreen());
     });
-    ipcMain.handle('window:new', async () => {
-        const { createWindow } = await import('../windows');
+    ipcMain.handle('window:new', () => {
         createWindow(null);
     });
     ipcMain.handle('window:close', (event) => BrowserWindow.fromWebContents(event.sender)?.close());

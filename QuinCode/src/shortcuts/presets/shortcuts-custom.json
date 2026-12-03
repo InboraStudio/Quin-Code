@@ -1,7 +1,0 @@
-{
-    "name": "Custom",
-    "version": "1.0.0",
-    "description": "Custom keyboard shortcuts - use this as a template",
-    "extends": "default",
-    "overrides": {}
-}

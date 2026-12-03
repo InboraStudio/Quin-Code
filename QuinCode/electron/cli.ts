@@ -22,16 +22,16 @@ function stripQuotes(v: string): string {
 }
 
 /** `file.ts:12:4` → { path, line, column } when the plain path doesn't exist. */
-function splitLineSuffix(p: string): { p: string; line?: number; column?: number } {
+function splitLineSuffix(p: string, cwd: string): { p: string; line?: number; column?: number } {
     const m = /^(.*?):(\d+)(?::(\d+))?$/.exec(p);
-    if (m && !fs.existsSync(p) && fs.existsSync(m[1])) {
+    if (m && !fs.existsSync(path.resolve(cwd, p)) && fs.existsSync(path.resolve(cwd, m[1]))) {
         return { p: m[1], line: Number(m[2]), column: m[3] ? Number(m[3]) : undefined };
     }
     return { p };
 }
 
 function classify(req: LaunchRequest, rawPath: string, cwd: string): void {
-    const { p, line, column } = splitLineSuffix(stripQuotes(rawPath));
+    const { p, line, column } = splitLineSuffix(stripQuotes(rawPath), cwd);
     const abs = path.resolve(cwd, p);
     let isDir = false;
     try {
