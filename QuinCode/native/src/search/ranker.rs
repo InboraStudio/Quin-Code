@@ -1,77 +1,86 @@
-use crate::search::engine::SearchResult;
-use crate::search::query::Query;
-use std::path::Path;
+//! Fuzzy scoring for file and symbol results. Pure Rust, no napi types.
 
-/// Rank search results by relevance
-pub fn rank_results(results: &mut [SearchResult], query: &Query) {
-    results.sort_by(|a, b| {
-        // Primary: Score (higher is better)
-        let score_cmp = b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal);
-        if score_cmp != std::cmp::Ordering::Equal {
-            return score_cmp;
-        }
+use fuzzy_matcher::skim::SkimMatcherV2;
+use fuzzy_matcher::FuzzyMatcher;
 
-        // Secondary: Exact matches first
-        let a_exact = a.name.to_lowercase() == query.pattern.to_lowercase();
-        let b_exact = b.name.to_lowercase() == query.pattern.to_lowercase();
-        match (a_exact, b_exact) {
-            (true, false) => return std::cmp::Ordering::Less,
-            (false, true) => return std::cmp::Ordering::Greater,
-            _ => {}
-        }
-
-        // Tertiary: Prefix matches
-        let a_prefix = a.name.to_lowercase().starts_with(&query.pattern.to_lowercase());
-        let b_prefix = b.name.to_lowercase().starts_with(&query.pattern.to_lowercase());
-        match (a_prefix, b_prefix) {
-            (true, false) => return std::cmp::Ordering::Less,
-            (false, true) => return std::cmp::Ordering::Greater,
-            _ => {}
-        }
-
-        // Quaternary: Path depth (shallower is better)
-        let a_depth = Path::new(&a.path).components().count();
-        let b_depth = Path::new(&b.path).components().count();
-        let depth_cmp = a_depth.cmp(&b_depth);
-        if depth_cmp != std::cmp::Ordering::Equal {
-            return depth_cmp;
-        }
-
-        // Final: Alphabetical
-        a.name.cmp(&b.name)
-    });
+pub fn make_matcher(case_sensitive: bool) -> SkimMatcherV2 {
+    let m = SkimMatcherV2::default();
+    if case_sensitive {
+        m.respect_case()
+    } else {
+        m.ignore_case()
+    }
 }
 
-/// Calculate match quality score
-pub fn calculate_score(text: &str, pattern: &str, case_sensitive: bool) -> f64 {
-    let search_text = if case_sensitive {
-        text.to_string()
+fn eq_ci(a: &str, b: &str, cs: bool) -> bool {
+    if cs {
+        a == b
     } else {
-        text.to_lowercase()
-    };
-    
-    let search_pattern = if case_sensitive {
-        pattern.to_string()
+        a.eq_ignore_ascii_case(b) || a.to_lowercase() == b.to_lowercase()
+    }
+}
+
+fn starts_ci(a: &str, prefix: &str, cs: bool) -> bool {
+    if cs {
+        a.starts_with(prefix)
     } else {
-        pattern.to_lowercase()
+        a.to_lowercase().starts_with(&prefix.to_lowercase())
+    }
+}
+
+/// Score a file by fuzzy-matching `pattern` against its relative path, with a strong boost
+/// when the file NAME matches. Whitespace-separated tokens must all match the path.
+pub fn score_file(m: &SkimMatcherV2, rel: &str, pattern: &str, cs: bool) -> Option<f64> {
+    let file_name = rel.rsplit('/').next().unwrap_or(rel);
+    let depth = rel.matches('/').count() as f64;
+    let tokens: Vec<&str> = pattern.split_whitespace().collect();
+    if tokens.len() > 1 {
+        let mut total = 0i64;
+        for t in &tokens {
+            total += m.fuzzy_match(rel, t)?;
+        }
+        return Some(total as f64 - depth);
+    }
+    let stem = file_name.split('.').next().unwrap_or(file_name);
+    if let Some(name_score) = m.fuzzy_match(file_name, pattern) {
+        let mut score = name_score as f64 * 2.0;
+        if eq_ci(file_name, pattern, cs) || eq_ci(stem, pattern, cs) {
+            score += 1000.0;
+        } else if starts_ci(file_name, pattern, cs) {
+            score += 300.0;
+        }
+        return Some(score - depth);
+    }
+    m.fuzzy_match(rel, pattern).map(|s| s as f64 - depth)
+}
+
+/// Score a symbol name.
+pub fn score_symbol(m: &SkimMatcherV2, name: &str, pattern: &str, cs: bool) -> Option<f64> {
+    let base = m.fuzzy_match(name, pattern)? as f64 * 2.0;
+    let bonus = if eq_ci(name, pattern, cs) {
+        1000.0
+    } else if starts_ci(name, pattern, cs) {
+        300.0
+    } else {
+        0.0
     };
+    Some(base + bonus)
+}
 
-    // Exact match: highest score
-    if search_text == search_pattern {
-        return 1000.0;
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn filename_boost() {
+        let m = make_matcher(false);
+        let exact = score_file(&m, "src/components/Editor.tsx", "editor", false).unwrap();
+        let in_dir = score_file(&m, "src/editor/utils.ts", "editor", false).unwrap();
+        assert!(exact > in_dir, "{exact} <= {in_dir}");
+        assert!(score_file(&m, "src/a.ts", "zzz", false).is_none());
+        assert!(score_file(&m, "src/editor/utils.ts", "editor utils", false).is_some());
+        let s1 = score_symbol(&m, "EditorManager", "EditorManager", false).unwrap();
+        let s2 = score_symbol(&m, "createEditorManagerFactory", "EditorManager", false).unwrap();
+        assert!(s1 > s2);
     }
-
-    // Prefix match: high score
-    if search_text.starts_with(&search_pattern) {
-        return 500.0 + (pattern.len() as f64 / text.len() as f64) * 100.0;
-    }
-
-    // Contains match: medium score
-    if let Some(pos) = search_text.find(&search_pattern) {
-        let position_penalty = pos as f64;
-        return 200.0 - position_penalty;
-    }
-
-    // Default fuzzy score
-    50.0
 }

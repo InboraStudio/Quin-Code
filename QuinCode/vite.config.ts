@@ -68,7 +68,7 @@ export default defineConfig({
                     build: {
                         outDir: 'dist-electron',
                         rollupOptions: {
-                            external: ['electron', 'discord-rpc', 'child_process', 'fs', 'path', 'os']
+                            external: ['electron', 'discord-rpc', 'node-pty', 'bufferutil', 'utf-8-validate']
                         }
                     }
                 }
@@ -82,7 +82,7 @@ export default defineConfig({
                     build: {
                         outDir: 'dist-electron',
                         rollupOptions: {
-                            external: ['electron', 'discord-rpc', 'child_process']
+                            external: ['electron']
                         }
                     }
                 }

@@ -1,10 +1,10 @@
+use ignore::WalkBuilder;
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
+use rayon::prelude::*;
+use regex::RegexBuilder;
 use std::path::Path;
 use walkdir::WalkDir;
-use regex::Regex;
-use ignore::WalkBuilder;
-use rayon::prelude::*;
 
 #[napi(object)]
 pub struct FileNode {
@@ -15,167 +15,128 @@ pub struct FileNode {
     pub expanded: Option<bool>,
 }
 
+/// Options for `fastSearch` (renamed from `SearchOptions` to avoid clashing with the
+/// workspace-search options object).
 #[napi(object)]
-pub struct SearchOptions {
+pub struct FastSearchOptions {
     pub max_depth: Option<u32>,
     pub case_sensitive: Option<bool>,
     pub include_hidden: Option<bool>,
     pub file_extensions: Option<Vec<String>>,
 }
 
-/// Fast directory tree reading with gitignore support
+/// Directory tree (hidden entries and node_modules skipped). Unreadable directories/entries
+/// are skipped instead of failing the whole call; only an unreadable ROOT is an error.
 #[napi]
 pub fn read_directory_tree(path: String, max_depth: Option<u32>) -> Result<Vec<FileNode>> {
-    let depth = max_depth.unwrap_or(5);
-    read_directory_tree_recursive(&path, 0, depth as usize)
+    let depth = max_depth.unwrap_or(5) as usize;
+    let entries = std::fs::read_dir(&path)
+        .map_err(|e| Error::from_reason(format!("Failed to read directory {path}: {e}")))?;
+    Ok(collect_children(entries, 0, depth))
 }
 
-fn read_directory_tree_recursive(
-    dir_path: &str,
-    current_depth: usize,
-    max_depth: usize,
-) -> Result<Vec<FileNode>> {
+fn read_tree_recursive(dir: &Path, current_depth: usize, max_depth: usize) -> Vec<FileNode> {
     if current_depth > max_depth {
-        return Ok(vec![]);
+        return Vec::new();
     }
-
-    let path = Path::new(dir_path);
-    let entries = std::fs::read_dir(path).map_err(|e| {
-        Error::from_reason(format!("Failed to read directory: {}", e))
-    })?;
-
-    let mut items: Vec<FileNode> = Vec::new();
-
-    for entry in entries {
-        let entry = entry.map_err(|e| {
-            Error::from_reason(format!("Failed to read entry: {}", e))
-        })?;
-
-        let file_name = entry.file_name();
-        let name = file_name.to_string_lossy().to_string();
-
-        // Skip hidden files and node_modules
-        if name.starts_with('.') || name == "node_modules" {
-            continue;
-        }
-
-        let path = entry.path();
-        let path_str = path.to_string_lossy().to_string();
-        let is_directory = path.is_dir();
-
-        let mut node = FileNode {
-            name,
-            path: path_str.clone(),
-            is_directory,
-            children: None,
-            expanded: Some(current_depth == 0),
-        };
-
-        if is_directory {
-            let children = read_directory_tree_recursive(&path_str, current_depth + 1, max_depth)?;
-            node.children = Some(children);
-        }
-
-        items.push(node);
+    match std::fs::read_dir(dir) {
+        Ok(entries) => collect_children(entries, current_depth, max_depth),
+        Err(_) => Vec::new(), // EACCES etc.: show the folder as empty
     }
-
-    // Sort: folders first, then files, alphabetically
-    items.sort_by(|a, b| {
-        match (a.is_directory, b.is_directory) {
-            (true, false) => std::cmp::Ordering::Less,
-            (false, true) => std::cmp::Ordering::Greater,
-            _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-        }
-    });
-
-    Ok(items)
 }
 
-/// Ultra-fast file search with regex support
+fn collect_children(entries: std::fs::ReadDir, current_depth: usize, max_depth: usize) -> Vec<FileNode> {
+    let mut items: Vec<FileNode> = entries
+        .filter_map(|e| e.ok())
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if name.starts_with('.') || name == "node_modules" {
+                return None;
+            }
+            let path = entry.path();
+            // follows symlinks; broken links count as files
+            let is_directory = path.is_dir();
+            let children = is_directory.then(|| read_tree_recursive(&path, current_depth + 1, max_depth));
+            Some(FileNode {
+                name,
+                path: path.to_string_lossy().to_string(),
+                is_directory,
+                children,
+                expanded: Some(current_depth == 0),
+            })
+        })
+        .collect();
+
+    // folders first, then files, alphabetically (case-insensitive)
+    items.sort_by(|a, b| match (a.is_directory, b.is_directory) {
+        (true, false) => std::cmp::Ordering::Less,
+        (false, true) => std::cmp::Ordering::Greater,
+        _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+    });
+    items
+}
+
+/// File-name regex search (gitignore aware). Unreadable entries are skipped.
 #[napi]
 pub fn fast_search(
     directory: String,
     pattern: String,
-    options: Option<SearchOptions>,
+    options: Option<FastSearchOptions>,
 ) -> Result<Vec<String>> {
-    let opts = options.unwrap_or(SearchOptions {
+    let opts = options.unwrap_or(FastSearchOptions {
         max_depth: Some(10),
         case_sensitive: Some(false),
         include_hidden: Some(false),
         file_extensions: None,
     });
 
-    let case_sensitive = opts.case_sensitive.unwrap_or(false);
-    let include_hidden = opts.include_hidden.unwrap_or(false);
-    let max_depth = opts.max_depth.unwrap_or(10);
+    let regex = RegexBuilder::new(&pattern)
+        .case_insensitive(!opts.case_sensitive.unwrap_or(false))
+        .build()
+        .map_err(|e| Error::from_reason(format!("Invalid regex pattern: {e}")))?;
 
-    // Compile regex pattern
-    let regex = if case_sensitive {
-        Regex::new(&pattern)
-    } else {
-        Regex::new(&format!("(?i){}", pattern))
-    }.map_err(|e| Error::from_reason(format!("Invalid regex pattern: {}", e)))?;
-
-    // Use WalkBuilder for gitignore support
     let mut builder = WalkBuilder::new(&directory);
     builder
-        .max_depth(Some(max_depth as usize))
-        .hidden(!include_hidden)
+        .max_depth(Some(opts.max_depth.unwrap_or(10) as usize))
+        .hidden(!opts.include_hidden.unwrap_or(false))
         .git_ignore(true)
         .git_global(true)
         .git_exclude(true);
 
-    let walker = builder.build();
-    
-    // Parallel search using rayon
-    let results: Vec<String> = walker
+    let exts: Option<Vec<String>> =
+        opts.file_extensions.map(|v| v.iter().map(|e| e.trim_start_matches('.').to_lowercase()).collect());
+
+    let results: Vec<String> = builder
+        .build()
         .filter_map(|entry| entry.ok())
         .par_bridge()
         .filter_map(|entry| {
-            let path = entry.path();
-            
-            // Skip directories
-            if path.is_dir() {
+            if !entry.file_type().is_some_and(|t| t.is_file()) {
                 return None;
             }
-
+            let path = entry.path();
             let file_name = path.file_name()?.to_string_lossy();
-
-            // Filter by file extension if specified
-            if let Some(ref exts) = opts.file_extensions {
-                if let Some(ext) = path.extension() {
-                    let ext_str = ext.to_string_lossy().to_lowercase();
-                    if !exts.iter().any(|e| e.to_lowercase() == ext_str) {
-                        return None;
-                    }
-                } else {
+            if let Some(ref exts) = exts {
+                let ext = path.extension()?.to_string_lossy().to_lowercase();
+                if !exts.contains(&ext) {
                     return None;
                 }
             }
-
-            // Match against regex
-            if regex.is_match(&file_name) {
-                Some(path.to_string_lossy().to_string())
-            } else {
-                None
-            }
+            regex.is_match(&file_name).then(|| path.to_string_lossy().to_string())
         })
         .collect();
 
     Ok(results)
 }
 
-/// Count files in a directory (useful for progress bars)
+/// Count files in a directory (unreadable entries skipped).
 #[napi]
 pub fn count_files(directory: String, max_depth: Option<u32>) -> Result<u32> {
-    let depth = max_depth.unwrap_or(10);
-    
     let count = WalkDir::new(directory)
-        .max_depth(depth as usize)
+        .max_depth(max_depth.unwrap_or(10) as usize)
         .into_iter()
         .filter_map(|e| e.ok())
         .filter(|e| e.file_type().is_file())
         .count();
-
     Ok(count as u32)
 }

@@ -1,20 +1,22 @@
 {
   "name": "quincode",
-  "version": "1.2.7",
-  "description": "QuinCode - A lightweight, scalable code editor",
+  "version": "2.0.0",
+  "description": "QuinCode - an all-in-one game development code editor",
   "main": "dist-electron/main.js",
   "author": "Inbora Studio",
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "npm run build:native && tsc && vite build && electron-builder",
-    "build:native": "cargo build --manifest-path=native/Cargo.toml --release && node -e \"require('fs').copyFileSync('native/target/release/quincode_native.dll', 'native/target/release/quincode_native.node')\"",
-    "build:native:dev": "cargo build --manifest-path=native/Cargo.toml",
+    "build": "npm run typecheck && vite build && electron-builder",
+    "build:native": "cargo build --manifest-path=native/Cargo.toml --release && node scripts/copy-native.cjs release",
+    "build:native:dev": "cargo build --manifest-path=native/Cargo.toml && node scripts/copy-native.cjs debug",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
-    "electron:build": "npm run build:native && vite build && electron-builder"
+    "electron:build": "npm run build:native && npm run typecheck && vite build && electron-builder",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
+    "postinstall": "electron-builder install-app-deps"
   },
   "dependencies": {
     "bufferutil": "^4.0.9",
@@ -211,6 +213,30 @@
         "description": "Open with QuinCode",
         "role": "Editor",
         "icon": "public/icon.ico"
+      }
+    ],
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "public/icon.png",
+      "category": "public.app-category.developer-tools"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "public/icon.png",
+      "category": "Development"
+    },
+    "protocols": [
+      {
+        "name": "QuinCode",
+        "schemes": [
+          "quincode"
+        ]
       }
     ]
   }

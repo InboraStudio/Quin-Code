@@ -1,166 +1,124 @@
+/**
+ * Discord Rich Presence.
+ * - Connects only when the user enabled it (privacy, bug D14).
+ * - A fresh Client per attempt: discord-rpc caches a rejected connect promise,
+ *   so reusing a client made reconnects impossible (bug A18).
+ * - An explicit disconnect never auto-reconnects (bug A17).
+ * - Status changes are pushed to every window.
+ */
+import { BrowserWindow } from 'electron';
 import { Client } from 'discord-rpc';
+
+export const DISCORD_CLIENT_ID = '1450916089705009233';
+
+export interface DiscordActivity {
+    details?: string;
+    state?: string;
+    largeImageKey?: string;
+    largeImageText?: string;
+    smallImageKey?: string;
+    smallImageText?: string;
+}
+
+type Status = 'disabled' | 'connecting' | 'connected' | 'unavailable';
 
 export class DiscordManager {
     private client: Client | null = null;
-    private clientId: string;
-    private isConnected: boolean = false;
-    private isConnecting: boolean = false;
-    private startTimestamp: Date;
-    private readyHandler: (() => void) | null = null;
-    private disconnectHandler: (() => void) | null = null;
-    private maxRetries: number = 3;
-    private retryDelay: number = 2000; // 2 seconds
+    private status: Status = 'disabled';
+    private wanted = false;
+    private retryTimer: NodeJS.Timeout | null = null;
+    private retryDelay = 5000;
+    private readonly startTimestamp = new Date();
+    private lastActivity: DiscordActivity | null = null;
 
-    constructor(clientId: string) {
-        this.clientId = clientId;
-        this.startTimestamp = new Date();
+    constructor(private readonly clientId: string) {}
+
+    getStatus(): Status {
+        return this.status;
     }
 
-    private initializeClient(): void {
-        if (this.client) {
-            this.cleanup();
-        }
-
-        this.client = new Client({ transport: 'ipc' });
-
-        // Create event handlers
-        this.readyHandler = () => {
-            this.isConnected = true;
-            this.isConnecting = false;
-            console.log('Discord RPC Connected');
-        };
-
-        this.disconnectHandler = () => {
-            console.log('Discord RPC Disconnected unexpectedly');
-            this.isConnected = false;
-            this.isConnecting = false;
-            // Auto-reconnect on unexpected disconnect
-            setTimeout(() => {
-                if (!this.isConnected && !this.isConnecting) {
-                    console.log('Attempting to reconnect to Discord RPC...');
-                    this.connect().catch(err => console.error('Auto-reconnect failed:', err));
-                }
-            }, this.retryDelay);
-        };
-
-        // Attach event listeners
-        this.client.on('ready', this.readyHandler);
-        this.client.on('disconnected', this.disconnectHandler);
-    }
-
-    async connect(): Promise<boolean> {
-        if (this.isConnected) return true;
-        if (this.isConnecting) return false;
-
-        this.isConnecting = true;
-        let lastError: any = null;
-
-        for (let attempt = 1; attempt <= this.maxRetries; attempt++) {
-            try {
-                if (!this.client) {
-                    this.initializeClient();
-                }
-
-                console.log(`Discord RPC connection attempt ${attempt}/${this.maxRetries}`);
-                await this.client!.login({ clientId: this.clientId });
-                return true;
-            } catch (error) {
-                lastError = error;
-                console.error(`Discord RPC connection attempt ${attempt} failed:`, error);
-
-                if (attempt < this.maxRetries) {
-                    // Wait before retrying (exponential backoff)
-                    await new Promise(resolve => setTimeout(resolve, this.retryDelay * attempt));
-                }
-            }
-        }
-
-        console.error('Failed to connect to Discord RPC after all retries:', lastError);
-        this.isConnected = false;
-        this.isConnecting = false;
-        return false;
-    }
-
-    async disconnect(): Promise<void> {
-        if (!this.isConnected && !this.client) return;
-
-        try {
-            if (this.client) {
-                await this.client.destroy();
-            }
-            this.cleanup();
-            console.log('Discord RPC Disconnected');
-        } catch (error) {
-            console.error('Failed to disconnect from Discord RPC:', error);
-            // Force cleanup even on error
-            this.cleanup();
+    private setStatus(status: Status): void {
+        if (this.status === status) return;
+        this.status = status;
+        for (const win of BrowserWindow.getAllWindows()) {
+            if (!win.webContents.isDestroyed()) win.webContents.send('discord:status', status);
         }
     }
 
-    private cleanup(): void {
-        if (this.client) {
-            // Remove event listeners to prevent memory leak
-            if (this.readyHandler) {
-                this.client.removeListener('ready', this.readyHandler);
-                this.readyHandler = null;
-            }
-            if (this.disconnectHandler) {
-                this.client.removeListener('disconnected', this.disconnectHandler);
-                this.disconnectHandler = null;
-            }
+    private destroyClient(): void {
+        const c = this.client;
+        this.client = null;
+        if (c) {
+            c.removeAllListeners();
+            c.destroy().catch(() => undefined);
+        }
+    }
+
+    async enable(): Promise<Status> {
+        this.wanted = true;
+        if (this.status === 'connected' || this.status === 'connecting') return this.status;
+        await this.attempt();
+        return this.status;
+    }
+
+    async disable(): Promise<void> {
+        this.wanted = false;
+        if (this.retryTimer) clearTimeout(this.retryTimer);
+        this.retryTimer = null;
+        this.destroyClient();
+        this.setStatus('disabled');
+    }
+
+    private scheduleRetry(): void {
+        if (!this.wanted || this.retryTimer) return;
+        this.retryTimer = setTimeout(() => {
+            this.retryTimer = null;
+            void this.attempt();
+        }, this.retryDelay);
+        this.retryDelay = Math.min(this.retryDelay * 2, 60000);
+    }
+
+    private async attempt(): Promise<void> {
+        this.destroyClient();
+        this.setStatus('connecting');
+        const client = new Client({ transport: 'ipc' });
+        this.client = client;
+        client.on('disconnected', () => {
+            if (this.client !== client) return; // stale client or intentional destroy
             this.client = null;
-        }
-        this.isConnected = false;
-        this.isConnecting = false;
-    }
-
-    async setActivity(details: {
-        state?: string;
-        details?: string;
-        largeImageKey?: string;
-        largeImageText?: string;
-        smallImageKey?: string;
-        smallImageText?: string;
-        startTimestamp?: number | Date;
-    }): Promise<void> {
-        if (!this.isConnected || !this.client) {
-            console.warn('Cannot set activity: Discord RPC not connected');
-            return;
-        }
-
+            this.setStatus('unavailable');
+            this.scheduleRetry();
+        });
         try {
-            console.log('Setting Discord Activity:', JSON.stringify(details));
-            await this.client.setActivity({
-                ...details,
-                startTimestamp: details.startTimestamp || this.startTimestamp,
-                instance: false,
-            });
-            console.log('Discord Activity Set Successfully');
-        } catch (error) {
-            console.error('Failed to set Discord activity:', error);
-            // If setting activity fails, connection might be lost
-            this.isConnected = false;
-            
-            // Clean up and attempt reconnect
-            if (this.client) {
-                this.client.destroy().catch(() => {});
+            await client.login({ clientId: this.clientId });
+            if (this.client !== client || !this.wanted) {
+                client.destroy().catch(() => undefined);
+                return;
             }
-            this.cleanup();
-            setTimeout(() => {
-                if (!this.isConnected && !this.isConnecting) {
-                    console.log('Attempting to reconnect to Discord RPC after failure...');
-                    this.connect().catch(err => console.error('Auto-reconnect failed:', err));
-                }
-            }, this.retryDelay);
+            this.retryDelay = 5000;
+            this.setStatus('connected');
+            if (this.lastActivity) await this.setActivity(this.lastActivity);
+        } catch {
+            if (this.client === client) this.client = null;
+            client.removeAllListeners();
+            client.destroy().catch(() => undefined);
+            this.setStatus(this.wanted ? 'unavailable' : 'disabled');
+            this.scheduleRetry();
         }
     }
 
-    getStatus(): boolean {
-        return this.isConnected;
-    }
-
-    // Update start timestamp (call this when user starts a new editing session)
-    updateStartTimestamp(): void {
-        this.startTimestamp = new Date();
+    async setActivity(activity: DiscordActivity | null): Promise<void> {
+        this.lastActivity = activity;
+        if (!this.client || this.status !== 'connected') return;
+        try {
+            if (!activity) await this.client.clearActivity();
+            else await this.client.setActivity({ ...activity, startTimestamp: this.startTimestamp, instance: false });
+        } catch {
+            this.destroyClient();
+            this.setStatus('unavailable');
+            this.scheduleRetry();
+        }
     }
 }
+
+export const discord = new DiscordManager(DISCORD_CLIENT_ID);

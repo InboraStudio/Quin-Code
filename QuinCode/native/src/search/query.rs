@@ -1,81 +1,105 @@
+//! Query parsing (mode / prefix handling). Pure Rust, no napi types.
 
-use napi_derive::napi;
-
-/// Search mode determines what to search for
-#[napi]
-#[derive(Debug, PartialEq, Eq)]
-pub enum SearchMode {
-    File,
-    Symbol,
-    Content,
+/// What a query searches.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    /// Files + symbols + content, mixed and ranked.
     All,
+    Files,
+    Symbols,
+    Content,
 }
 
-/// Search options from JavaScript
-#[napi(object)]
-#[derive(Debug, Clone)]
-pub struct SearchOptions {
-    pub case_sensitive: Option<bool>,
-    pub max_results: Option<u32>,
-    pub include_hidden: Option<bool>,
-    pub file_extensions: Option<Vec<String>>,
-}
-
-/// Parsed search query
-#[derive(Debug, Clone)]
-pub struct Query {
-    pub mode: SearchMode,
-    pub pattern: String,
-    pub case_sensitive: bool,
-    pub max_results: usize,
-    pub include_hidden: bool,
-    pub file_extensions: Option<Vec<String>>,
-}
-
-impl Query {
-    /// Parse a search query string with options
-    pub fn parse(query_str: &str, options: Option<SearchOptions>) -> Self {
-        let opts = options.unwrap_or(SearchOptions {
-            case_sensitive: Some(false),
-            max_results: Some(500),
-            include_hidden: Some(false),
-            file_extensions: None,
-        });
-
-        // Determine search mode from query prefix
-        let (mode, pattern) = if query_str.starts_with('@') {
-            // @symbol - Symbol search
-            (SearchMode::Symbol, query_str[1..].to_string())
-        } else if query_str.starts_with('#') {
-            // #text - Content search
-            (SearchMode::Content, query_str[1..].to_string())
-        } else if query_str.contains(' ') || query_str.len() > 30 {
-            // Likely a content search if it has spaces or is long
-            (SearchMode::Content, query_str.to_string())
-        } else {
-            // Default to file search for short queries
-            (SearchMode::File, query_str.to_string())
-        };
-
-        Query {
-            mode,
-            pattern,
-            case_sensitive: opts.case_sensitive.unwrap_or(false),
-            max_results: opts.max_results.unwrap_or(500) as usize,
-            include_hidden: opts.include_hidden.unwrap_or(false),
-            file_extensions: opts.file_extensions,
+impl Mode {
+    /// Parse the JS `mode` option. Unknown values fall back to `All`.
+    pub fn from_option(mode: Option<&str>) -> Mode {
+        match mode.map(|m| m.trim().to_ascii_lowercase()).as_deref() {
+            Some("files") | Some("file") => Mode::Files,
+            Some("symbols") | Some("symbol") => Mode::Symbols,
+            Some("content") | Some("text") => Mode::Content,
+            _ => Mode::All,
         }
     }
+}
 
-    /// Check if a file should be included based on extension filters
-    pub fn matches_extension(&self, path: &std::path::Path) -> bool {
-        if let Some(ref exts) = self.file_extensions {
-            if let Some(ext) = path.extension() {
-                let ext_str = ext.to_string_lossy().to_lowercase();
-                return exts.iter().any(|e| e.to_lowercase() == ext_str);
+/// Matching flags for a query.
+#[derive(Debug, Clone, Default)]
+pub struct QueryFlags {
+    pub case_sensitive: bool,
+    pub whole_word: bool,
+    pub regex: bool,
+}
+
+/// A query after prefix handling.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParsedQuery {
+    pub mode: Mode,
+    pub pattern: String,
+}
+
+/// Apply mode/prefix rules. Returns `None` when there is nothing to search for
+/// (empty / whitespace-only query, or a bare prefix).
+///
+/// Prefixes are only interpreted in `Mode::All`: `@foo` -> symbols, `#foo` -> content.
+/// In an explicit mode the query is taken literally (so `#include` can be searched as content).
+/// File and symbol patterns are trimmed; content patterns keep inner/edge spaces unless the
+/// whole pattern is whitespace.
+pub fn parse_query(raw: &str, mode: Mode) -> Option<ParsedQuery> {
+    let (mode, pattern) = match mode {
+        Mode::All => {
+            let t = raw.trim_start();
+            if let Some(rest) = t.strip_prefix('@') {
+                (Mode::Symbols, rest)
+            } else if let Some(rest) = t.strip_prefix('#') {
+                (Mode::Content, rest)
+            } else {
+                (Mode::All, raw)
             }
-            return false;
         }
-        true
+        m => (m, raw),
+    };
+    if pattern.trim().is_empty() {
+        return None;
+    }
+    let pattern = match mode {
+        Mode::Content => pattern.trim_end_matches(['\r', '\n']).to_string(),
+        _ => pattern.trim().to_string(),
+    };
+    Some(ParsedQuery { mode, pattern })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn p(raw: &str, mode: Mode) -> Option<(Mode, String)> {
+        parse_query(raw, mode).map(|q| (q.mode, q.pattern))
+    }
+
+    #[test]
+    fn prefixes_in_all_mode() {
+        assert_eq!(p("@EditorManager", Mode::All), Some((Mode::Symbols, "EditorManager".into())));
+        assert_eq!(p("#ipcMain.handle", Mode::All), Some((Mode::Content, "ipcMain.handle".into())));
+        assert_eq!(p("  editor  ", Mode::All), Some((Mode::All, "editor".into())));
+        assert_eq!(p("# two words", Mode::All), Some((Mode::Content, " two words".into())));
+    }
+
+    #[test]
+    fn empty_queries() {
+        assert_eq!(p("", Mode::All), None);
+        assert_eq!(p("   \t", Mode::All), None);
+        assert_eq!(p("@", Mode::All), None);
+        assert_eq!(p("#  ", Mode::All), None);
+        assert_eq!(p(" ", Mode::Content), None);
+    }
+
+    #[test]
+    fn explicit_modes_are_literal() {
+        assert_eq!(p("#include", Mode::Content), Some((Mode::Content, "#include".into())));
+        assert_eq!(p("@foo", Mode::Files), Some((Mode::Files, "@foo".into())));
+        assert_eq!(Mode::from_option(Some("symbols")), Mode::Symbols);
+        assert_eq!(Mode::from_option(Some("CONTENT")), Mode::Content);
+        assert_eq!(Mode::from_option(None), Mode::All);
+        assert_eq!(Mode::from_option(Some("bogus")), Mode::All);
     }
 }

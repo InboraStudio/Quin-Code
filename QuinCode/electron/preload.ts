@@ -1,182 +1,137 @@
-import { contextBridge, ipcRenderer } from 'electron';
+/**
+ * Preload bridge: exposes a typed, minimal `window.quin` API.
+ * - Event subscriptions return an unsubscribe function (bugs B12, D11) and never leak ipcRenderer.
+ * - Drag & drop: real DragEvents are inspected here (isolated world) and the dropped paths are
+ *   granted in the main process. Page script cannot forge File objects with paths.
+ */
+import { contextBridge, ipcRenderer, IpcRendererEvent, webFrame } from 'electron';
 
-// Expose protected methods to the renderer process
-contextBridge.exposeInMainWorld('electronAPI', {
-    // File operations
-    openFile: () => ipcRenderer.invoke('dialog:openFile'),
-    openFolder: () => ipcRenderer.invoke('dialog:openFolder'),
-    saveFile: (defaultPath: string, content: string) =>
-        ipcRenderer.invoke('dialog:saveFile', { defaultPath, content }),
-    readFile: (path: string) => ipcRenderer.invoke('file:read', path),
-    readImage: (path: string) => ipcRenderer.invoke('file:readImage', path),
-    writeImage: (path: string, dataUrl: string) => ipcRenderer.invoke('file:writeImage', { path, dataUrl }),
-    readBinary: (path: string) => ipcRenderer.invoke('file:readBinary', path),
-    writeBinary: (path: string, data: number[]) => ipcRenderer.invoke('file:writeBinary', { path, data }),
-    writeFile: (path: string, content: string) =>
-        ipcRenderer.invoke('file:write', { path, content }),
-    fileExists: (path: string) => ipcRenderer.invoke('file:exists', path),
-    readFolder: (path: string) => ipcRenderer.invoke('folder:read', path),
-    watchFolder: (path: string) => ipcRenderer.invoke('folder:watch', path),
-    unwatchFolder: (path: string) => ipcRenderer.invoke('folder:unwatch', path),
-    onFolderChanged: (callback: (event: any, data: { workspacePath: string; eventType: string; filename: string }) => void) =>
-        ipcRenderer.on('folder:changed', callback),
+type Unsubscribe = () => void;
 
-    // File operations
-    renameFile: (oldPath: string, newPath: string) => ipcRenderer.invoke('file:rename', { oldPath, newPath }),
-    deleteFile: (path: string) => ipcRenderer.invoke('file:delete', path),
-    createFile: (dirPath: string, fileName: string) => ipcRenderer.invoke('file:createFile', { dirPath, fileName }),
-    createFolder: (dirPath: string, folderName: string) => ipcRenderer.invoke('file:createFolder', { dirPath, folderName }),
-    moveFile: (sourcePath: string, destPath: string) => ipcRenderer.invoke('file:move', { sourcePath, destPath }),
-    copyFile: (sourcePath: string, destPath: string) => ipcRenderer.invoke('file:copy', { sourcePath, destPath }),
-    showItemInFolder: (path: string) => ipcRenderer.invoke('shell:showItemInFolder', path),
-    checkIsDirectory: (path: string) => ipcRenderer.invoke('file:checkIsDirectory', path),
-    openFolderInNewWindow: (folderPath: string) => ipcRenderer.invoke('folder:openInNewWindow', folderPath),
-
-    // Settings
-    getInitialArgs: () => ipcRenderer.invoke('app:getInitialArgs'),
-    loadSettings: () => ipcRenderer.invoke('settings:load'),
-    saveSettings: (settings: any) => ipcRenderer.invoke('settings:save', settings),
-
-    // Recent files
-    loadRecentFiles: () => ipcRenderer.invoke('recentFiles:load'),
-    clearRecentFiles: () => ipcRenderer.invoke('recentFiles:clear'),
-
-    // Fast search (Rust-powered)
-    searchFiles: (directory: string, pattern: string, options?: any) =>
-        ipcRenderer.invoke('file:search', { directory, pattern, options }),
-    countFiles: (directory: string, maxDepth?: number) =>
-        ipcRenderer.invoke('file:countFiles', { directory, maxDepth }),
-
-    // Global Search APIs
-    search: {
-        init: (workspacePath: string) =>
-            ipcRenderer.invoke('search:init', workspacePath),
-        query: (workspace: string, query: string, options?: any) =>
-            ipcRenderer.invoke('search:query', { workspace, query, options }),
-        updateFile: (workspace: string, filePath: string) =>
-            ipcRenderer.invoke('search:updateFile', { workspace, filePath }),
-    },
-
-
-    // System monitoring
-    getSystemStats: () => ipcRenderer.invoke('system:getStats'),
-    getWorkspaceLineCount: (workspacePath: string | null) => ipcRenderer.invoke('workspace:getLineCount', workspacePath),
-
-    // Menu events
-    onNewFile: (callback: () => void) =>
-        ipcRenderer.on('menu:new-file', callback),
-    onSave: (callback: () => void) =>
-        ipcRenderer.on('menu:save', callback),
-    onSaveAs: (callback: () => void) =>
-        ipcRenderer.on('menu:save-as', callback),
-    onFind: (callback: () => void) =>
-        ipcRenderer.on('menu:find', callback),
-    onReplace: (callback: () => void) =>
-        ipcRenderer.on('menu:replace', callback),
-    onFileOpened: (callback: (event: any, data: { path: string, content: string }) => void) =>
-        ipcRenderer.on('file:opened', callback),
-    onFolderOpened: (callback: (event: any, data: { path: string, tree: any[] }) => void) =>
-        ipcRenderer.on('folder:opened', callback),
-
-    // Remove listeners
-    removeAllListeners: (channel: string) =>
-        ipcRenderer.removeAllListeners(channel),
-
-    // Open external URLs
-    openExternal: (url: string) => ipcRenderer.invoke('shell:openExternal', url),
-
-    // Discord RPC
-    discord: {
-        connect: () => ipcRenderer.invoke('discord:connect'),
-        disconnect: () => ipcRenderer.invoke('discord:disconnect'),
-        setActivity: (details: any) => ipcRenderer.invoke('discord:setActivity', details),
-        getStatus: () => ipcRenderer.invoke('discord:status')
-    },
-
-    // Terminal
-    terminal: {
-        create: (options: { id: string; cwd?: string; shell?: string }) =>
-            ipcRenderer.invoke('terminal:create', options),
-        write: (id: string, data: string) =>
-            ipcRenderer.invoke('terminal:write', { id, data }),
-        resize: (id: string, cols: number, rows: number) =>
-            ipcRenderer.invoke('terminal:resize', { id, cols, rows }),
-        kill: (id: string) =>
-            ipcRenderer.invoke('terminal:kill', { id }),
-        onData: (callback: (event: any, data: { id: string; data: string }) => void) =>
-            ipcRenderer.on('terminal:data', callback),
-        onExit: (callback: (event: any, data: { id: string; code?: number }) => void) =>
-            ipcRenderer.on('terminal:exit', callback)
-    }
-});
-
-// Type definitions for TypeScript
-declare global {
-    interface Window {
-        electronAPI: {
-            openFile: () => Promise<void>;
-            openFolder: () => Promise<void>;
-            saveFile: (defaultPath: string, content: string) => Promise<string | null>;
-            readFile: (path: string, workspacePath?: string | null) => Promise<{ success: boolean; content?: string; error?: string }>;
-            readImage: (path: string) => Promise<{ success: boolean; dataUrl?: string; size?: number; mimeType?: string; error?: string }>;
-            writeImage: (path: string, dataUrl: string) => Promise<{ success: boolean; error?: string }>;
-            readBinary: (path: string) => Promise<{ success: boolean; data?: ArrayBuffer; size?: number; error?: string }>;
-            writeBinary: (path: string, data: number[]) => Promise<{ success: boolean; error?: string }>;
-            writeFile: (path: string, content: string) => Promise<{ success: boolean; error?: string }>;
-            fileExists: (path: string) => Promise<boolean>;
-            readFolder: (path: string) => Promise<any[]>;
-            watchFolder: (path: string) => Promise<boolean>;
-            unwatchFolder: (path: string) => Promise<{ success: boolean }>;
-            onFolderChanged: (callback: (event: any, data: { workspacePath: string; eventType: string; filename: string }) => void) => void;
-            getInitialArgs: () => Promise<any>;
-            loadSettings: () => Promise<any>;
-            saveSettings: (settings: any) => Promise<any>;
-            loadRecentFiles: () => Promise<Array<{ filePath: string; workspacePath: string | null }>>;
-            clearRecentFiles: () => Promise<Array<{ filePath: string; workspacePath: string | null }>>;
-
-            // Drag and Drop APIs
-            checkIsDirectory: (path: string) => Promise<{ isDirectory: boolean; error?: string }>;
-            openFolderInNewWindow: (folderPath: string) => Promise<{ success: boolean; error?: string }>;
-
-            // Fast search (Rust-powered)
-            searchFiles: (directory: string, pattern: string, options?: {
-                maxDepth?: number;
-                caseSensitive?: boolean;
-                includeHidden?: boolean;
-                fileExtensions?: string[];
-            }) => Promise<{ success: boolean; results?: string[]; time?: number; error?: string }>;
-            countFiles: (directory: string, maxDepth?: number) => Promise<{ success: boolean; count?: number; error?: string }>;
-
-            getSystemStats: () => Promise<{
-                ram: { total: number; used: number; free: number; usagePercent: number };
-                cpu: { usagePercent: number };
-            }>;
-            getWorkspaceLineCount: (workspacePath: string | null) => Promise<number>;
-            onNewFile: (callback: () => void) => void;
-            onSave: (callback: () => void) => void;
-            onSaveAs: (callback: () => void) => void;
-            onFind: (callback: () => void) => void;
-            onReplace: (callback: () => void) => void;
-            onFileOpened: (callback: (event: any, data: { path: string; content: string }) => void) => void;
-            onFolderOpened: (callback: (event: any, data: { path: string; tree: any[] }) => void) => void;
-            removeAllListeners: (channel: string) => void;
-            openExternal: (url: string) => Promise<void>;
-            // Discord RPC
-            discord: {
-                connect: () => Promise<boolean>;
-                disconnect: () => Promise<void>;
-                setActivity: (details: any) => Promise<void>;
-                getStatus: () => Promise<boolean>;
-            };
-            // Terminal API
-            terminal: {
-                create: (options: { id: string; cwd?: string; shell?: string }) => Promise<{ success: boolean; mode?: string; error?: string }>;
-                write: (id: string, data: string) => Promise<void>;
-                resize: (id: string, cols: number, rows: number) => Promise<{ success: boolean }>;
-                kill: (id: string) => Promise<{ success: boolean }>;
-                onData: (callback: (event: any, data: { id: string; data: string }) => void) => void;
-                onExit: (callback: (event: any, data: { id: string; code?: number }) => void) => void;
-            };
-        };
-    }
+function on<T>(channel: string, cb: (payload: T) => void): Unsubscribe {
+    const listener = (_e: IpcRendererEvent, payload: T) => cb(payload);
+    ipcRenderer.on(channel, listener);
+    return () => ipcRenderer.removeListener(channel, listener);
 }
+
+const invoke = ipcRenderer.invoke.bind(ipcRenderer);
+
+// ---- trusted drag & drop path capture ----
+let lastDropped: string[] = [];
+window.addEventListener(
+    'drop',
+    (event) => {
+        const files = event.dataTransfer?.files;
+        if (!files?.length) return;
+        const paths: string[] = [];
+        for (let i = 0; i < files.length; i++) {
+            const p = (files[i] as File & { path?: string }).path;
+            if (p) paths.push(p);
+        }
+        lastDropped = paths;
+        if (paths.length) ipcRenderer.send('dnd:grant', paths);
+    },
+    true,
+);
+
+const api = {
+    app: {
+        info: () => invoke('app:info'),
+        launchRequest: () => invoke('app:launchRequest'),
+        onLaunch: (cb: (req: unknown) => void) => on('app:launch', cb),
+        onCommand: (cb: (command: string) => void) => on('app:command', cb),
+        onCloseRequested: (cb: () => void) => on('app:close-requested', () => cb()),
+        confirmClose: () => ipcRenderer.send('app:confirmClose'),
+        cancelClose: () => ipcRenderer.send('app:cancelClose'),
+        setTheme: (theme: 'dark' | 'light') => invoke('app:setTheme', theme),
+        systemTheme: () => invoke('app:systemTheme'),
+        /** Paths of files dropped in the most recent drop event (already granted). */
+        droppedPaths: () => [...lastDropped],
+    },
+    window: {
+        new: () => invoke('window:new'),
+        close: () => invoke('window:close'),
+        minimize: () => invoke('window:minimize'),
+        toggleMaximize: () => invoke('window:toggleMaximize'),
+        toggleFullScreen: () => invoke('window:toggleFullScreen'),
+        toggleDevTools: () => invoke('window:toggleDevTools'),
+        reload: () => invoke('window:reload'),
+        setZoom: (factor: number) => webFrame.setZoomFactor(Math.min(Math.max(factor, 0.5), 3)),
+        getZoom: () => webFrame.getZoomFactor(),
+    },
+    dialog: {
+        openFolder: () => invoke('dialog:openFolder'),
+        openFiles: (opts?: { filters?: { name: string; extensions: string[] }[]; title?: string; multi?: boolean }) => invoke('dialog:openFiles', opts),
+        saveAs: (opts?: { defaultPath?: string; filters?: { name: string; extensions: string[] }[] }) => invoke('dialog:saveAs', opts ?? {}),
+    },
+    workspace: {
+        open: (root: string) => invoke('workspace:open', root),
+        close: () => invoke('workspace:close'),
+    },
+    fs: {
+        readDir: (dir: string) => invoke('fs:readDir', dir),
+        stat: (p: string) => invoke('fs:stat', p),
+        readText: (p: string, opts?: { force?: boolean; limit?: number }) => invoke('fs:readText', p, opts),
+        readBinary: (p: string, opts?: { limit?: number }) => invoke('fs:readBinary', p, opts),
+        writeText: (p: string, content: string, opts?: { eol?: 'LF' | 'CRLF'; bom?: boolean }) => invoke('fs:writeText', p, content, opts),
+        writeBinary: (p: string, data: Uint8Array | ArrayBuffer) => invoke('fs:writeBinary', p, data),
+        writeDataUrl: (p: string, dataUrl: string) => invoke('fs:writeDataUrl', p, dataUrl),
+        createFile: (dir: string, name: string) => invoke('fs:createFile', dir, name),
+        createFolder: (dir: string, name: string) => invoke('fs:createFolder', dir, name),
+        rename: (p: string, newName: string) => invoke('fs:rename', p, newName),
+        move: (p: string, destDir: string) => invoke('fs:move', p, destDir),
+        copy: (p: string, destDir: string) => invoke('fs:copy', p, destDir),
+        delete: (p: string, opts?: { permanent?: boolean }) => invoke('fs:delete', p, opts),
+        onChanged: (cb: (e: { root: string; changes: { type: string; path: string }[] }) => void) => on('fs:changed', cb),
+    },
+    shell: {
+        reveal: (p: string) => invoke('shell:reveal', p),
+        openPath: (p: string) => invoke('shell:openPath', p),
+        openExternal: (url: string) => invoke('shell:openExternal', url),
+    },
+    settings: {
+        load: () => invoke('settings:load'),
+        save: (value: Record<string, unknown>) => invoke('settings:save', value),
+        path: () => invoke('settings:path'),
+        onChanged: (cb: (value: Record<string, unknown>) => void) => on('settings:changed', cb),
+    },
+    recents: {
+        list: () => invoke('recents:list'),
+        add: (p: string, kind: 'file' | 'folder') => invoke('recents:add', p, kind),
+        remove: (p: string) => invoke('recents:remove', p),
+        clear: () => invoke('recents:clear'),
+    },
+    session: {
+        get: () => invoke('session:get'),
+        set: (session: { workspace: string | null; layout?: unknown }) => invoke('session:set', session),
+    },
+    search: {
+        index: (workspace: string) => invoke('search:index', workspace),
+        query: (workspace: string, query: string, options?: Record<string, unknown>) => invoke('search:query', workspace, query, options),
+        dropIndex: (workspace: string) => invoke('search:dropIndex', workspace),
+    },
+    system: {
+        stats: () => invoke('system:stats'),
+        lineCount: (workspace: string) => invoke('system:lineCount', workspace),
+    },
+    terminal: {
+        shells: () => invoke('terminal:shells'),
+        create: (opts: { id: string; cwd?: string; shellId?: string; cols?: number; rows?: number }) => invoke('terminal:create', opts),
+        write: (id: string, data: string) => ipcRenderer.send('terminal:write', id, data),
+        resize: (id: string, cols: number, rows: number) => ipcRenderer.send('terminal:resize', id, cols, rows),
+        kill: (id: string) => invoke('terminal:kill', id),
+        onData: (cb: (e: { id: string; data: string }) => void) => on('terminal:data', cb),
+        onExit: (cb: (e: { id: string; code?: number }) => void) => on('terminal:exit', cb),
+    },
+    discord: {
+        enable: () => invoke('discord:enable'),
+        disable: () => invoke('discord:disable'),
+        status: () => invoke('discord:status'),
+        setActivity: (activity: Record<string, string> | null) => invoke('discord:activity', activity),
+        onStatus: (cb: (status: string) => void) => on('discord:status', cb),
+    },
+};
+
+export type QuinAPI = typeof api;
+
+contextBridge.exposeInMainWorld('quin', api);

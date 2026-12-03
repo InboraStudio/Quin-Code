@@ -462,6 +462,7 @@ dependencies = [
  "dirs",
  "fuzzy-matcher",
  "fxhash",
+ "globset",
  "ignore",
  "lazy_static",
  "memmap2",
