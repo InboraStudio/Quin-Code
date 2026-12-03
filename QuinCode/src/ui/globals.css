@@ -1,0 +1,225 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Only scan the new React UI for utility classes (legacy CSS lives in src/styles). */
+@source "./";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * QuinCode design tokens (shadcn/ui variables + IDE chrome tokens).
+ * Dark is the default; `.light` on <html> switches to the light palette.
+ * Every surface reads from these variables, so themes only touch this block.
+ */
+:root {
+  --radius: 0.625rem;
+
+  /* shadcn core palette: dark */
+  --background: #161618;
+  --foreground: #ececef;
+  --card: #1c1c1f;
+  --card-foreground: #ececef;
+  --popover: #1c1c1f;
+  --popover-foreground: #ececef;
+  --primary: #a78bfa;
+  --primary-foreground: #160f2b;
+  --secondary: #26262a;
+  --secondary-foreground: #ececef;
+  --muted: #232327;
+  --muted-foreground: #9a9aa3;
+  --accent: #2a2a2f;
+  --accent-foreground: #f4f4f6;
+  --destructive: #f2555a;
+  --border: #2b2b30;
+  --input: #303036;
+  --ring: #8b5cf6;
+
+  /* IDE chrome */
+  --titlebar: #0e0e10;
+  --activitybar: #0e0e10;
+  --sidebar: #131315;
+  --sidebar-foreground: #c9c9cf;
+  --tabbar: #0e0e10;
+  --tab-active: #1e1e21;
+  --tab-hover: #19191c;
+  --editor: #1e1e21;
+  --panel: #161618;
+  --statusbar: #0e0e10;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --info: #60a5fa;
+
+  color-scheme: dark;
+}
+
+.light {
+  --background: #f7f7f8;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #7c3aed;
+  --primary-foreground: #ffffff;
+  --secondary: #eeeef1;
+  --secondary-foreground: #18181b;
+  --muted: #eeeef1;
+  --muted-foreground: #6b6b75;
+  --accent: #e7e7ec;
+  --accent-foreground: #18181b;
+  --destructive: #dc2626;
+  --border: #e2e2e7;
+  --input: #dcdce2;
+  --ring: #7c3aed;
+
+  --titlebar: #ececf0;
+  --activitybar: #ececf0;
+  --sidebar: #f3f3f6;
+  --sidebar-foreground: #3f3f46;
+  --tabbar: #ececf0;
+  --tab-active: #ffffff;
+  --tab-hover: #f6f6f9;
+  --editor: #ffffff;
+  --panel: #f7f7f8;
+  --statusbar: #ececf0;
+
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-titlebar: var(--titlebar);
+  --color-activitybar: var(--activitybar);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-tabbar: var(--tabbar);
+  --color-tab-active: var(--tab-active);
+  --color-tab-hover: var(--tab-hover);
+  --color-editor: var(--editor);
+  --color-panel: var(--panel);
+  --color-statusbar: var(--statusbar);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    margin: 0;
+    font-size: 13px;
+    user-select: none;
+  }
+  input,
+  textarea,
+  [contenteditable="true"] {
+    user-select: text;
+  }
+}
+
+/* Thin, quiet scrollbars everywhere outside Monaco. */
+@layer base {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--foreground) 14%, transparent);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in srgb, var(--foreground) 26%, transparent);
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+/*
+ * Chrome-style tab: rounded top corners and inverted "feet" at the bottom
+ * so the active tab flows into the editor surface below it.
+ */
+@layer components {
+  .qc-tab {
+    --tab-r: 10px;
+    position: relative;
+  }
+  .qc-tab[data-active="true"]::before,
+  .qc-tab[data-active="true"]::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: var(--tab-r);
+    height: var(--tab-r);
+    pointer-events: none;
+  }
+  .qc-tab[data-active="true"]::before {
+    left: calc(var(--tab-r) * -1);
+    background: radial-gradient(circle at 0 0, transparent var(--tab-r), var(--tab-active) calc(var(--tab-r) + 0.5px));
+  }
+  .qc-tab[data-active="true"]::after {
+    right: calc(var(--tab-r) * -1);
+    background: radial-gradient(circle at 100% 0, transparent var(--tab-r), var(--tab-active) calc(var(--tab-r) + 0.5px));
+  }
+  /* Thin separators between inactive tabs, hidden next to the active / hovered tab. */
+  .qc-tab:not([data-active="true"]):not(:hover)::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 30%;
+    height: 40%;
+    width: 1px;
+    background: var(--border);
+  }
+  .qc-tab:has(+ .qc-tab[data-active="true"])::after,
+  .qc-tab:has(+ .qc-tab:hover)::after {
+    display: none;
+  }
+}
+
+/* Monaco sits on our editor token so tabs and editor blend seamlessly. */
+.monaco-editor,
+.monaco-editor-background,
+.monaco-editor .margin {
+  background-color: var(--editor) !important;
+}
