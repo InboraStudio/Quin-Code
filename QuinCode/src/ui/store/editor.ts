@@ -143,11 +143,23 @@ export function openFile(path: string, opts: OpenOptions = {}): Promise<Tab | nu
     return p;
 }
 
+/** `.obj` is both Wavefront text and COFF object code: look at the bytes to tell them apart. */
+async function sniffKind(path: string, kind: ViewerKind): Promise<ViewerKind> {
+    if (kind !== 'model' || !/\.obj$/i.test(path)) return kind;
+    try {
+        const head = await api.fs.readBinary(path, { limit: 512 });
+        if (head.includes(0)) return 'binary';
+    } catch {
+        /* let the model viewer report the error */
+    }
+    return kind;
+}
+
 async function openFileNow(path: string, opts: OpenOptions = {}): Promise<Tab | null> {
     const state = useEditor.getState();
     const groupId = opts.groupId ?? state.activeGroupId;
     const group = getGroup(groupId) ?? activeGroup();
-    const kind = viewerKind(path);
+    const kind = await sniffKind(path, viewerKind(path));
     const key = isTextKind(kind) ? docKey(path) : path;
 
     // Already open in this group → activate (and make permanent if requested).

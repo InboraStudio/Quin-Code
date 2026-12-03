@@ -10,7 +10,7 @@ const AUDIO = new Set(['mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'opus',
 const VIDEO = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogv']);
 const MODEL = new Set(['obj', 'fbx', 'gltf', 'glb', 'stl', 'dae', 'ply']);
 const SHADER = new Set(['frag', 'fs', 'glsl', 'fsh']);
-const BINARY = new Set(['exe', 'dll', 'so', 'dylib', 'bin', 'dat', 'pak', 'wasm', 'class', 'o', 'a', 'lib', 'pdb', 'node']);
+const BINARY = new Set(['exe', 'dll', 'so', 'dylib', 'bin', 'dat', 'pak', 'wasm', 'class', 'o', 'a', 'lib', 'pdb', 'node', 'iobj', 'ipdb', 'ilk', 'sys', 'efi', 'elf', 'scr', 'ocx', 'cpl', 'drv', 'dex', 'ko']);
 /** Archives the in-app browser can open (ZIP family; .unitypackage is a gzipped tar). */
 const ZIP_LIKE = new Set(['zip', 'jar', 'apk', 'aar', 'nupkg', 'vsix', 'xpi', 'pk3', 'pk4', 'ipa', 'epub', 'docx', 'xlsx', 'pptx', 'unitypackage', 'tar', 'tgz', 'gz']);
 const ARCHIVE = new Set(['rar', '7z', 'bz2', 'xz']);
