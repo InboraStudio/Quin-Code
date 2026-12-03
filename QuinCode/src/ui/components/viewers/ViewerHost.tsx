@@ -26,10 +26,11 @@ const VIEWERS: Partial<Record<Tab['kind'], React.LazyExoticComponent<ComponentTy
     binary: lazy(() => import('./BinaryViewer')),
     markdown: lazy(() => import('./MarkdownPreview')),
     shader: lazy(() => import('./ShaderPreview')),
+    archive: lazy(() => import('./ArchiveViewer')),
 };
 
 // Kinds that read a file from disk (text previews can also work from an untitled document).
-const NEEDS_PATH = new Set<Tab['kind']>(['image', 'pdf', 'audio', 'video', 'model', 'binary']);
+const NEEDS_PATH = new Set<Tab['kind']>(['image', 'pdf', 'audio', 'video', 'model', 'binary', 'archive']);
 
 interface BoundaryProps {
     title: string;

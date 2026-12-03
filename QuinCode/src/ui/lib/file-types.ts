@@ -3,7 +3,7 @@
  */
 import { basename, extname } from './paths';
 
-export type ViewerKind = 'text' | 'markdown' | 'image' | 'svg' | 'pdf' | 'audio' | 'video' | 'model' | 'binary' | 'shader';
+export type ViewerKind = 'text' | 'markdown' | 'image' | 'svg' | 'pdf' | 'audio' | 'video' | 'model' | 'binary' | 'shader' | 'archive';
 
 const IMAGE = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico', 'avif', 'tga']);
 const AUDIO = new Set(['mp3', 'wav', 'ogg', 'oga', 'flac', 'm4a', 'aac', 'opus', 'weba']);
@@ -11,7 +11,9 @@ const VIDEO = new Set(['mp4', 'webm', 'mov', 'm4v', 'ogv']);
 const MODEL = new Set(['obj', 'fbx', 'gltf', 'glb', 'stl', 'dae', 'ply']);
 const SHADER = new Set(['frag', 'fs', 'glsl', 'fsh']);
 const BINARY = new Set(['exe', 'dll', 'so', 'dylib', 'bin', 'dat', 'pak', 'wasm', 'class', 'o', 'a', 'lib', 'pdb', 'node']);
-const ARCHIVE = new Set(['zip', 'rar', '7z', 'tar', 'gz', 'bz2', 'xz', 'unitypackage']);
+/** Archives the in-app browser can open (ZIP family; .unitypackage is a gzipped tar). */
+const ZIP_LIKE = new Set(['zip', 'jar', 'apk', 'aar', 'nupkg', 'vsix', 'xpi', 'pk3', 'pk4', 'ipa', 'epub', 'docx', 'xlsx', 'pptx', 'unitypackage', 'tar', 'tgz', 'gz']);
+const ARCHIVE = new Set(['rar', '7z', 'bz2', 'xz']);
 
 export function viewerKind(path: string): ViewerKind {
     const ext = extname(path);
@@ -23,6 +25,7 @@ export function viewerKind(path: string): ViewerKind {
     if (VIDEO.has(ext)) return 'video';
     if (MODEL.has(ext)) return 'model';
     if (SHADER.has(ext)) return 'shader';
+    if (ZIP_LIKE.has(ext)) return 'archive';
     if (BINARY.has(ext) || ARCHIVE.has(ext)) return 'binary';
     return 'text';
 }
@@ -100,8 +103,10 @@ export function iconFor(path: string): IconSpec {
             return { icon: 'video', color: C.video };
         case 'pdf':
             return { icon: 'text', color: '#ef4444' };
+        case 'archive':
+            return { icon: 'archive', color: '#f59e0b' };
         case 'binary':
-            return { icon: ['zip', 'rar', '7z', 'tar', 'gz'].includes(ext) ? 'archive' : 'binary', color: C.muted };
+            return { icon: ['rar', '7z', 'bz2', 'xz'].includes(ext) ? 'archive' : 'binary', color: C.muted };
         case 'markdown':
             return { icon: 'markdown', color: '#60a5fa' };
         case 'shader':

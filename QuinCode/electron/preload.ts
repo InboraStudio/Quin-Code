@@ -4,7 +4,7 @@
  * - Drag & drop: real DragEvents are inspected here (isolated world) and the dropped paths are
  *   granted in the main process. Page script cannot forge File objects with paths.
  */
-import { contextBridge, ipcRenderer, IpcRendererEvent, webFrame } from 'electron';
+import { contextBridge, ipcRenderer, IpcRendererEvent, webFrame, webUtils } from 'electron';
 
 type Unsubscribe = () => void;
 
@@ -25,7 +25,8 @@ window.addEventListener(
         if (!files?.length) return;
         const paths: string[] = [];
         for (let i = 0; i < files.length; i++) {
-            const p = (files[i] as File & { path?: string }).path;
+            // File.path was removed in Electron 32; webUtils is the supported way to get the OS path.
+            const p = webUtils.getPathForFile(files[i]);
             if (p) paths.push(p);
         }
         lastDropped = paths;
