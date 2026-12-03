@@ -12,7 +12,10 @@ export const ASM_THEME =
     '[--asm-mnem:#d6d6dc] [--asm-flow:#9fb4d8] [--asm-reg:#93bccd] [--asm-num:#b3cf9c] [--asm-name:#d9c58f] [--asm-kw:#85858f] [--asm-cmt:#7f8a7f] [--asm-addr:#6e6e78] ' +
     '[--edge-true:#5c9f6b] [--edge-false:#b8625d] [--edge-jump:#6488c4] ' +
     '[.light_&]:[--asm-mnem:#26262b] [.light_&]:[--asm-flow:#2f5ea8] [.light_&]:[--asm-reg:#2a6b86] [.light_&]:[--asm-num:#3c7a34] [.light_&]:[--asm-name:#8a5b00] [.light_&]:[--asm-kw:#8b8b95] [.light_&]:[--asm-cmt:#6b7a6b] [.light_&]:[--asm-addr:#a0a0a8] ' +
-    '[.light_&]:[--edge-true:#2f8a46] [.light_&]:[--edge-false:#c0453b] [.light_&]:[--edge-jump:#2f68c0]';
+    '[.light_&]:[--edge-true:#2f8a46] [.light_&]:[--edge-false:#c0453b] [.light_&]:[--edge-jump:#2f68c0] ' +
+    // pseudocode (C)
+    '[--c-kw:#a995c9] [--c-type:#7fb0a6] [--c-str:#cfa27e] [--c-var:#cfd0d8] [--c-fn:#d9c58f] [--c-num:#b3cf9c] [--c-cmt:#7f8a7f] ' +
+    '[.light_&]:[--c-kw:#7a3fa8] [.light_&]:[--c-type:#1f7a6c] [.light_&]:[--c-str:#a3521b] [.light_&]:[--c-var:#26262b] [.light_&]:[--c-fn:#8a5b00] [.light_&]:[--c-num:#3c7a34] [.light_&]:[--c-cmt:#6b7a6b]';
 
 export const EDGE_COLOR: Record<string, string> = {
     true: 'var(--edge-true)',

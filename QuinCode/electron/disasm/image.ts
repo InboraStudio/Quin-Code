@@ -35,6 +35,8 @@ export interface LoadedImage {
     relocs: Map<number, Reloc>;
     bytes: Uint8Array;
     warnings: string[];
+    /** Mangled symbol names (before demangling for display), for type recovery. */
+    rawSymbols?: { name: string; addr: number }[];
 }
 
 export type LoadResult =
@@ -68,7 +70,7 @@ const MAX_FUNCTIONS = 50_000;
 
 // ------------------------------------------------------------------ helpers
 
-class Reader {
+export class Reader {
     readonly dv: DataView;
     constructor(readonly b: Uint8Array) {
         this.dv = new DataView(b.buffer, b.byteOffset, b.byteLength);

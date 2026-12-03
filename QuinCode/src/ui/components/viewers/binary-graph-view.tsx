@@ -36,6 +36,7 @@ export function GraphView({
     charW,
     showAddress,
     selected,
+    highlight,
     focus,
     active,
     onSelect,
@@ -48,6 +49,8 @@ export function GraphView({
     showAddress: boolean;
     /** Address of the selected instruction. */
     selected: number | null;
+    /** Secondary highlight (e.g. the instructions of a pseudocode line). */
+    highlight?: Set<number> | null;
     /** Centre this address (eased) whenever `seq` changes. */
     focus: { address: number; seq: number } | null;
     active: boolean;
@@ -316,9 +319,10 @@ export function GraphView({
                     {visibleNodes.map((n) => {
                         const b = blockById.get(n.id)!;
                         const sel = selected != null && selected >= b.start && selected < b.end ? selected : null;
+                        const hl = highlight && b.instructions.some((ins) => highlight.has(ins.address)) ? highlight : null;
                         return (
                             <div key={n.id} className="absolute top-0 left-0 origin-top-left" style={{ transform: `translate(${n.x * k + x}px, ${n.y * k + y}px) scale(${k})` }}>
-                                <BlockBox node={n} block={b} label={labelOf(b)} entry={b.start === graph.address} selected={sel} active={selectedBlock === b.start} skeleton={skeleton} scale={skeleton ? Math.round(k * 50) / 50 : 1} showAddress={showAddress} addressDigits={addressDigits} />
+                                <BlockBox node={n} block={b} label={labelOf(b)} entry={b.start === graph.address} selected={sel} highlight={hl} active={selectedBlock === b.start} skeleton={skeleton} scale={skeleton ? Math.round(k * 50) / 50 : 1} showAddress={showAddress} addressDigits={addressDigits} />
                             </div>
                         );
                     })}
@@ -338,6 +342,7 @@ const BlockBox = memo(function BlockBox({
     label,
     entry,
     selected,
+    highlight,
     active,
     skeleton,
     scale,
@@ -349,6 +354,7 @@ const BlockBox = memo(function BlockBox({
     label: string;
     entry: boolean;
     selected: number | null;
+    highlight: Set<number> | null;
     active: boolean;
     skeleton: boolean;
     scale: number;
@@ -383,7 +389,7 @@ const BlockBox = memo(function BlockBox({
                 <div
                     key={ins.address}
                     data-addr={ins.address}
-                    className={cn('overflow-hidden text-ellipsis', ins.address === selected ? 'bg-accent' : 'hover:bg-accent/40')}
+                    className={cn('overflow-hidden text-ellipsis', ins.address === selected ? 'bg-accent' : highlight?.has(ins.address) ? 'bg-accent/55' : 'hover:bg-accent/40')}
                     style={{ height: BLOCK.lineH, paddingLeft: BLOCK.padX, paddingRight: BLOCK.padX }}
                 >
                     <InstructionText ins={ins} showAddress={showAddress} addressDigits={addressDigits} />

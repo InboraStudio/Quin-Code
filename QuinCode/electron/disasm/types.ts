@@ -100,3 +100,132 @@ export type DisasmFunctionGraph =
           truncated: boolean;
       }
     | { ok: false; address: number; reason: string };
+
+// ------------------------------------------------------------------ pseudocode
+
+export interface PseudoLine {
+    text: string;
+    indent: number;
+    /** Instruction addresses this line was lifted from (for linked selection). */
+    addrs: number[];
+}
+
+export type DisasmPseudocode =
+    | { ok: true; address: number; name: string; lines: PseudoLine[]; truncated: boolean; warnings: string[]; elapsedMs?: number }
+    | { ok: false; address: number; reason: string };
+
+// ------------------------------------------------------------------ dump / info
+
+export interface InfoField {
+    name: string;
+    value: string;
+    /** File range of the field, for hex selection. */
+    offset?: number;
+    size?: number;
+    note?: string;
+}
+
+export interface InfoRow {
+    cells: string[];
+    offset?: number;
+    size?: number;
+    address?: number;
+}
+
+export interface InfoGroup {
+    title: string;
+    fields?: InfoField[];
+    columns?: string[];
+    rows?: InfoRow[];
+    note?: string;
+}
+
+export interface InfoSection {
+    name: string;
+    address: number;
+    size: number;
+    offset: number;
+    rawSize: number;
+    perms: string;
+    entropy: number;
+}
+
+export interface InfoImport {
+    module: string;
+    name: string;
+    /** IAT slot (PE) / PLT stub (ELF) address, when known. */
+    address: number | null;
+    ordinal?: number;
+}
+
+export interface InfoExport {
+    name: string;
+    address: number | null;
+    ordinal?: number;
+    forwarder?: string;
+}
+
+export interface InfoType {
+    kind: 'class' | 'struct' | 'symbol-class';
+    name: string;
+    /** Mangled / raw name as found in the file. */
+    raw: string;
+    source: 'msvc-rtti' | 'itanium-rtti' | 'symbols';
+    address?: number;
+    bases?: string[];
+    vtables: { address: number; offset: number; methods: { address: number; name: string }[] }[];
+}
+
+export interface InfoResource {
+    type: string;
+    name: string;
+    lang: number;
+    offset: number;
+    size: number;
+    preview?: string;
+}
+
+export type DisasmInfo =
+    | {
+          ok: true;
+          format: string;
+          headers: InfoGroup[];
+          sections: InfoSection[];
+          imports: InfoImport[];
+          exports: InfoExport[];
+          libraries: string[];
+          types: InfoType[];
+          debug: InfoGroup[];
+          rich: InfoGroup | null;
+          resources: InfoResource[];
+          warnings: string[];
+      }
+    | { ok: false; reason: string };
+
+export interface InfoString {
+    offset: number;
+    address: number | null;
+    length: number;
+    encoding: 'ascii' | 'utf16';
+    section: string;
+    text: string;
+    xrefs?: number;
+}
+
+export interface DisasmStrings {
+    strings: InfoString[];
+    truncated: boolean;
+}
+
+export interface DisasmXref {
+    from: number;
+    kind: 'call' | 'jump' | 'data' | 'offset';
+    func: number | null;
+    funcName: string | null;
+    text: string;
+}
+
+export interface DisasmAnnotations {
+    names: Record<string, string>;
+    comments: Record<string, string>;
+}

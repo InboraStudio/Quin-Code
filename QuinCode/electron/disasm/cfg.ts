@@ -136,6 +136,15 @@ export class DisasmContext {
         return undefined;
     }
 
+    /** Relocation inside the instruction at `va` (object files). */
+    relocAt(ins: Iced.Instruction): { name: string; target?: number } | undefined {
+        return this.img.relocs.size ? this.relocIn(Number(ins.ip), ins.length) : undefined;
+    }
+
+    relocName(va: number, len: number): string | undefined {
+        return this.img.relocs.size ? this.relocIn(va, len)?.name : undefined;
+    }
+
     nameOf(va: number): string | undefined {
         return this.img.functions.get(va)?.name ?? this.img.names.get(va);
     }
@@ -270,7 +279,7 @@ export async function createContext(img: LoadedImage): Promise<DisasmContext> {
 
 // ------------------------------------------------------------------ exploration
 
-interface Explored {
+export interface Explored {
     insts: Map<number, Decoded>;
     leaders: Set<number>;
     calls: Set<number>;
@@ -282,7 +291,7 @@ interface Explored {
  * direct jumps inside the function; stops at returns, indirect jumps, tail calls into other
  * known functions, no-return calls and undecodable bytes.
  */
-function explore(ctx: DisasmContext, start: number, max: number): Explored {
+export function explore(ctx: DisasmContext, start: number, max: number): Explored {
     const FC = ctx.ic.FlowControl;
     const insts = new Map<number, Decoded>();
     const leaders = new Set<number>([start]);

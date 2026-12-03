@@ -13,6 +13,7 @@ import { cn } from '@/ui/lib/utils';
 import type { Tab } from '@/ui/store/editor';
 import { detectMagic, parseCoff, parseElf, type HeaderInfo } from './binary-formats';
 import { DisasmPane, type HexCursor } from './binary-graph';
+import { StructInspector } from './binary-struct-view';
 import { clamp, errorMessage, formatBytes, Spinner, StatusLine, ToolButton, Toolbar, ToolSep, ToolSpacer, useFileReload, ViewerMessage } from './shared';
 
 const MAX_BYTES = 16 * 1024 * 1024;
@@ -95,6 +96,8 @@ export default function BinaryViewer({ tab, visible }: { tab: Tab; visible: bool
     const [selected, setSelected] = useState<number | null>(null);
     const [selLen, setSelLen] = useState(1);
     const [cursor, setCursor] = useState<HexCursor | null>(null);
+    /** Where the struct inspector decodes: follows the caret, except for clicks on its own fields. */
+    const [structAt, setStructAt] = useState<number | null>(null);
     const cursorSeq = useRef(0);
     const [panel, setPanel] = useState(true);
     const [goto, setGoto] = useState('');
@@ -137,11 +140,12 @@ export default function BinaryViewer({ tab, visible }: { tab: Tab; visible: bool
 
     /** Selects [offset, offset+length) and scrolls it into view. `source` says who asked. */
     const select = useCallback(
-        (offset: number, length = 1, source: HexCursor['source'] = 'hex') => {
+        (offset: number, length = 1, source: HexCursor['source'] = 'hex', keepStructAnchor = false) => {
             const el = scrollRef.current;
             if (!bytes) return;
             const off = clamp(offset, 0, Math.max(0, bytes.byteLength - 1));
             setSelected(off);
+            if (!keepStructAnchor) setStructAt(off);
             setSelLen(Math.max(1, Math.min(length, bytes.byteLength - off)));
             cursorSeq.current++;
             setCursor({ offset: off, seq: cursorSeq.current, source });
@@ -155,6 +159,7 @@ export default function BinaryViewer({ tab, visible }: { tab: Tab; visible: bool
         [bytes],
     );
     const selectFromPane = useCallback((offset: number, length: number) => select(offset, length, 'pane'), [select]);
+    const selectFromStruct = useCallback((offset: number, length: number) => select(offset, length, 'hex', true), [select]);
 
     const submitGoto = (e: React.FormEvent) => {
         e.preventDefault();
@@ -252,7 +257,7 @@ export default function BinaryViewer({ tab, visible }: { tab: Tab; visible: bool
                 {panel && <ResizableHandle />}
                 {panel && (
                     <ResizablePanel id="info" defaultSize={280} minSize={220} maxSize="45%" className="overflow-hidden">
-                        <InfoPanel header={header} bytes={bytes} selected={selected} />
+                        <InfoPanel header={header} bytes={bytes} selected={selected} structAt={structAt} onSelectRange={selectFromStruct} />
                     </ResizablePanel>
                 )}
             </ResizablePanelGroup>
@@ -269,7 +274,7 @@ export default function BinaryViewer({ tab, visible }: { tab: Tab; visible: bool
     );
 }
 
-function InfoPanel({ header, bytes, selected }: { header: HeaderInfo | null; bytes: Uint8Array; selected: number | null }) {
+function InfoPanel({ header, bytes, selected, structAt, onSelectRange }: { header: HeaderInfo | null; bytes: Uint8Array; selected: number | null; structAt: number | null; onSelectRange(offset: number, length: number): void }) {
     const inspector = useMemo(() => {
         if (selected == null) return null;
         const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -295,6 +300,21 @@ function InfoPanel({ header, bytes, selected }: { header: HeaderInfo | null; byt
                         </span>
                     </div>
                 ))}
+            </Section>
+            <Section title="Inspector">
+                {inspector ? (
+                    inspector.map(([k, v]) => (
+                        <div key={k} className="flex justify-between gap-3 px-3 py-0.5">
+                            <span className="text-muted-foreground">{k}</span>
+                            <span className="truncate font-mono text-[11px]">{v}</span>
+                        </div>
+                    ))
+                ) : (
+                    <div className="px-3 pb-2 text-muted-foreground">Click a byte to inspect it.</div>
+                )}
+            </Section>
+            <Section title="Struct">
+                <StructInspector bytes={bytes} offset={structAt} onSelectRange={onSelectRange} />
             </Section>
             {header?.tables.map((t) => (
                 <Section key={t.title} title={`${t.title} (${t.rows.length})`}>
@@ -324,18 +344,6 @@ function InfoPanel({ header, bytes, selected }: { header: HeaderInfo | null; byt
                     </div>
                 </Section>
             ))}
-            <Section title="Inspector">
-                {inspector ? (
-                    inspector.map(([k, v]) => (
-                        <div key={k} className="flex justify-between gap-3 px-3 py-0.5">
-                            <span className="text-muted-foreground">{k}</span>
-                            <span className="truncate font-mono text-[11px]">{v}</span>
-                        </div>
-                    ))
-                ) : (
-                    <div className="px-3 pb-2 text-muted-foreground">Click a byte to inspect it.</div>
-                )}
-            </Section>
         </aside>
     );
 }

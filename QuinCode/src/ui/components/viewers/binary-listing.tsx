@@ -17,12 +17,14 @@ const OVERSCAN = 20;
 export function ListingView({
     graph,
     selected,
+    highlight,
     focus,
     onSelect,
     onActivate,
 }: {
     graph: OkGraph;
     selected: number | null;
+    highlight?: Set<number> | null;
     focus: { address: number; seq: number } | null;
     onSelect(ins: DisasmInstruction): void;
     onActivate(ins: DisasmInstruction): void;
@@ -101,7 +103,7 @@ export function ListingView({
                         );
                     const ins = r.ins;
                     return (
-                        <div key={idx} data-row={idx} className={cn('absolute right-0 left-0 pr-6 pl-3 whitespace-pre', ins.address === selected ? 'bg-accent' : 'hover:bg-accent/40')} style={style}>
+                        <div key={idx} data-row={idx} className={cn('absolute right-0 left-0 pr-6 pl-3 whitespace-pre', ins.address === selected ? 'bg-accent' : highlight?.has(ins.address) ? 'bg-accent/55' : 'hover:bg-accent/40')} style={style}>
                             <span style={{ color: 'var(--asm-addr)' }}>{hexAddr(ins.address).padStart(digits, '0')}  </span>
                             <span className="inline-block w-[24ch] text-muted-foreground/70">{bytesText(ins.bytes)}</span>
                             <span className="pl-[2ch]" />
@@ -112,6 +114,19 @@ export function ListingView({
             </div>
         </div>
     );
+}
+
+/** Plain-text listing of a function, for export. */
+export function listingText(graph: OkGraph): string {
+    const blocks = [...graph.blocks].sort((a, b) => a.start - b.start);
+    const digits = Math.max(4, ...blocks.map((b) => hexAddr(b.end).length));
+    const out: string[] = [`; ${graph.name} @ 0x${hexAddr(graph.address)}`, ''];
+    for (const b of blocks) {
+        out.push(`${b.start === graph.address ? graph.name : `loc_${hexAddr(b.start)}`}:`);
+        for (const ins of b.instructions) out.push(`    ${hexAddr(ins.address).padStart(digits, '0')}  ${bytesText(ins.bytes).padEnd(24)}  ${ins.mnemonic.padEnd(7)} ${ins.operands}${ins.comment ? `  ; ${ins.comment}` : ''}`.trimEnd());
+        out.push('');
+    }
+    return out.join('\n');
 }
 
 function bytesText(hex: string) {

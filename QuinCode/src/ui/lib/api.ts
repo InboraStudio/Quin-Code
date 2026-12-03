@@ -80,8 +80,8 @@ export interface ShellInfo {
 }
 
 // Disassembly service (main process, iced-x86). Types are shared with electron/disasm.
-import type { DisasmAnalysis, DisasmFunctionGraph } from '../../../electron/disasm/types';
-export type { DisasmAnalysis, DisasmArch, DisasmBlock, DisasmEdge, DisasmFunction, DisasmFunctionGraph, DisasmInstruction, DisasmSection, EdgeKind, InstructionKind } from '../../../electron/disasm/types';
+import type { DisasmAnalysis, DisasmAnnotations, DisasmFunctionGraph, DisasmInfo, DisasmPseudocode, DisasmStrings, DisasmXref } from '../../../electron/disasm/types';
+export type { DisasmAnalysis, DisasmAnnotations, DisasmArch, DisasmBlock, DisasmEdge, DisasmFunction, DisasmFunctionGraph, DisasmInfo, DisasmInstruction, DisasmPseudocode, DisasmSection, DisasmStrings, DisasmXref, EdgeKind, InfoExport, InfoField, InfoGroup, InfoImport, InfoResource, InfoRow, InfoSection, InfoString, InfoType, InstructionKind, PseudoLine } from '../../../electron/disasm/types';
 
 export type DiscordStatus = 'disabled' | 'connecting' | 'connected' | 'unavailable';
 
@@ -176,6 +176,12 @@ export interface QuinAPI {
     disasm: {
         analyze(p: string): Promise<DisasmAnalysis>;
         function(p: string, address: number): Promise<DisasmFunctionGraph>;
+        pseudocode(p: string, address: number): Promise<DisasmPseudocode>;
+        info(p: string): Promise<DisasmInfo>;
+        strings(p: string, minLen: number): Promise<DisasmStrings>;
+        xrefs(p: string, address: number): Promise<DisasmXref[]>;
+        annotations(p: string): Promise<DisasmAnnotations>;
+        annotate(p: string, change: { address: number; name?: string | null; comment?: string | null }): Promise<DisasmAnnotations>;
     };
     discord: {
         enable(): Promise<DiscordStatus>;

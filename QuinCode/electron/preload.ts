@@ -127,6 +127,12 @@ const api = {
     disasm: {
         analyze: (p: string) => invoke('disasm:analyze', p),
         function: (p: string, address: number) => invoke('disasm:function', p, address),
+        pseudocode: (p: string, address: number) => invoke('disasm:pseudocode', p, address),
+        info: (p: string) => invoke('disasm:info', p),
+        strings: (p: string, minLen: number) => invoke('disasm:strings', p, minLen),
+        xrefs: (p: string, address: number) => invoke('disasm:xrefs', p, address),
+        annotations: (p: string) => invoke('disasm:annotations', p),
+        annotate: (p: string, change: { address: number; name?: string | null; comment?: string | null }) => invoke('disasm:annotate', p, change),
     },
     discord: {
         enable: () => invoke('discord:enable'),

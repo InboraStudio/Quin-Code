@@ -19,7 +19,17 @@ async function fetchFixture(p: string): Promise<Uint8Array> {
 }
 
 /** Browser preview: precomputed disassembly (written next to a fixture as `<file>.disasm.json`). */
-const disasmFixtures = new Map<string, Promise<{ analysis: unknown; graphs: Record<string, unknown> } | null>>();
+interface DisasmFixture {
+    analysis: unknown;
+    graphs: Record<string, unknown>;
+    pseudo?: Record<string, unknown>;
+    info?: unknown;
+    strings?: unknown;
+    xrefs?: Record<string, unknown>;
+}
+const disasmFixtures = new Map<string, Promise<DisasmFixture | null>>();
+/** Annotations made in the browser preview live in memory only. */
+const disasmNotes = new Map<string, { names: Record<string, string>; comments: Record<string, string> }>();
 function disasmFixture(p: string) {
     if (!isFixture(p)) return Promise.resolve(null);
     if (!disasmFixtures.has(p)) disasmFixtures.set(p, fetch(`/@fs${p}.disasm.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
@@ -247,6 +257,22 @@ export function createMockApi(): QuinAPI {
         disasm: {
             analyze: async (p) => ((await disasmFixture(p))?.analysis as never) ?? { ok: false, format: null, reason: DISASM_UNAVAILABLE },
             function: async (p, address) => ((await disasmFixture(p))?.graphs[address] as never) ?? { ok: false, address, reason: DISASM_UNAVAILABLE },
+            pseudocode: async (p, address) => ((await disasmFixture(p))?.pseudo?.[address] as never) ?? { ok: false, address, reason: DISASM_UNAVAILABLE },
+            info: async (p) => ((await disasmFixture(p))?.info as never) ?? { ok: false, reason: DISASM_UNAVAILABLE },
+            strings: async (p, minLen) => {
+                const s = (await disasmFixture(p))?.strings as { strings: { length: number }[]; truncated: boolean } | undefined;
+                return (s ? { ...s, strings: s.strings.filter((x) => x.length >= minLen) } : { strings: [], truncated: false }) as never;
+            },
+            xrefs: async (p, address) => ((await disasmFixture(p))?.xrefs?.[address] as never) ?? [],
+            annotations: async (p) => disasmNotes.get(p) ?? { names: {}, comments: {} },
+            annotate: async (p, change) => {
+                const n = disasmNotes.get(p) ?? { names: {}, comments: {} };
+                const k = String(change.address);
+                if (change.name !== undefined) change.name ? (n.names[k] = change.name) : delete n.names[k];
+                if (change.comment !== undefined) change.comment ? (n.comments[k] = change.comment) : delete n.comments[k];
+                disasmNotes.set(p, n);
+                return { names: { ...n.names }, comments: { ...n.comments } };
+            },
         },
         discord: {
             enable: async () => 'unavailable',
