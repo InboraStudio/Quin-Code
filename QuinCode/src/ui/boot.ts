@@ -189,7 +189,8 @@ async function doBoot(): Promise<void> {
 
     const nothingOpen = useEditor.getState().groups.every((g) => g.tabs.length === 0);
     if (!getSetting('onboarding.completed') || (nothingOpen && getSetting('workbench.startupPage') && !useWorkspace.getState().root)) {
-        openSpecial('welcome', 'Welcome');
+        // First run with a file from the command line: add Welcome behind it, don't steal focus.
+        openSpecial('welcome', 'Welcome', { background: !nothingOpen });
     }
 
     installDiscord();

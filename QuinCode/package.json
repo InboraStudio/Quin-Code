@@ -145,8 +145,7 @@
       "uninstallerIcon": "public/icon.ico",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "QuinCode",
-      "include": "build/installer.nsh"
+      "shortcutName": "QuinCode"
     },
     "fileAssociations": [
       {

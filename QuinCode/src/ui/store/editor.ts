@@ -209,12 +209,12 @@ export function openUntitled(content = '', language = 'plaintext'): Tab {
 }
 
 /** Singleton tabs (settings, keybindings, welcome). */
-export function openSpecial(kind: 'settings' | 'welcome' | 'keybindings', title: string): void {
+export function openSpecial(kind: 'settings' | 'welcome' | 'keybindings', title: string, opts: { background?: boolean } = {}): void {
     const s = useEditor.getState();
     for (const g of s.groups) {
         const t = g.tabs.find((x) => x.kind === kind);
         if (t) {
-            setActiveTab(g.id, t.id);
+            if (!opts.background) setActiveTab(g.id, t.id);
             return;
         }
     }
@@ -222,6 +222,7 @@ export function openSpecial(kind: 'settings' | 'welcome' | 'keybindings', title:
     const tab: Tab = { id: newId('t'), key: `special:${kind}`, path: null, kind, title, preview: false, pinned: false };
     patchGroup(g.id, (grp) => {
         const next = insertTab(grp, tab, false);
+        if (opts.background && next.activeTabId) return next;
         return { ...next, activeTabId: tab.id, mru: touchMru(next, tab.id) };
     });
 }
