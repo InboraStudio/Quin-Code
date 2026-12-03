@@ -1,5 +1,8 @@
 /** Find (and replace) in files, results grouped by file with highlighted matches. */
 import { useEffect, useMemo, useRef, useState } from 'react';
+
+/** Files rendered per page of results (more load as the list is scrolled). */
+const FILE_PAGE = 40;
 import { CaseSensitive, ChevronRight, Regex, WholeWord, Replace, ReplaceAll, X, ChevronsDownUp, Loader2 } from 'lucide-react';
 import { Input } from '@/ui/components/ui/input';
 import { FileIcon } from '@/ui/components/FileIcon';
@@ -21,7 +24,7 @@ function Toggle({ on, onClick, title, children }: { on: boolean; onClick(): void
             title={title}
             aria-pressed={on}
             onClick={onClick}
-            className={cn('grid size-6 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground', on && 'bg-primary/20 text-primary hover:bg-primary/25 hover:text-primary')}
+            className={cn('grid size-6 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground', on && 'bg-accent text-foreground ring-1 ring-inset ring-border hover:text-foreground')}
         >
             {children}
         </button>
@@ -94,6 +97,7 @@ export function SearchView() {
         return () => clearTimeout(t);
     }, [query, opts, include, exclude, root, searchExclude]);
 
+    const [shownFiles, setShownFiles] = useState(FILE_PAGE);
     const grouped = useMemo(() => {
         const m = new Map<string, SearchResult[]>();
         for (const r of results) {
@@ -102,6 +106,9 @@ export function SearchView() {
             m.set(r.path, arr);
         }
         return [...m.entries()];
+    }, [results]);
+    useEffect(() => {
+        setShownFiles(FILE_PAGE);
     }, [results]);
 
     const buildRegex = () => {
@@ -205,8 +212,15 @@ export function SearchView() {
                 {busy && <Loader2 className="size-3 animate-spin" />}
                 {error ? <span className="text-destructive">{error}</span> : query && !busy && <span>{results.length >= 5000 ? '5000+' : results.length} results in {grouped.length} files</span>}
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto pb-6">
-                {grouped.map(([path, matches]) => (
+            <div
+                className="min-h-0 flex-1 overflow-y-auto pb-6"
+                onScroll={(e) => {
+                    // Render results in pages: thousands of highlighted rows at once stall the UI.
+                    const el = e.currentTarget;
+                    if (shownFiles < grouped.length && el.scrollTop + el.clientHeight > el.scrollHeight - 600) setShownFiles((n) => n + FILE_PAGE);
+                }}
+            >
+                {grouped.slice(0, shownFiles).map(([path, matches]) => (
                     <div key={path}>
                         <div
                             className="group/file flex h-[var(--row-h)] cursor-default items-center gap-1.5 pl-2 pr-2 text-[13px] hover:bg-accent/60"
@@ -254,6 +268,11 @@ export function SearchView() {
                             })}
                     </div>
                 ))}
+                {shownFiles < grouped.length && (
+                    <button className="mx-3 mt-1 h-6 w-[calc(100%-1.5rem)] rounded text-[11.5px] text-muted-foreground hover:bg-accent/60 hover:text-foreground" onClick={() => setShownFiles((n) => n + FILE_PAGE * 2)}>
+                        Show more ({grouped.length - shownFiles} more files)
+                    </button>
+                )}
             </div>
         </div>
     );

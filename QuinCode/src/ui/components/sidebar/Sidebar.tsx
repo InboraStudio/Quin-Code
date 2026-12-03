@@ -9,7 +9,7 @@ const AssetsView = lazy(() => import('./AssetsView').then((m) => ({ default: m.A
 export function Sidebar() {
     const view = useUI((s) => s.sidebarView);
     return (
-        <aside className="h-full min-w-0 overflow-hidden bg-sidebar">
+        <aside key={view} className="h-full min-w-0 animate-fade-in overflow-hidden bg-sidebar">
             {view === 'explorer' && <Explorer />}
             {view === 'search' && <SearchView />}
             {view === 'outline' && <OutlineView />}

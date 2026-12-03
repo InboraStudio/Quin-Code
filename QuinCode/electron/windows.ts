@@ -3,7 +3,7 @@
  * close-guard state). IPC handlers resolve the context from `event.sender`, so
  * multi-window works correctly (bug A9).
  */
-import { app, BrowserWindow, screen, WebContents } from 'electron';
+import { app, BrowserWindow, dialog, screen, WebContents } from 'electron';
 import * as path from 'path';
 import type { LaunchRequest } from './cli';
 import { windowStateFile, WindowState } from './store';
@@ -66,6 +66,8 @@ export function createWindow(launch: LaunchRequest | null = null): WindowContext
         show: false,
         backgroundColor: '#0e0e10',
         titleBarStyle: 'hidden',
+        // The app draws its own menus; the native menu only provides shortcuts/roles.
+        autoHideMenuBar: true,
         ...(isMac ? { trafficLightPosition: { x: 14, y: 13 } } : { titleBarOverlay: titleBarOverlayFor('dark') }),
         icon: path.join(__dirname, '../public/icon.png'),
         webPreferences: {
@@ -97,7 +99,37 @@ export function createWindow(launch: LaunchRequest | null = null): WindowContext
     win.webContents.on('will-attach-webview', (event) => event.preventDefault());
 
     if (saved.maximized && contexts.size === 1) win.maximize();
+    if (!isMac) win.setMenuBarVisibility(false);
     win.once('ready-to-show', () => win.show());
+
+    // A crashed renderer must never leave a black window: reload it (the session is restored
+    // on boot). Repeated crashes in a short time get a dialog instead of a reload loop.
+    const crashes: number[] = [];
+    win.webContents.on('render-process-gone', (_event, details) => {
+        if (details.reason === 'clean-exit' || win.isDestroyed()) return;
+        console.error('[window] renderer gone:', details.reason, details.exitCode);
+        const now = Date.now();
+        crashes.push(now);
+        while (crashes.length && now - crashes[0] > 60_000) crashes.shift();
+        if (crashes.length <= 2) {
+            win.webContents.reload();
+            return;
+        }
+        void dialog
+            .showMessageBox(win, {
+                type: 'error',
+                title: 'QuinCode',
+                message: 'The window stopped responding several times.',
+                detail: `Reason: ${details.reason}. You can reload it or close it.`,
+                buttons: ['Reload', 'Close'],
+                defaultId: 0,
+            })
+            .then(({ response }) => {
+                if (win.isDestroyed()) return;
+                if (response === 0) win.webContents.reload();
+                else win.destroy();
+            });
+    });
 
     if (process.env.VITE_DEV_SERVER_URL) {
         void win.loadURL(process.env.VITE_DEV_SERVER_URL);

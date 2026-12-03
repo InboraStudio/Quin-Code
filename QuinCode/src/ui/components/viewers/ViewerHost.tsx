@@ -89,7 +89,7 @@ export function ViewerHost({ tab, groupId, visible }: { tab: Tab; groupId: strin
 
     return (
         <TooltipProvider delayDuration={400}>
-            <div className="relative h-full w-full overflow-hidden bg-editor text-[13px]" data-viewer={tab.kind} data-group={groupId}>
+            <div className="relative h-full w-full animate-fade-in overflow-hidden bg-editor text-[13px]" data-viewer={tab.kind} data-group={groupId}>
                 {!Viewer || missingPath ? (
                     <NoPreview tab={tab} />
                 ) : (

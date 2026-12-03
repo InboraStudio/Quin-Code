@@ -26,7 +26,7 @@ function ViewButton({ id, label, icon: Icon, command }: (typeof VIEWS)[number]) 
                     onClick={() => showSidebarView(id)}
                     className={cn(
                         'relative grid size-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:text-foreground',
-                        active && 'bg-accent text-foreground before:absolute before:-left-1.5 before:h-5 before:w-[3px] before:rounded-full before:bg-primary',
+                        active && 'bg-accent text-foreground',
                     )}
                 >
                     <Icon className="size-5" strokeWidth={1.7} />

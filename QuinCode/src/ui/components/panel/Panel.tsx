@@ -22,7 +22,7 @@ function PanelTabButton({ id, label, badge }: { id: PanelTab; label: string; bad
         >
             {label}
             {!!badge && <span className="rounded-full bg-muted px-1.5 text-[10px] text-foreground">{badge}</span>}
-            {active && <span className="absolute inset-x-0 bottom-0 h-px bg-primary" />}
+            <span className={cn('absolute inset-x-0 bottom-0 h-px origin-center bg-foreground/70 transition-[transform,opacity] duration-300 ease-smooth', active ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0')} />
         </button>
     );
 }
@@ -196,8 +196,8 @@ export function Panel() {
             <div className="relative min-h-0 flex-1">
                 {/* Terminal stays mounted so buffers survive tab switches. */}
                 <div className="absolute inset-0" style={{ display: tab === 'terminal' ? 'block' : 'none' }}><TerminalArea /></div>
-                {tab === 'problems' && <ProblemsArea />}
-                {tab === 'output' && <OutputArea />}
+                {tab === 'problems' && <div className="h-full animate-fade-in"><ProblemsArea /></div>}
+                {tab === 'output' && <div className="h-full animate-fade-in"><OutputArea /></div>}
             </div>
         </div>
     );

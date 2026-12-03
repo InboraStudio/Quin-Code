@@ -133,7 +133,7 @@ export function KeybindingsEditor() {
             <div className="shrink-0 border-b border-border px-6 py-4">
                 <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3">
                     <div className="mr-auto flex items-center gap-2.5">
-                        <div className="grid size-9 place-items-center rounded-lg bg-primary/15 text-primary"><Keyboard className="size-5" /></div>
+                        <div className="grid size-9 place-items-center rounded-lg bg-muted text-foreground"><Keyboard className="size-5" /></div>
                         <div>
                             <h1 className="text-[15px] font-semibold">Keyboard Shortcuts</h1>
                             <p className="text-[12px] text-muted-foreground">Double-click a row to change its shortcut</p>
@@ -192,7 +192,7 @@ export function KeybindingsEditor() {
                                             <span className="text-muted-foreground/60">—</span>
                                         )}
                                     </td>
-                                    <td className="px-3 py-2 text-[12px] text-muted-foreground">{r.source === 'user' ? <span className="text-primary">User</span> : r.source === 'default' ? 'Default' : ''}</td>
+                                    <td className="px-3 py-2 text-[12px] text-muted-foreground">{r.source === 'user' ? <span className="text-foreground">User</span> : r.source === 'default' ? 'Default' : ''}</td>
                                     <td className="px-3 py-2">
                                         <div className="flex justify-end gap-0.5 opacity-0 transition-opacity group-hover/kb:opacity-100">
                                             <button title="Change" className="grid size-7 place-items-center rounded hover:bg-accent" onClick={() => setRecording(r)}><Pencil className="size-3.5" /></button>

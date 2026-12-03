@@ -71,7 +71,7 @@ export function EditorGroupView({ group }: { group: EditorGroup }) {
             onMouseDownCapture={() => setActiveGroup(group.id)}
             onFocusCapture={() => setActiveGroup(group.id)}
         >
-            <TabStrip group={group} focused={focused && multi} />
+            <TabStrip group={group} focused={focused || !multi} />
             {tab && ((breadcrumbs && tab.path) || previewable) && (
                 <div className="flex h-6 shrink-0 items-center bg-tab-active pr-2">
                     <div className="min-w-0 flex-1">{breadcrumbs && tab.path && <Breadcrumbs tab={tab} />}</div>
@@ -95,13 +95,13 @@ export function EditorGroupView({ group }: { group: EditorGroup }) {
                     </div>
                 )}
                 {tab?.kind === 'settings' && (
-                    <div className="absolute inset-0 bg-editor"><ErrorBoundary label="Settings"><Suspense fallback={<Spinner />}><SettingsEditor /></Suspense></ErrorBoundary></div>
+                    <div className="absolute inset-0 animate-fade-in bg-editor"><ErrorBoundary label="Settings"><Suspense fallback={<Spinner />}><SettingsEditor /></Suspense></ErrorBoundary></div>
                 )}
                 {tab?.kind === 'keybindings' && (
-                    <div className="absolute inset-0 bg-editor"><ErrorBoundary label="Keyboard Shortcuts"><Suspense fallback={<Spinner />}><KeybindingsEditor /></Suspense></ErrorBoundary></div>
+                    <div className="absolute inset-0 animate-fade-in bg-editor"><ErrorBoundary label="Keyboard Shortcuts"><Suspense fallback={<Spinner />}><KeybindingsEditor /></Suspense></ErrorBoundary></div>
                 )}
                 {tab?.kind === 'welcome' && (
-                    <div className="absolute inset-0 bg-editor"><ErrorBoundary label="Welcome"><Suspense fallback={<Spinner />}><Welcome /></Suspense></ErrorBoundary></div>
+                    <div className="absolute inset-0 animate-fade-in bg-editor"><ErrorBoundary label="Welcome"><Suspense fallback={<Spinner />}><Welcome /></Suspense></ErrorBoundary></div>
                 )}
                 {!tab && <EditorWatermark />}
             </div>

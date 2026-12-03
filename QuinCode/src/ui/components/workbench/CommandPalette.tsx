@@ -47,7 +47,7 @@ function Highlighted({ text, indices }: { text: string; indices: number[] }) {
     return (
         <>
             {highlightRuns(text, indices).map((r, i) =>
-                r.hit ? <span key={i} className="font-semibold text-primary">{r.text}</span> : <span key={i}>{r.text}</span>,
+                r.hit ? <span key={i} className="font-semibold text-foreground">{r.text}</span> : <span key={i}>{r.text}</span>,
             )}
         </>
     );

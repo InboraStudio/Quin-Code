@@ -93,6 +93,9 @@
   --animate-fade-in: qc-fade-in 220ms var(--ease-soft) both;
   --animate-pop-in: qc-pop-in 240ms var(--ease-soft) both;
   --animate-rise-in: qc-rise-in 300ms var(--ease-smooth) both;
+  /* Every `transition` utility without an explicit ease/duration uses these. */
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
@@ -261,6 +264,38 @@
 @keyframes qc-rise-in {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* shadcn enter/exit animations (tw-animate): softer default curve, slightly longer. */
+:where(.animate-in, .animate-out) {
+  --tw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --tw-duration: 180ms;
+}
+:where(.animate-out) {
+  --tw-duration: 140ms;
+}
+
+/* Sidebar / panel collapse and expand glide instead of jumping (set briefly by Workbench). */
+[data-qc-animating] [data-slot="resizable-panel"] {
+  transition: flex-grow 320ms var(--ease-smooth);
+}
+
+/* Buttons respond to a press softly (no hard snap). */
+:where(button, [role="button"], [role="tab"], [role="menuitem"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button:not(:disabled), [role="button"]):active {
+  transform: scale(0.985);
+}
+:where(button, [role="button"]) {
+  transition-property: color, background-color, border-color, opacity, box-shadow, transform;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Hover states fade instead of snapping (any element using a hover:bg-/hover:text- utility). */
+:where([class*="hover:bg-"], [class*="hover:text-"]):not([class*="transition"]) {
+  transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Reduce motion setting. */

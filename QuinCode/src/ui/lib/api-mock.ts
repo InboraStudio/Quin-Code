@@ -6,6 +6,18 @@ import type { DirEntry, FsChange, QuinAPI, RecentEntry } from './api';
 
 const ROOT = '/demo/space-shooter';
 
+/**
+ * Browser preview only: real files under /tmp/claude-0/fixtures/ are served by the Vite dev
+ * server (/@fs/...), so viewers can be exercised with genuine binaries, audio, archives, etc.
+ */
+const FIXTURE_DIR = '/tmp/claude-0/fixtures/';
+const isFixture = (p: string) => p.startsWith(FIXTURE_DIR);
+async function fetchFixture(p: string): Promise<Uint8Array> {
+    const res = await fetch(`/@fs${p}`);
+    if (!res.ok) throw new Error(`ENOENT: ${p}`);
+    return new Uint8Array(await res.arrayBuffer());
+}
+
 const SEED: Record<string, string> = {
     'README.md': '# Space Shooter\n\nA tiny demo project used by the **QuinCode** browser preview.\n\n- `src/` game code\n- `assets/` sprites, models, audio\n- `shaders/` GLSL effects\n',
     'package.json': '{\n  "name": "space-shooter",\n  "version": "0.1.0",\n  "scripts": { "dev": "vite" }\n}\n',
@@ -86,9 +98,15 @@ export function createMockApi(): QuinAPI {
         },
         fs: {
             readDir: async (dir) => listDir(dir),
-            stat: async (p) => ({ exists: files.has(p) || dirs.has(p), isDirectory: dirs.has(p), size: files.get(p)?.length ?? 0, mtime: 0 }),
+            stat: async (p) => {
+                if (isFixture(p)) {
+                    const bytes = await fetchFixture(p).catch(() => null);
+                    return { exists: !!bytes, isDirectory: false, size: bytes?.byteLength ?? 0, mtime: 0 };
+                }
+                return { exists: files.has(p) || dirs.has(p), isDirectory: dirs.has(p), size: files.get(p)?.length ?? 0, mtime: 0 };
+            },
             readText: async (p) => (files.has(p) ? { ok: true, content: files.get(p)!, size: files.get(p)!.length, mtime: 0, eol: 'LF', bom: false } : Promise.reject(new Error('ENOENT'))),
-            readBinary: async (p) => new TextEncoder().encode(files.get(p) ?? ''),
+            readBinary: async (p) => (isFixture(p) ? fetchFixture(p) : new TextEncoder().encode(files.get(p) ?? '')),
             writeText: async (p, c) => {
                 const existed = files.has(p);
                 files.set(p, c);

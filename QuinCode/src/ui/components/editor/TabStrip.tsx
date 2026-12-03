@@ -29,7 +29,7 @@ export const PATHS_MIME = 'application/x-quincode-paths';
 function TabIcon({ tab }: { tab: Tab }) {
     if (tab.kind === 'settings') return <Settings className="size-4 shrink-0 text-muted-foreground" />;
     if (tab.kind === 'keybindings') return <Keyboard className="size-4 shrink-0 text-muted-foreground" />;
-    if (tab.kind === 'welcome') return <Sparkles className="size-4 shrink-0 text-primary" />;
+    if (tab.kind === 'welcome') return <Sparkles className="size-4 shrink-0 text-muted-foreground" />;
     return <FileIcon path={tab.path ?? tab.title} />;
 }
 
@@ -86,11 +86,10 @@ const TabItem = memo(function TabItem({ tab, group, index, active, focusedGroup,
                     onClick={() => setActiveTab(group.id, tab.id)}
                     onDoubleClick={() => keepOpen(group.id, tab.id)}
                     className={cn(
-                        'qc-tab group/tab flex h-[34px] min-w-0 cursor-default items-center gap-2 rounded-t-[10px] pl-3 pr-1.5 text-[12.5px] transition-colors',
+                        'qc-tab group/tab flex h-[34px] min-w-0 cursor-default items-center gap-2 rounded-t-[10px] pl-3 pr-1.5 text-[12.5px] transition-[background-color,color] duration-200 ease-soft',
                         'group-data-[compact=true]/strip:h-9 group-data-[compact=true]/strip:rounded-none group-data-[compact=true]/strip:border-r group-data-[compact=true]/strip:border-border/60',
                         tab.pinned ? 'max-w-[140px] shrink-0' : 'w-[200px] min-w-[88px] shrink',
-                        active ? 'z-[1] bg-tab-active text-foreground' : 'text-muted-foreground hover:bg-tab-hover hover:text-foreground',
-                        active && focusedGroup && 'shadow-[inset_0_2px_0_0_var(--primary)]',
+                        active ? cn('z-[1] bg-tab-active', focusedGroup ? 'text-foreground' : 'text-foreground/60') : 'text-muted-foreground hover:bg-tab-hover hover:text-foreground',
                     )}
                 >
                     {dropSide && <span className={cn('absolute inset-y-1.5 w-0.5 rounded-full bg-primary', dropSide === 'left' ? '-left-px' : '-right-px')} />}

@@ -109,14 +109,14 @@ function BackgroundPicker({ value }: { value: string }) {
         <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-2">
             {BACKGROUND_IMAGES.map((b) => (
                 <button key={b.id} onClick={() => setSetting('background.imageId', b.id)} title={b.label}
-                    className={cn('group/bg relative aspect-[3/4] overflow-hidden rounded-lg border-2 bg-muted transition-all', value === b.id ? 'border-primary' : 'border-transparent hover:border-border')}>
+                    className={cn('group/bg relative aspect-[3/4] overflow-hidden rounded-lg border-2 bg-muted transition-[border-color,transform] duration-200 ease-soft', value === b.id ? 'border-foreground/60' : 'border-transparent hover:border-border')}>
                     <img src={encodeURI(b.path)} alt={b.label} loading="lazy" className="size-full object-cover transition-transform group-hover/bg:scale-105" />
                     <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-1.5 pb-1 pt-4 text-left text-[10.5px] text-white">{b.label}</span>
-                    {value === b.id && <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-3" /></span>}
+                    {value === b.id && <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-foreground text-background"><Check className="size-3" /></span>}
                 </button>
             ))}
             <button onClick={() => setSetting('background.imageId', 'custom')}
-                className={cn('grid aspect-[3/4] place-items-center rounded-lg border-2 border-dashed text-[11px] text-muted-foreground', value === 'custom' ? 'border-primary text-foreground' : 'border-border hover:text-foreground')}>
+                className={cn('grid aspect-[3/4] place-items-center rounded-lg border-2 border-dashed text-[11px] text-muted-foreground', value === 'custom' ? 'border-foreground/60 text-foreground' : 'border-border hover:text-foreground')}>
                 <span className="flex flex-col items-center gap-1"><Upload className="size-4" />Custom</span>
             </button>
         </div>

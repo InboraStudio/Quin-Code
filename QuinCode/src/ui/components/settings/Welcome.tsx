@@ -16,7 +16,7 @@ import { cn } from '@/ui/lib/utils';
 function Action({ icon: Icon, label, command }: { icon: typeof FilePlus2; label: string; command: string }) {
     return (
         <button onClick={() => void executeCommand(command)} className="group/action flex items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition-colors hover:bg-accent">
-            <Icon className="size-4 text-primary" />
+            <Icon className="size-4 text-muted-foreground" />
             <span className="flex-1">{label}</span>
             <CommandShortcut id={command} className="opacity-60 group-hover/action:opacity-100" />
         </button>
@@ -25,8 +25,8 @@ function Action({ icon: Icon, label, command }: { icon: typeof FilePlus2; label:
 
 function Choice({ active, onClick, children, className }: { active: boolean; onClick(): void; children: React.ReactNode; className?: string }) {
     return (
-        <button onClick={onClick} className={cn('relative rounded-lg border-2 p-3 text-left text-[12.5px] transition-colors', active ? 'border-primary bg-primary/10' : 'border-border hover:border-muted-foreground/40', className)}>
-            {active && <Check className="absolute right-2 top-2 size-3.5 text-primary" />}
+        <button onClick={onClick} className={cn('relative rounded-lg border p-3 text-left text-[12.5px] transition-colors', active ? 'border-foreground/50 bg-accent' : 'border-border hover:border-muted-foreground/40', className)}>
+            {active && <Check className="absolute right-2 top-2 size-3.5 text-foreground" />}
             {children}
         </button>
     );
@@ -39,9 +39,9 @@ function Setup() {
     const bg = useSetting<boolean>('background.enabled');
     const autoSave = useSetting<string>('files.autoSave');
     return (
-        <section className="rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-card p-6">
+        <section className="rounded-xl border border-border/70 bg-card p-6">
             <div className="mb-5 flex items-center gap-2">
-                <Sparkles className="size-5 text-primary" />
+                <Sparkles className="size-5 text-muted-foreground" />
                 <h2 className="text-[15px] font-semibold">Make QuinCode yours</h2>
                 <span className="text-[12px] text-muted-foreground">— you can change all of this later in Settings</span>
             </div>
@@ -146,9 +146,9 @@ export function Welcome() {
                         <div className="flex flex-col">
                             {recents.slice(0, 10).map((r) => (
                                 <div key={r.path} className="group/recent flex items-center gap-3 rounded-lg px-3 py-1.5 hover:bg-accent">
-                                    {r.kind === 'folder' ? <Folder className="size-4 shrink-0 text-primary/80" /> : <FileIcon className="size-4 shrink-0 text-muted-foreground" />}
+                                    {r.kind === 'folder' ? <Folder className="size-4 shrink-0 text-muted-foreground" /> : <FileIcon className="size-4 shrink-0 text-muted-foreground" />}
                                     <button className="min-w-0 flex-1 text-left" onClick={() => void openRecent(r)} title={r.path}>
-                                        <span className="text-[13px] text-primary group-hover/recent:underline">{basename(r.path)}</span>
+                                        <span className="text-[13px] text-foreground group-hover/recent:underline">{basename(r.path)}</span>
                                         <span className="ml-2 truncate text-[11.5px] text-muted-foreground">{dirname(r.path)}</span>
                                     </button>
                                     <button title="Remove from list" className="hidden size-5 place-items-center rounded hover:bg-foreground/10 group-hover/recent:grid" onClick={() => void api.recents.remove(r.path).then(setRecents)}>
@@ -165,7 +165,7 @@ export function Welcome() {
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {FEATURES.map(({ icon: Icon, title, text }) => (
                             <div key={title} className="rounded-xl border border-border bg-card p-4">
-                                <Icon className="mb-2 size-5 text-primary" />
+                                <Icon className="mb-2 size-5 text-muted-foreground" />
                                 <div className="text-[13px] font-medium">{title}</div>
                                 <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{text}</p>
                             </div>

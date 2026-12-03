@@ -132,9 +132,9 @@ const TreeRow = memo(function TreeRow({ row, selected, focused, expanded, cut, a
             onContextMenu={() => !selected && select(entry.path)}
             className={cn(
                 'group/row relative flex h-[var(--row-h)] cursor-default items-center gap-1.5 pr-2 text-[13px] text-sidebar-foreground',
-                selected ? 'bg-primary/15 text-foreground' : 'hover:bg-accent/60',
+                selected ? 'bg-accent text-foreground' : 'hover:bg-accent/50',
                 focused && 'outline outline-1 -outline-offset-1 outline-primary/60',
-                dropOver && 'bg-primary/25',
+                dropOver && 'bg-accent ring-1 ring-inset ring-border',
                 cut && 'opacity-50',
                 active && !selected && 'text-foreground',
             )}
@@ -150,7 +150,7 @@ const TreeRow = memo(function TreeRow({ row, selected, focused, expanded, cut, a
                 <span className="w-4 shrink-0" />
             )}
             {entry.isDirectory ? (
-                expanded ? <FolderOpen className="size-4 shrink-0 text-primary/80" /> : <Folder className="size-4 shrink-0 text-primary/80" />
+                expanded ? <FolderOpen className="size-4 shrink-0 text-muted-foreground" /> : <Folder className="size-4 shrink-0 text-muted-foreground" />
             ) : (
                 <FileIcon path={entry.path} />
             )}
@@ -221,6 +221,7 @@ export function Explorer() {
     const activeTab = useActiveTab();
     const [rootDrop, setRootDrop] = useState(false);
     const treeRef = useRef<HTMLDivElement>(null);
+    const [view, setView] = useState({ top: 0, height: 800, rowH: 24 });
 
     // Flatten visible rows.
     const rows = useMemo(() => {
@@ -239,6 +240,70 @@ export function Explorer() {
     }, [root, childrenMap, expanded, editing, exclude]);
 
     const order = useMemo(() => rows.filter((r): r is Row => 'entry' in r).map((r) => r.entry.path), [rows]);
+
+    // ---- Windowed rendering: only rows on screen (+ overscan) are in the DOM, so huge
+    // folders (node_modules, asset dumps) stay smooth. Small trees render fully.
+    useEffect(() => {
+        const el = treeRef.current;
+        if (!el) return;
+        const measure = () => {
+            const rowH = parseFloat(getComputedStyle(el).getPropertyValue('--row-h')) || 24;
+            setView((v) => (v.top === el.scrollTop && v.height === el.clientHeight && v.rowH === rowH ? v : { top: el.scrollTop, height: el.clientHeight, rowH }));
+        };
+        let raf = 0;
+        const onScroll = () => {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(measure);
+        };
+        measure();
+        el.addEventListener('scroll', onScroll, { passive: true });
+        const ro = new ResizeObserver(measure);
+        ro.observe(el);
+        return () => {
+            cancelAnimationFrame(raf);
+            el.removeEventListener('scroll', onScroll);
+            ro.disconnect();
+        };
+    }, [root]);
+
+    const win = useMemo(() => {
+        const n = rows.length;
+        if (n <= 300) return { start: 0, end: n, top: 0, bottom: 0 };
+        const overscan = 30;
+        const start = Math.max(0, Math.floor(view.top / view.rowH) - overscan);
+        const end = Math.min(n, Math.ceil((view.top + view.height) / view.rowH) + overscan);
+        return { start, end, top: start * view.rowH, bottom: (n - end) * view.rowH };
+    }, [rows.length, view]);
+
+    // Keep a row on screen without needing its DOM node (it may not be rendered).
+    const rowsRef = useRef(rows);
+    rowsRef.current = rows;
+    const ensureVisible = (path: string): boolean => {
+        const el = treeRef.current;
+        if (!el) return false;
+        const i = rowsRef.current.findIndex((r) => 'entry' in r && r.entry.path === path);
+        if (i < 0) return false;
+        const rowH = parseFloat(getComputedStyle(el).getPropertyValue('--row-h')) || 24;
+        const y = i * rowH;
+        if (y < el.scrollTop) el.scrollTop = y;
+        else if (y + rowH > el.scrollTop + el.clientHeight) el.scrollTop = y + rowH - el.clientHeight;
+        return true;
+    };
+    // Reveal-in-explorer and keyboard focus both land here. A reveal may arrive before the
+    // parent folders have loaded, so keep it pending until the row exists (never re-scroll later).
+    const pendingReveal = useRef<string | null>(null);
+    useEffect(() => {
+        pendingReveal.current = focusedPath;
+    }, [focusedPath]);
+    useEffect(() => {
+        const p = pendingReveal.current;
+        if (!p) return;
+        const raf = requestAnimationFrame(() => {
+            if (ensureVisible(p)) pendingReveal.current = null;
+        });
+        return () => cancelAnimationFrame(raf);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [focusedPath, rows]);
     const selSet = useMemo(() => new Set(selection), [selection]);
     const cutSet = useMemo(() => new Set(clipboard?.cut ? clipboard.paths : []), [clipboard]);
 
@@ -253,7 +318,7 @@ export function Explorer() {
             if (!p) return;
             select(p, e.shiftKey ? 'range' : 'replace', order);
             if (!e.shiftKey) useWorkspace.setState({ focused: p });
-            document.querySelector(`[data-explorer-path="${CSS.escape(p)}"]`)?.scrollIntoView({ block: 'nearest' });
+            ensureVisible(p);
         };
         switch (e.key) {
             case 'ArrowDown': e.preventDefault(); move(idx + 1); break;
@@ -334,7 +399,7 @@ export function Explorer() {
                     tabIndex={0}
                     aria-label="Files"
                     onKeyDown={onKeyDown}
-                    className={cn('group/tree min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-8 outline-none', rootDrop && 'bg-primary/10')}
+                    className={cn('group/tree min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-8 outline-none', rootDrop && 'bg-accent/40')}
                     onContextMenu={(e) => {
                         if (e.target === e.currentTarget) useWorkspace.setState({ focused: root, selection: [] });
                     }}
@@ -355,7 +420,8 @@ export function Explorer() {
                         void movePaths(JSON.parse(data), root, e.altKey || e.ctrlKey);
                     }}
                 >
-                    {rows.map((r) =>
+                    {win.top > 0 && <div style={{ height: win.top }} aria-hidden />}
+                    {rows.slice(win.start, win.end).map((r) =>
                         'entry' in r ? (
                             <TreeRow
                                 key={r.entry.path}
@@ -379,6 +445,7 @@ export function Explorer() {
                             />
                         ),
                     )}
+                    {win.bottom > 0 && <div style={{ height: win.bottom }} aria-hidden />}
                 </div>
             </ExplorerContextMenu>
         </div>
