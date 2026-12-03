@@ -42,7 +42,13 @@ export async function pickAndOpenFiles() {
 
 async function saveActive(saveAs = false) {
     const t = activeTab();
-    if (!t || !isTextKind(t.kind as ViewerKind)) return; // never "save" a viewer tab (bug B2)
+    if (!t) return;
+    if (t.kind === 'image') {
+        // The image viewer owns its edits; it saves (or no-ops when unchanged) itself.
+        window.dispatchEvent(new CustomEvent('qc:image-save', { detail: { path: t.path ?? undefined, saveAs } }));
+        return;
+    }
+    if (!isTextKind(t.kind as ViewerKind)) return; // never "save" other viewer tabs (bug B2)
     await saveDocument(t.key, { saveAs });
 }
 

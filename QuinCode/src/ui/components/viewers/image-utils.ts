@@ -149,3 +149,28 @@ export function toHex(r: number, g: number, b: number, a?: number): string {
     const h = (n: number) => n.toString(16).padStart(2, '0');
     return `#${h(r)}${h(g)}${h(b)}${a != null && a < 255 ? h(a) : ''}`;
 }
+
+/** Formats the editor can write back in place; others (GIF/BMP/ICO/TGA/AVIF…) are Save As only. */
+export function writableFormat(path: string): ExportFormat | null {
+    const ext = extname(path);
+    if (ext === 'png') return 'png';
+    if (ext === 'jpg' || ext === 'jpeg') return 'jpeg';
+    if (ext === 'webp') return 'webp';
+    return null;
+}
+
+/** Re-encodes `source` in the file's own format and overwrites it. */
+export async function saveImageInPlace(path: string, source: CanvasImageSource, width: number, height: number, quality?: number): Promise<void> {
+    const format = writableFormat(path);
+    if (!format) throw new Error(`Saving .${extname(path)} files is not supported — use Save As.`);
+    const blob = await encodeImage(source, width, height, format, quality);
+    await api.fs.writeBinary(path, new Uint8Array(await blob.arrayBuffer()));
+}
+
+/** Puts a PNG of `source` on the system clipboard. */
+export async function copyImageToClipboard(source: CanvasImageSource, width: number, height: number): Promise<void> {
+    if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) throw new Error('Copying images is not supported here.');
+    // Passing a promise keeps the user-activation window open while encoding large images.
+    const blob = canvasToBlob(imageToCanvas(source, width, height), 'image/png');
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+}
