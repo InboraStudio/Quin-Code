@@ -91,18 +91,35 @@ export class BinaryParser {
         try {
             const uint8Array = new Uint8Array(data);
 
-            // Parse using pe-library
-            const exe = NtExecutable.from(uint8Array);
+            // Parse using pe-library. It rejects images that carry a COFF symbol table (MinGW /
+            // Clang builds), so hand it a copy with the symbol-table pointer cleared.
+            let peInput = uint8Array;
+            const peOff = uint8Array.byteLength >= 64 ? new DataView(data).getUint32(0x3c, true) : 0;
+            if (peOff && peOff + 24 <= uint8Array.byteLength && new DataView(data).getUint32(peOff + 16, true) > 0) {
+                peInput = uint8Array.slice();
+                peInput.fill(0, peOff + 12, peOff + 20);
+            }
+            const exe = NtExecutable.from(peInput);
 
+            const sections = this.parseSections(exe);
+            // Long section names ("/4") point into the COFF string table that MinGW images keep.
+            if (peInput !== uint8Array) {
+                const dv = new DataView(data);
+                const strtab = dv.getUint32(peOff + 12, true) + dv.getUint32(peOff + 16, true) * 18;
+                for (const s of sections) {
+                    const n = /^\/(\d+)$/.exec(s.name);
+                    if (n && strtab + Number(n[1]) < uint8Array.byteLength) s.name = this.cString(uint8Array, strtab + Number(n[1]), 128) || s.name;
+                }
+            }
             const info: BinaryInfo = {
                 fileSize: data.byteLength,
                 format: this.detectPEFormat(exe),
                 architecture: this.getArchitecture(exe),
                 dosHeader: this.parseDOSHeader(exe),
                 ntHeaders: this.parseNtHeaders(exe),
-                sections: this.parseSections(exe),
-                imports: this.parseImports(exe),
-                exports: this.parseExports(exe),
+                sections,
+                imports: this.parseImports(uint8Array, sections),
+                exports: this.parseExports(uint8Array, sections),
                 entryPoint: exe.newHeader?.optionalHeader?.addressOfEntryPoint || 0
             };
 
@@ -280,11 +297,60 @@ export class BinaryParser {
         }
     }
 
-    private static parseImports(exe: NtExecutable): ImportInfo[] {
+    /** Data directory `index` of the optional header: { rva, size }. */
+    private static dataDirectory(b: Uint8Array, index: number): { rva: number; size: number; plus: boolean } {
+        const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+        const pe = dv.getUint32(0x3c, true);
+        const opt = pe + 24;
+        const plus = dv.getUint16(opt, true) === 0x20b;
+        const count = dv.getUint32(opt + (plus ? 108 : 92), true);
+        if (index >= count) return { rva: 0, size: 0, plus };
+        const at = opt + (plus ? 112 : 96) + index * 8;
+        return { rva: dv.getUint32(at, true), size: dv.getUint32(at + 4, true), plus };
+    }
+
+    private static rvaToOffset(sections: SectionInfo[], rva: number): number {
+        for (const s of sections) {
+            const size = Math.max(s.virtualSize, s.sizeOfRawData);
+            if (rva >= s.virtualAddress && rva < s.virtualAddress + size) {
+                const d = rva - s.virtualAddress;
+                return d < s.sizeOfRawData ? s.pointerToRawData + d : -1;
+            }
+        }
+        return -1;
+    }
+
+    private static cString(b: Uint8Array, off: number, max = 512): string {
+        if (off < 0) return '';
+        let e = off;
+        while (e < b.length && b[e] !== 0 && e - off < max) e++;
+        return new TextDecoder().decode(b.subarray(off, e));
+    }
+
+    private static parseImports(b: Uint8Array, sections: SectionInfo[]): ImportInfo[] {
         try {
+            const { rva, plus } = this.dataDirectory(b, 1);
+            if (!rva) return [];
+            const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
             const imports: ImportInfo[] = [];
-            // Simplified - in real implementation, would parse import directory table from sections
-            // For now, return empty array
+            let o = this.rvaToOffset(sections, rva);
+            for (let n = 0; o >= 0 && o + 20 <= b.length && n < 4096; n++, o += 20) {
+                const oft = dv.getUint32(o, true);
+                const nameRva = dv.getUint32(o + 12, true);
+                const ft = dv.getUint32(o + 16, true);
+                if (!nameRva && !ft) break;
+                const functions: string[] = [];
+                let t = this.rvaToOffset(sections, oft || ft);
+                const step = plus ? 8 : 4;
+                for (let i = 0; t >= 0 && t + step <= b.length && i < 65536; i++, t += step) {
+                    const lo = dv.getUint32(t, true);
+                    const hi = plus ? dv.getUint32(t + 4, true) : 0;
+                    if (!lo && !hi) break;
+                    const byOrdinal = plus ? (hi & 0x80000000) !== 0 : (lo & 0x80000000) !== 0;
+                    functions.push(byOrdinal ? `#${lo & 0xffff}` : this.cString(b, this.rvaToOffset(sections, lo & 0x7fffffff) + 2) || '?');
+                }
+                imports.push({ dll: this.cString(b, this.rvaToOffset(sections, nameRva)) || '?', functions });
+            }
             return imports;
         } catch (error) {
             console.warn('BinaryParser: Failed to parse imports:', error);
@@ -292,10 +358,29 @@ export class BinaryParser {
         }
     }
 
-    private static parseExports(exe: NtExecutable): ExportInfo[] {
+    private static parseExports(b: Uint8Array, sections: SectionInfo[]): ExportInfo[] {
         try {
-            // Simplified - in real implementation, would parse export directory table
-            return [];
+            const { rva, size } = this.dataDirectory(b, 0);
+            if (!rva) return [];
+            const o = this.rvaToOffset(sections, rva);
+            if (o < 0 || o + 40 > b.length) return [];
+            const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+            const base = dv.getUint32(o + 16, true);
+            const nFn = Math.min(dv.getUint32(o + 20, true), 65536);
+            const nNames = Math.min(dv.getUint32(o + 24, true), 65536);
+            const fns = this.rvaToOffset(sections, dv.getUint32(o + 28, true));
+            const names = this.rvaToOffset(sections, dv.getUint32(o + 32, true));
+            const ords = this.rvaToOffset(sections, dv.getUint32(o + 36, true));
+            const named = new Map<number, string>();
+            for (let i = 0; names >= 0 && ords >= 0 && i < nNames && ords + i * 2 + 2 <= b.length; i++) named.set(dv.getUint16(ords + i * 2, true), this.cString(b, this.rvaToOffset(sections, dv.getUint32(names + i * 4, true))));
+            const out: ExportInfo[] = [];
+            for (let i = 0; fns >= 0 && i < nFn && fns + i * 4 + 4 <= b.length; i++) {
+                const addr = dv.getUint32(fns + i * 4, true);
+                if (!addr) continue;
+                const forwarded = addr >= rva && addr < rva + size;
+                out.push({ name: (named.get(i) ?? `#${base + i}`) + (forwarded ? ` -> ${this.cString(b, this.rvaToOffset(sections, addr))}` : ''), ordinal: base + i, address: addr });
+            }
+            return out;
         } catch (error) {
             console.warn('BinaryParser: Failed to parse exports:', error);
             return [];

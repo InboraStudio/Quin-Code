@@ -1,15 +1,18 @@
 /**
  * Virtualised hex viewer: only the rows in view are rendered. Reads at most 16 MB.
- * A side panel shows format information (PE via BinaryParser, ELF, magic detection)
- * and a data inspector for the selected byte.
+ * Three resizable panes: hex dump | disassembly (CFG graph, listing, entropy overview) |
+ * format information (PE via BinaryParser, ELF, COFF objects, magic detection) with a data
+ * inspector. Selections are linked between the hex dump and the disassembly.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Binary, PanelRight } from 'lucide-react';
 import { Input } from '@/ui/components/ui/input';
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/ui/components/ui/resizable';
 import { api } from '@/ui/lib/api';
 import { cn } from '@/ui/lib/utils';
 import type { Tab } from '@/ui/store/editor';
-import { detectMagic, parseElf, type HeaderInfo } from './binary-formats';
+import { detectMagic, parseCoff, parseElf, type HeaderInfo } from './binary-formats';
+import { DisasmPane, type HexCursor } from './binary-graph';
 import { clamp, errorMessage, formatBytes, Spinner, StatusLine, ToolButton, Toolbar, ToolSep, ToolSpacer, useFileReload, ViewerMessage } from './shared';
 
 const MAX_BYTES = 16 * 1024 * 1024;
@@ -27,6 +30,13 @@ async function analyse(bytes: Uint8Array): Promise<HeaderInfo | null> {
             return parseElf(bytes);
         } catch (err) {
             return { format: 'ELF (malformed)', fields: [{ label: 'Error', value: errorMessage(err) }], tables: [] };
+        }
+    }
+    if (magic === 'COFF') {
+        try {
+            return parseCoff(bytes);
+        } catch (err) {
+            return { format: 'COFF object (malformed)', fields: [{ label: 'Error', value: errorMessage(err) }], tables: [] };
         }
     }
     if (magic === 'PE') {
@@ -74,14 +84,18 @@ async function analyse(bytes: Uint8Array): Promise<HeaderInfo | null> {
     return magic ? { format: magic, fields: [], tables: [] } : null;
 }
 
-export default function BinaryViewer({ tab }: { tab: Tab; visible: boolean }) {
+export default function BinaryViewer({ tab, visible }: { tab: Tab; visible: boolean }) {
     const path = tab.path!;
     const reload = useFileReload(path);
     const [bytes, setBytes] = useState<Uint8Array | null>(null);
     const [fileSize, setFileSize] = useState(0);
     const [error, setError] = useState<string | null>(null);
     const [header, setHeader] = useState<HeaderInfo | null>(null);
+    /** Selected byte range; `selected` is its first byte (the caret). */
     const [selected, setSelected] = useState<number | null>(null);
+    const [selLen, setSelLen] = useState(1);
+    const [cursor, setCursor] = useState<HexCursor | null>(null);
+    const cursorSeq = useRef(0);
     const [panel, setPanel] = useState(true);
     const [goto, setGoto] = useState('');
     const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -121,24 +135,32 @@ export default function BinaryViewer({ tab }: { tab: Tab; visible: boolean }) {
     const last = Math.min(rows, Math.ceil((scrollTop + viewH) / ROW_H) + OVERSCAN);
     const offsetDigits = Math.max(8, (bytes?.byteLength ?? 0).toString(16).length);
 
-    const jump = useCallback(
-        (offset: number) => {
+    /** Selects [offset, offset+length) and scrolls it into view. `source` says who asked. */
+    const select = useCallback(
+        (offset: number, length = 1, source: HexCursor['source'] = 'hex') => {
             const el = scrollRef.current;
-            if (!el || !bytes) return;
+            if (!bytes) return;
             const off = clamp(offset, 0, Math.max(0, bytes.byteLength - 1));
             setSelected(off);
-            const row = Math.floor(off / ROW);
-            const top = row * ROW_H;
-            if (top < el.scrollTop || top > el.scrollTop + el.clientHeight - ROW_H * 2) el.scrollTop = Math.max(0, top - el.clientHeight / 3);
+            setSelLen(Math.max(1, Math.min(length, bytes.byteLength - off)));
+            cursorSeq.current++;
+            setCursor({ offset: off, seq: cursorSeq.current, source });
+            if (!el) return;
+            const top = Math.floor(off / ROW) * ROW_H;
+            if (top < el.scrollTop || top > el.scrollTop + el.clientHeight - ROW_H * 2) {
+                const target = Math.max(0, top - el.clientHeight / 3);
+                el.scrollTo({ top: target, behavior: source === 'pane' && Math.abs(target - el.scrollTop) < el.clientHeight * 3 ? 'smooth' : 'auto' });
+            }
         },
         [bytes],
     );
+    const selectFromPane = useCallback((offset: number, length: number) => select(offset, length, 'pane'), [select]);
 
     const submitGoto = (e: React.FormEvent) => {
         e.preventDefault();
         const t = goto.trim().toLowerCase();
         const n = t.startsWith('0x') ? parseInt(t.slice(2), 16) : /[a-f]/.test(t) ? parseInt(t, 16) : parseInt(t, 10);
-        if (Number.isFinite(n)) jump(n);
+        if (Number.isFinite(n)) select(n);
     };
 
     const onKeyDown = (e: React.KeyboardEvent) => {
@@ -146,13 +168,14 @@ export default function BinaryViewer({ tab }: { tab: Tab; visible: boolean }) {
         const d: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -ROW, ArrowDown: ROW, PageUp: -ROW * 32, PageDown: ROW * 32 };
         if (e.key in d) {
             e.preventDefault();
-            jump(selected + d[e.key]);
+            select(selected + d[e.key]);
         }
     };
 
     const rowEls = useMemo(() => {
         if (!bytes) return null;
         const out: React.ReactNode[] = [];
+        const selEnd = selected == null ? -1 : selected + selLen;
         for (let r = first; r < last; r++) {
             const base = r * ROW;
             const end = Math.min(base + ROW, bytes.byteLength);
@@ -160,21 +183,23 @@ export default function BinaryViewer({ tab }: { tab: Tab; visible: boolean }) {
             const asciiCells: React.ReactNode[] = [];
             for (let i = base; i < base + ROW; i++) {
                 const inRange = i < end;
-                const sel = i === selected;
+                const inSel = selected != null && i >= selected && i < selEnd;
+                const caret = i === selected;
                 const v = inRange ? bytes[i] : 0;
+                const tone = inSel ? (caret ? 'bg-foreground/[0.16] text-foreground' : 'bg-accent text-foreground') : '';
                 hexCells.push(
-                    <span key={i} data-off={inRange ? i : undefined} className={cn('inline-block w-[2.6ch] text-center', (i - base) === 8 && 'ml-[1ch]', !inRange && 'invisible', v === 0 && !sel && 'text-muted-foreground/50', sel && 'rounded-sm bg-primary text-primary-foreground')}>
+                    <span key={i} data-off={inRange ? i : undefined} className={cn('inline-block w-[2.5ch] text-center', (i - base) === 8 && 'ml-[1ch]', !inRange && 'invisible', v === 0 && !inSel && 'text-muted-foreground/50', tone)}>
                         {HEX[v]}
                     </span>,
                 );
                 asciiCells.push(
-                    <span key={i} data-off={inRange ? i : undefined} className={cn('inline-block w-[1ch]', !inRange && 'invisible', ASCII[v] === '.' && !sel && 'text-muted-foreground/50', sel && 'bg-primary text-primary-foreground')}>
+                    <span key={i} data-off={inRange ? i : undefined} className={cn('inline-block w-[1ch]', !inRange && 'invisible', ASCII[v] === '.' && !inSel && 'text-muted-foreground/50', tone)}>
                         {ASCII[v]}
                     </span>,
                 );
             }
             out.push(
-                <div key={r} className="absolute flex h-[18px] items-center whitespace-pre hover:bg-accent/40" style={{ top: r * ROW_H }}>
+                <div key={r} className="absolute flex h-[18px] items-center whitespace-pre hover:bg-accent/30" style={{ top: r * ROW_H }}>
                     <span className="w-[calc(var(--od)*1ch+2ch)] pl-3 text-muted-foreground select-none">{base.toString(16).toUpperCase().padStart(offsetDigits, '0')}</span>
                     <span className="pr-4">{hexCells}</span>
                     <span className="border-l border-border/60 pr-4 pl-3">{asciiCells}</span>
@@ -182,13 +207,13 @@ export default function BinaryViewer({ tab }: { tab: Tab; visible: boolean }) {
             );
         }
         return out;
-    }, [bytes, first, last, selected, offsetDigits]);
+    }, [bytes, first, last, selected, selLen, offsetDigits]);
 
     if (error) return <ViewerMessage tone="error" icon={<Binary strokeWidth={1.5} />} title="Cannot read file" detail={error} />;
     if (!bytes) return <Spinner label="Reading file…" />;
 
     return (
-        <div className="flex h-full w-full flex-col outline-none" tabIndex={-1} onKeyDown={onKeyDown}>
+        <div className="flex h-full w-full flex-col outline-none" tabIndex={-1}>
             <Toolbar>
                 <form onSubmit={submitGoto} className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
                     <span>Go to offset</span>
@@ -201,29 +226,42 @@ export default function BinaryViewer({ tab }: { tab: Tab; visible: boolean }) {
                     <PanelRight />
                 </ToolButton>
             </Toolbar>
-            <div className="flex min-h-0 flex-1">
-                <div
-                    ref={scrollRef}
-                    className="relative min-w-0 flex-1 overflow-auto bg-editor font-mono text-[12px] leading-[18px]"
-                    style={{ ['--od' as string]: offsetDigits }}
-                    onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
-                    onMouseDown={(e) => {
-                        const off = (e.target as HTMLElement).dataset?.off;
-                        if (off != null) setSelected(Number(off));
-                    }}
-                >
-                    <div className="relative" style={{ height: rows * ROW_H + 8, minWidth: 'max-content' }}>
-                        {rowEls}
+            <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
+                <ResizablePanel id="hex" defaultSize={540} minSize={240} className="overflow-hidden">
+                    <div
+                        ref={scrollRef}
+                        className="relative h-full overflow-auto bg-editor font-mono text-[12px] leading-[18px] outline-none"
+                        style={{ ['--od' as string]: offsetDigits }}
+                        tabIndex={0}
+                        onKeyDown={onKeyDown}
+                        onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+                        onMouseDown={(e) => {
+                            const off = (e.target as HTMLElement).dataset?.off;
+                            if (off != null) select(Number(off));
+                        }}
+                    >
+                        <div className="relative" style={{ height: rows * ROW_H + 8, minWidth: 'max-content' }}>
+                            {rowEls}
+                        </div>
                     </div>
-                </div>
-                {panel && <InfoPanel header={header} bytes={bytes} selected={selected} />}
-            </div>
+                </ResizablePanel>
+                <ResizableHandle />
+                <ResizablePanel id="disasm" minSize={320} className="overflow-hidden">
+                    <DisasmPane path={path} reload={reload} bytes={bytes} fileSize={fileSize} visible={visible} cursor={cursor} onSelectRange={selectFromPane} />
+                </ResizablePanel>
+                {panel && <ResizableHandle />}
+                {panel && (
+                    <ResizablePanel id="info" defaultSize={280} minSize={220} maxSize="45%" className="overflow-hidden">
+                        <InfoPanel header={header} bytes={bytes} selected={selected} />
+                    </ResizablePanel>
+                )}
+            </ResizablePanelGroup>
             <StatusLine>
                 <span>{formatBytes(fileSize)}</span>
                 {fileSize > bytes.byteLength && <span className="text-warning">Showing first {formatBytes(bytes.byteLength)}</span>}
                 {selected != null && (
                     <span>
-                        Offset 0x{selected.toString(16).toUpperCase()} ({selected})
+                        Offset 0x{selected.toString(16).toUpperCase()} ({selected}){selLen > 1 ? ` · ${selLen} bytes` : ''}
                     </span>
                 )}
             </StatusLine>
@@ -246,7 +284,7 @@ function InfoPanel({ header, bytes, selected }: { header: HeaderInfo | null; byt
     }, [bytes, selected]);
 
     return (
-        <aside className="flex w-80 shrink-0 flex-col overflow-y-auto border-l border-border/60 bg-panel text-[12px]">
+        <aside className="flex h-full flex-col overflow-y-auto bg-panel text-[12px]">
             <Section title="Format">
                 <div className="px-3 pb-2 font-medium">{header?.format ?? 'Unknown'}</div>
                 {header?.fields.map((f) => (

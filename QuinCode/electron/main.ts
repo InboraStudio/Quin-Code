@@ -14,6 +14,7 @@ import { registerAppIpc } from './ipc/app';
 import { registerFsIpc } from './ipc/fs';
 import { registerSearchIpc } from './ipc/search';
 import { registerTerminalIpc } from './ipc/terminal';
+import { registerDisasmIpc } from './ipc/disasm';
 
 // ---------------- single instance (bug A10: losing instance exits immediately) ----------------
 if (!app.requestSingleInstanceLock()) {
@@ -77,6 +78,7 @@ function bootstrap(): void {
         registerFsIpc();
         registerSearchIpc();
         registerTerminalIpc();
+        registerDisasmIpc();
         buildMenu();
 
         ready = true;

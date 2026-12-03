@@ -1,6 +1,7 @@
 /**
- * Lightweight binary format detection and an ELF header/section parser
- * (PE goes through `BinaryParser` from src/utils/binary-parser.ts).
+ * Lightweight binary format detection, an ELF header/section parser and a COFF object parser
+ * (regular, /bigobj and LTCG anonymous objects). PE goes through `BinaryParser`
+ * from src/utils/binary-parser.ts.
  */
 
 export interface Field {
@@ -27,6 +28,7 @@ export function detectMagic(b: Uint8Array): string | null {
     if (b.length < 4) return null;
     if (b[0] === 0x7f && s(1, 'ELF')) return 'ELF';
     if (s(0, 'MZ')) return 'PE';
+    if (isCoffObject(b)) return 'COFF';
     const be = (b[0] << 24) | (b[1] << 16) | (b[2] << 8) | b[3];
     if ([0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe].includes(be >>> 0)) return 'Mach-O executable';
     if (be >>> 0 === 0xcafebabe) return b[7] > 40 ? 'Java class file' : 'Mach-O universal binary';
@@ -121,4 +123,116 @@ export function parseElf(b: Uint8Array): HeaderInfo {
         tables.push({ title: 'Sections', columns: ['Name', 'Type', 'Address', 'Offset', 'Size', 'Flags'], rows });
     }
     return { format: 'ELF', fields, tables };
+}
+
+// ------------------------------------------------------------------ COFF objects (.obj / .iobj)
+
+export const COFF_MACHINES: Record<number, string> = {
+    0x14c: 'x86', 0x8664: 'x64', 0x1c0: 'ARM', 0x1c2: 'ARM Thumb', 0x1c4: 'ARMv7', 0xaa64: 'ARM64', 0xa641: 'ARM64EC', 0xa64e: 'ARM64X', 0x200: 'IA-64', 0x5064: 'RISC-V 64', 0xebc: 'EFI byte code',
+};
+/** {D1BAA1C7-BAEE-4BA9-AF20-FAF66AA4DCB8} in on-disk order. */
+const BIGOBJ_CLSID = [0xc7, 0xa1, 0xba, 0xd1, 0xee, 0xba, 0xa9, 0x4b, 0xaf, 0x20, 0xfa, 0xf6, 0x6a, 0xa4, 0xdc, 0xb8];
+
+const le16 = (b: Uint8Array, o: number) => (o + 2 <= b.length ? b[o] | (b[o + 1] << 8) : 0);
+const le32 = (b: Uint8Array, o: number) => (o + 4 <= b.length ? (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0 : 0);
+
+export function isCoffObject(b: Uint8Array): boolean {
+    if (b.length < 20) return false;
+    if (le16(b, 0) === 0 && le16(b, 2) === 0xffff) return !!COFF_MACHINES[le16(b, 6)] || le16(b, 6) === 0;
+    const machine = le16(b, 0);
+    const nsec = le16(b, 2);
+    const symPtr = le32(b, 8);
+    return !!COFF_MACHINES[machine] && nsec > 0 && nsec <= 4096 && le16(b, 16) === 0 && 20 + nsec * 40 <= b.length && symPtr <= b.length;
+}
+
+const SCN_FLAGS: [number, string][] = [
+    [0x20, 'CODE'], [0x40, 'IDATA'], [0x80, 'UDATA'], [0x200, 'INFO'], [0x800, 'REMOVE'], [0x1000, 'COMDAT'], [0x02000000, 'DISCARD'], [0x20000000, 'X'], [0x40000000, 'R'], [0x80000000, 'W'],
+];
+const SYM_CLASS: Record<number, string> = { 2: 'external', 3: 'static', 6: 'label', 101: 'function', 103: 'file', 105: 'weak' };
+
+export function parseCoff(b: Uint8Array): HeaderInfo {
+    const anon = le16(b, 0) === 0 && le16(b, 2) === 0xffff;
+    const big = anon && le16(b, 4) >= 2 && BIGOBJ_CLSID.every((v, i) => b[12 + i] === v);
+    if (anon && !big) {
+        const version = le16(b, 4);
+        const machine = le16(b, 6);
+        const guid = Array.from(b.subarray(12, 28), (x) => x.toString(16).padStart(2, '0')).join('');
+        return {
+            format: version === 0 ? 'COFF import library member' : 'COFF anonymous object (LTCG / /GL)',
+            fields: [
+                { label: 'Machine', value: COFF_MACHINES[machine] ?? hex(machine) },
+                { label: 'Version', value: String(version) },
+                { label: 'Timestamp', value: new Date(le32(b, 8) * 1000).toISOString() },
+                ...(version ? [{ label: 'Class ID', value: guid }, { label: 'Data size', value: String(le32(b, 28)) }] : []),
+                { label: 'Note', value: version ? 'Contains compiler IR (link-time code generation), not machine code.' : 'Import descriptor, no code.' },
+            ],
+            tables: [],
+        };
+    }
+    const machine = big ? le16(b, 6) : le16(b, 0);
+    const nsec = big ? le32(b, 44) : le16(b, 2);
+    const stamp = big ? le32(b, 8) : le32(b, 4);
+    const symPtr = big ? le32(b, 48) : le32(b, 8);
+    const nsym = big ? le32(b, 52) : le32(b, 12);
+    const hdr = big ? 56 : 20;
+    const symSize = big ? 20 : 18;
+    const strtab = symPtr ? symPtr + nsym * symSize : 0;
+    const cstr = (o: number, max = 256) => {
+        let e = o;
+        while (e < b.length && b[e] !== 0 && e - o < max) e++;
+        return new TextDecoder().decode(b.subarray(o, e));
+    };
+    const fixed = (o: number) => {
+        let e = o;
+        while (e < o + 8 && b[e] !== 0) e++;
+        return new TextDecoder().decode(b.subarray(o, e));
+    };
+    const secNames: string[] = [];
+    const secRows: string[][] = [];
+    for (let i = 0; i < Math.min(nsec, 4096); i++) {
+        const o = hdr + i * 40;
+        if (o + 40 > b.length) break;
+        let name = fixed(o);
+        if (name.startsWith('/') && strtab) name = cstr(strtab + parseInt(name.slice(1), 10)) || name;
+        secNames.push(name);
+        const flags = le32(b, o + 36);
+        const align = (flags >> 20) & 0xf;
+        const fl = SCN_FLAGS.filter(([m]) => flags & m).map(([, n]) => n);
+        if (align) fl.push(`align ${1 << (align - 1)}`);
+        secRows.push([name, hex(le32(b, o + 16)), hex(le32(b, o + 20)), String(le16(b, o + 32)), fl.join(' ')]);
+    }
+    const symRows: string[][] = [];
+    let functions = 0;
+    if (symPtr && symPtr + Math.min(nsym, 200000) * symSize <= b.length) {
+        for (let i = 0; i < Math.min(nsym, 200000); i++) {
+            const o = symPtr + i * symSize;
+            const name = le32(b, o) === 0 ? cstr(strtab + le32(b, o + 4), 512) : fixed(o);
+            const value = le32(b, o + 8);
+            const sec = big ? le32(b, o + 12) | 0 : (le16(b, o + 12) << 16) >> 16;
+            const tOff = big ? 16 : 14;
+            const type = le16(b, o + tOff);
+            const cls = b[o + tOff + 2];
+            const aux = b[o + tOff + 3];
+            i += aux;
+            if (cls === 103 || (cls === 3 && value === 0 && aux > 0 && name === secNames[sec - 1])) continue; // file + section symbols
+            const isFn = (type & 0xf0) === 0x20;
+            if (isFn) functions++;
+            if (symRows.length < 2000) symRows.push([name, hex(value), sec > 0 ? (secNames[sec - 1] ?? String(sec)) : sec === 0 ? 'UNDEF' : sec === -1 ? 'ABS' : 'DEBUG', isFn ? 'function' : (SYM_CLASS[cls] ?? String(cls))]);
+        }
+    }
+    return {
+        format: `COFF object${big ? ' (bigobj)' : ''}`,
+        fields: [
+            { label: 'Machine', value: COFF_MACHINES[machine] ?? hex(machine) },
+            { label: 'Sections', value: String(nsec) },
+            { label: 'Symbols', value: String(nsym) },
+            { label: 'Functions', value: String(functions) },
+            { label: 'Timestamp', value: stamp ? new Date(stamp * 1000).toISOString() : '—' },
+            ...(big ? [] : [{ label: 'Characteristics', value: hex(le16(b, 18)) }]),
+        ],
+        tables: [
+            { title: 'Sections', columns: ['Name', 'RawSize', 'Offset', 'Relocs', 'Flags'], rows: secRows },
+            ...(symRows.length ? [{ title: 'Symbols', columns: ['Name', 'Value', 'Section', 'Kind'], rows: symRows }] : []),
+        ],
+    };
 }

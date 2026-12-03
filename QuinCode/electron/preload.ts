@@ -124,6 +124,10 @@ const api = {
         onData: (cb: (e: { id: string; data: string }) => void) => on('terminal:data', cb),
         onExit: (cb: (e: { id: string; code?: number }) => void) => on('terminal:exit', cb),
     },
+    disasm: {
+        analyze: (p: string) => invoke('disasm:analyze', p),
+        function: (p: string, address: number) => invoke('disasm:function', p, address),
+    },
     discord: {
         enable: () => invoke('discord:enable'),
         disable: () => invoke('discord:disable'),

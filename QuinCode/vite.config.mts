@@ -68,7 +68,7 @@ export default defineConfig({
                     build: {
                         outDir: 'dist-electron',
                         rollupOptions: {
-                            external: ['electron', 'discord-rpc', 'node-pty', 'bufferutil', 'utf-8-validate']
+                            external: ['electron', 'discord-rpc', 'node-pty', 'bufferutil', 'utf-8-validate', 'iced-x86']
                         }
                     }
                 }

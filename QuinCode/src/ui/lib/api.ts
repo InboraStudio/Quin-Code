@@ -79,6 +79,10 @@ export interface ShellInfo {
     args: string[];
 }
 
+// Disassembly service (main process, iced-x86). Types are shared with electron/disasm.
+import type { DisasmAnalysis, DisasmFunctionGraph } from '../../../electron/disasm/types';
+export type { DisasmAnalysis, DisasmArch, DisasmBlock, DisasmEdge, DisasmFunction, DisasmFunctionGraph, DisasmInstruction, DisasmSection, EdgeKind, InstructionKind } from '../../../electron/disasm/types';
+
 export type DiscordStatus = 'disabled' | 'connecting' | 'connected' | 'unavailable';
 
 export interface QuinAPI {
@@ -168,6 +172,10 @@ export interface QuinAPI {
         kill(id: string): Promise<void>;
         onData(cb: (e: { id: string; data: string }) => void): Unsubscribe;
         onExit(cb: (e: { id: string; code?: number }) => void): Unsubscribe;
+    };
+    disasm: {
+        analyze(p: string): Promise<DisasmAnalysis>;
+        function(p: string, address: number): Promise<DisasmFunctionGraph>;
     };
     discord: {
         enable(): Promise<DiscordStatus>;

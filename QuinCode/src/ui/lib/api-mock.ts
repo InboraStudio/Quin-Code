@@ -18,6 +18,15 @@ async function fetchFixture(p: string): Promise<Uint8Array> {
     return new Uint8Array(await res.arrayBuffer());
 }
 
+/** Browser preview: precomputed disassembly (written next to a fixture as `<file>.disasm.json`). */
+const disasmFixtures = new Map<string, Promise<{ analysis: unknown; graphs: Record<string, unknown> } | null>>();
+function disasmFixture(p: string) {
+    if (!isFixture(p)) return Promise.resolve(null);
+    if (!disasmFixtures.has(p)) disasmFixtures.set(p, fetch(`/@fs${p}.disasm.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+    return disasmFixtures.get(p)!;
+}
+const DISASM_UNAVAILABLE = 'Disassembly runs in the desktop app (not available in the browser preview).';
+
 const SEED: Record<string, string> = {
     'README.md': '# Space Shooter\n\nA tiny demo project used by the **QuinCode** browser preview.\n\n- `src/` game code\n- `assets/` sprites, models, audio\n- `shaders/` GLSL effects\n',
     'package.json': '{\n  "name": "space-shooter",\n  "version": "0.1.0",\n  "scripts": { "dev": "vite" }\n}\n',
@@ -234,6 +243,10 @@ export function createMockApi(): QuinAPI {
             kill: async (id) => { termLines.delete(id); },
             onData: (cb) => { termData.add(cb); return () => termData.delete(cb); },
             onExit: noop,
+        },
+        disasm: {
+            analyze: async (p) => ((await disasmFixture(p))?.analysis as never) ?? { ok: false, format: null, reason: DISASM_UNAVAILABLE },
+            function: async (p, address) => ((await disasmFixture(p))?.graphs[address] as never) ?? { ok: false, address, reason: DISASM_UNAVAILABLE },
         },
         discord: {
             enable: async () => 'unavailable',
