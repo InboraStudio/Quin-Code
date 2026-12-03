@@ -3,6 +3,7 @@
  * launch requests (CLI / protocol / second instance), OS drag & drop, Discord presence.
  */
 import { api, LaunchRequest } from './lib/api';
+import { buildPresence, usePresence } from './lib/discord-presence';
 import { setPlatform } from './lib/platform';
 import { flushSettings, getSetting, useSettings } from './store/settings';
 import { ACCENT_COLORS } from './settings/schema';
@@ -61,9 +62,12 @@ function installDiscord() {
     const update = () => {
         if (!getSetting('integrations.discord.enabled')) return;
         const tab = activeTab();
-        const activity: Record<string, string> = {};
-        if (getSetting('integrations.discord.showFile') && tab) activity.details = `Editing ${tab.title}`;
-        if (getSetting('integrations.discord.showWorkspace') && useWorkspace.getState().root) activity.state = `In ${useWorkspace.getState().name}`;
+        const ws = useWorkspace.getState();
+        const activity = buildPresence(tab, {
+            showFile: !!getSetting('integrations.discord.showFile'),
+            workspace: getSetting('integrations.discord.showWorkspace') && ws.root ? ws.name : null,
+            activity: tab && getSetting('integrations.discord.showActivity') ? (usePresence.getState().byTab[tab.key] ?? null) : null,
+        });
         const sig = JSON.stringify(activity);
         if (sig !== last) {
             last = sig;
@@ -80,6 +84,7 @@ function installDiscord() {
         else update();
     });
     useEditor.subscribe(update);
+    usePresence.subscribe(update);
     useWorkspace.subscribe((s, p) => s.root !== p.root && update());
 }
 

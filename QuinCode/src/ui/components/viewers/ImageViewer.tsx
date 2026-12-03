@@ -57,6 +57,7 @@ import type { OcrEngine, OcrWord } from './image-ocr';
 import { opaqueBounds } from './image-tools';
 import { SpriteSheetPanel, useSpriteSheet } from './SpriteSheetPanel';
 import { ZoomControls, CheckerToggle, PixelatedToggle } from './ZoomControls';
+import { reportPresence } from '@/ui/lib/discord-presence';
 import { copyText, errorMessage, formatBytes, Spinner, StatusLine, ToolButton, Toolbar, ToolSep, ToolSpacer, useFileReload, ViewerMessage } from './shared';
 
 interface Pick {
@@ -109,6 +110,23 @@ export default function ImageViewer({ tab, visible }: { tab: Tab; visible: boole
     const [spaceDown, setSpaceDown] = useState(false);
     const [tool, setToolState] = useState<ToolId>(resumed?.tool ?? 'brush');
     const editModeRef = useRef(editMode);
+
+    // Discord presence: what the editor is doing right now.
+    useEffect(() => {
+        if (!visible) return;
+        const TOOL: Record<ToolId, string> = {
+            move: 'Editing', select: 'Selecting', brush: 'Painting', pencil: 'Drawing', eraser: 'Erasing', fill: 'Filling',
+            eyedropper: 'Picking colours', shape: 'Drawing shapes', text: 'Adding text', crop: 'Cropping', redact: 'Redacting',
+        };
+        const text =
+            panel === 'ocr' ? 'Copying text from the image'
+            : panel === 'adjust' ? 'Adjusting colours'
+            : spriteMode ? 'Slicing a sprite sheet'
+            : editMode ? TOOL[tool]
+            : width ? `Viewing · ${width}×${height}` : null;
+        reportPresence(tab.key, text);
+    }, [tab.key, visible, panel, spriteMode, editMode, tool, width, height]);
+    useEffect(() => () => reportPresence(tab.key, null), [tab.key]);
     editModeRef.current = editMode;
     const toolRef = useRef(tool);
     toolRef.current = tool;

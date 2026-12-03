@@ -199,6 +199,7 @@ const S: SettingDef[] = [
     // ---------------- Integrations ----------------
     { key: 'integrations.discord.enabled', category: 'integrations', label: 'Discord Rich Presence', description: 'Show what you are working on in your Discord status. Off by default; nothing is sent unless enabled.', type: 'boolean', default: false },
     { key: 'integrations.discord.showFile', category: 'integrations', label: 'Show file name', type: 'boolean', default: true, visibleIf: (get) => !!get('integrations.discord.enabled') },
+    { key: 'integrations.discord.showActivity', category: 'integrations', label: 'Show what you are doing', description: 'Viewer details such as the image tool in use or the function open in the binary viewer.', type: 'boolean', default: true, visibleIf: (get) => !!get('integrations.discord.enabled') },
     { key: 'integrations.discord.showWorkspace', category: 'integrations', label: 'Show project name', type: 'boolean', default: true, visibleIf: (get) => !!get('integrations.discord.enabled') },
 
     // ---------------- Keybindings (UI is custom) ----------------

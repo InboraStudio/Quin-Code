@@ -65,6 +65,8 @@ export class DiscordManager {
         this.wanted = false;
         if (this.retryTimer) clearTimeout(this.retryTimer);
         this.retryTimer = null;
+        if (this.flushTimer) clearTimeout(this.flushTimer);
+        this.flushTimer = null;
         this.destroyClient();
         this.setStatus('disabled');
     }
@@ -97,7 +99,7 @@ export class DiscordManager {
             }
             this.retryDelay = 5000;
             this.setStatus('connected');
-            if (this.lastActivity) await this.setActivity(this.lastActivity);
+            if (this.lastActivity) await this.flush();
         } catch {
             if (this.client === client) this.client = null;
             client.removeAllListeners();
@@ -107,9 +109,28 @@ export class DiscordManager {
         }
     }
 
+    private flushTimer: NodeJS.Timeout | null = null;
+    private lastSent = 0;
+
+    /**
+     * Discord rate-limits presence updates (about 5 per 20 s), and the binary or image
+     * viewers can report a new activity on every click, so updates are coalesced.
+     */
     async setActivity(activity: DiscordActivity | null): Promise<void> {
-        this.lastActivity = activity;
+        this.lastActivity = activity ? sanitize(activity) : null;
+        if (this.flushTimer) return;
+        const wait = Math.max(0, this.lastSent + MIN_INTERVAL - Date.now());
+        if (wait === 0) return this.flush();
+        this.flushTimer = setTimeout(() => {
+            this.flushTimer = null;
+            void this.flush();
+        }, wait);
+    }
+
+    private async flush(): Promise<void> {
         if (!this.client || this.status !== 'connected') return;
+        this.lastSent = Date.now();
+        const activity = this.lastActivity;
         try {
             if (!activity) await this.client.clearActivity();
             else await this.client.setActivity({ ...activity, startTimestamp: this.startTimestamp, instance: false });
@@ -119,6 +140,27 @@ export class DiscordManager {
             this.scheduleRetry();
         }
     }
+}
+
+const MIN_INTERVAL = 4000;
+
+/** Discord wants 2–128 characters per text field; image keys are short names or https URLs. */
+function sanitize(a: DiscordActivity): DiscordActivity {
+    const text = (v: unknown) => {
+        if (typeof v !== 'string') return undefined;
+        const t = v.trim();
+        if (!t) return undefined;
+        return t.length < 2 ? t.padEnd(2, ' ') : t.length > 128 ? `${t.slice(0, 127)}…` : t;
+    };
+    const image = (v: unknown) => (typeof v === 'string' && (/^[a-z0-9_]{1,64}$/i.test(v) || (/^https:\/\//.test(v) && v.length <= 300)) ? v : undefined);
+    return {
+        details: text(a.details),
+        state: text(a.state),
+        largeImageKey: image(a.largeImageKey),
+        largeImageText: text(a.largeImageText),
+        smallImageKey: image(a.smallImageKey),
+        smallImageText: text(a.smallImageText),
+    };
 }
 
 export const discord = new DiscordManager(DISCORD_CLIENT_ID);

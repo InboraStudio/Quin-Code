@@ -122,7 +122,7 @@ export interface QuinAPI {
         readDir(dir: string): Promise<DirEntry[]>;
         stat(p: string): Promise<{ exists: boolean; isDirectory: boolean; size: number; mtime: number }>;
         readText(p: string, opts?: { force?: boolean; limit?: number }): Promise<ReadTextResult>;
-        readBinary(p: string, opts?: { limit?: number }): Promise<Uint8Array>;
+        readBinary(p: string, opts?: { limit?: number; head?: boolean }): Promise<Uint8Array>;
         writeText(p: string, content: string, opts?: { eol?: 'LF' | 'CRLF'; bom?: boolean }): Promise<{ mtime: number; size: number }>;
         writeBinary(p: string, data: Uint8Array | ArrayBuffer): Promise<{ size: number }>;
         writeDataUrl(p: string, dataUrl: string): Promise<void>;
@@ -187,7 +187,7 @@ export interface QuinAPI {
         enable(): Promise<DiscordStatus>;
         disable(): Promise<void>;
         status(): Promise<DiscordStatus>;
-        setActivity(activity: Record<string, string> | null): Promise<void>;
+        setActivity(activity: Record<string, string | undefined> | null): Promise<void>;
         onStatus(cb: (status: DiscordStatus) => void): Unsubscribe;
     };
 }

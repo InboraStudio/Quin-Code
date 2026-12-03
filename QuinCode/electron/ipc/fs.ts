@@ -62,12 +62,26 @@ function looksBinary(buf: Buffer): boolean {
     return false;
 }
 
+/** The first `bytes` bytes of a file, without reading the rest. */
+async function readHead(filePath: string, bytes: number): Promise<Buffer> {
+    const fh = await fs.promises.open(filePath, 'r');
+    try {
+        const buf = Buffer.alloc(bytes);
+        const { bytesRead } = await fh.read(buf, 0, bytes, 0);
+        return buf.subarray(0, bytesRead);
+    } finally {
+        await fh.close();
+    }
+}
+
 async function readText(filePath: string, opts?: { force?: boolean; limit?: number }) {
     const stat = await fs.promises.stat(filePath);
     if (stat.isDirectory()) throw new Error('Is a directory');
     const limit = Math.min(opts?.limit ?? TEXT_LIMIT, TEXT_LIMIT);
     if (stat.size > limit && !opts?.force) {
-        return { ok: false as const, reason: 'too-large' as const, size: stat.size };
+        // A big binary (driver, game pack…) should open in the hex viewer, not ask "open anyway?".
+        const head = await readHead(filePath, 8000);
+        return { ok: false as const, reason: looksBinary(head) ? ('binary' as const) : ('too-large' as const), size: stat.size };
     }
     let buf = await fs.promises.readFile(filePath);
     if (!opts?.force && looksBinary(buf)) return { ok: false as const, reason: 'binary' as const, size: stat.size };
@@ -237,12 +251,13 @@ export function registerFsIpc(): void {
         }
     });
     ipcMain.handle('fs:readText', (_e, p: string, opts?: { force?: boolean; limit?: number }) => readText(guard(p), opts));
-    ipcMain.handle('fs:readBinary', async (_e, p: string, opts?: { limit?: number }) => {
+    ipcMain.handle('fs:readBinary', async (_e, p: string, opts?: { limit?: number; head?: boolean }) => {
         const file = guard(p);
         const stat = await fs.promises.stat(file);
         const limit = Math.min(opts?.limit ?? BINARY_LIMIT, BINARY_LIMIT);
-        if (stat.size > limit) throw new Error(`File is too large (${Math.round(stat.size / 1048576)} MB)`);
-        const buf = await fs.promises.readFile(file);
+        // head: return the first `limit` bytes of a bigger file instead of refusing it.
+        if (stat.size > limit && !opts?.head) throw new Error(`File is too large (${Math.round(stat.size / 1048576)} MB)`);
+        const buf = stat.size > limit ? await readHead(file, limit) : await fs.promises.readFile(file);
         // Structured clone transfers typed arrays efficiently (bug C16).
         return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
     });

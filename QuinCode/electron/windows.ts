@@ -69,7 +69,8 @@ export function createWindow(launch: LaunchRequest | null = null): WindowContext
         // The app draws its own menus; the native menu only provides shortcuts/roles.
         autoHideMenuBar: true,
         ...(isMac ? { trafficLightPosition: { x: 14, y: 13 } } : { titleBarOverlay: titleBarOverlayFor('dark') }),
-        icon: path.join(__dirname, '../public/icon.png'),
+        // Vite copies public/ into dist/, which is what ships inside the asar.
+        icon: path.join(__dirname, app.isPackaged ? '../dist/icon.png' : '../public/icon.png'),
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             contextIsolation: true,

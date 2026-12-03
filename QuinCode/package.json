@@ -3,7 +3,9 @@
   "version": "2.0.0",
   "description": "QuinCode - an all-in-one game development code editor",
   "main": "dist-electron/main.js",
-  "author": "Inbora Studio",
+  "author": {
+    "name": "Inbora Studio"
+  },
   "license": "MIT",
   "scripts": {
     "dev": "vite",
@@ -16,7 +18,8 @@
     "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
     "electron:build": "npm run build:native && npm run typecheck && vite build && electron-builder",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
-    "postinstall": "electron-builder install-app-deps"
+    "postinstall": "electron-builder install-app-deps",
+    "dist:win:linux": "vite build && ELECTRON_BUILDER_WINE_TOOLSET_DIR=\"$PWD/scripts/cross-wine\" electron-builder --win --x64 -c.npmRebuild=false"
   },
   "dependencies": {
     "bufferutil": "^4.0.9",
@@ -140,15 +143,40 @@
       }
     ],
     "win": {
-      "target": "nsis",
-      "icon": "public/icon.ico"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "legalTrademarks": "QuinCode is a product of Inbora Studio"
     },
     "nsis": {
-      "installerIcon": "public/icon.ico",
-      "uninstallerIcon": "public/icon.ico",
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "QuinCode"
+      "shortcutName": "QuinCode",
+      "menuCategory": "Inbora Studio",
+      "uninstallDisplayName": "QuinCode",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "QuinCode-Setup-${version}.${ext}",
+      "include": "build/installer.nsh"
     },
     "fileAssociations": [
       {
@@ -199,7 +227,7 @@
         "name": "Source Code File",
         "description": "Open with QuinCode",
         "role": "Editor",
-        "icon": "public/icon.ico"
+        "icon": "build/icon.ico"
       }
     ],
     "mac": {
@@ -207,7 +235,7 @@
         "dmg",
         "zip"
       ],
-      "icon": "public/icon.png",
+      "icon": "build/icon.png",
       "category": "public.app-category.developer-tools"
     },
     "linux": {
@@ -215,8 +243,10 @@
         "AppImage",
         "deb"
       ],
-      "icon": "public/icon.png",
-      "category": "Development"
+      "icon": "build/icon.png",
+      "category": "Development",
+      "maintainer": "Inbora Studio",
+      "vendor": "Inbora Studio"
     },
     "protocols": [
       {
@@ -225,6 +255,8 @@
           "quincode"
         ]
       }
-    ]
+    ],
+    "copyright": "Copyright © 2026 Inbora Studio",
+    "publish": null
   }
 }

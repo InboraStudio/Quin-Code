@@ -16,7 +16,8 @@ import { DisasmPane, type HexCursor } from './binary-graph';
 import { StructInspector } from './binary-struct-view';
 import { clamp, errorMessage, formatBytes, Spinner, StatusLine, ToolButton, Toolbar, ToolSep, ToolSpacer, useFileReload, ViewerMessage } from './shared';
 
-const MAX_BYTES = 16 * 1024 * 1024;
+/** The hex view is virtualised, so whole files load; past this only the start is shown. */
+const MAX_BYTES = 512 * 1024 * 1024;
 const ROW = 16;
 const ROW_H = 18;
 const OVERSCAN = 12;
@@ -112,7 +113,7 @@ export default function BinaryViewer({ tab, visible }: { tab: Tab; visible: bool
         setHeader(null);
         (async () => {
             const st = await api.fs.stat(path).catch(() => null);
-            const data = await api.fs.readBinary(path, { limit: MAX_BYTES });
+            const data = await api.fs.readBinary(path, { limit: MAX_BYTES, head: true });
             if (!alive) return;
             const view = data.byteLength > MAX_BYTES ? data.subarray(0, MAX_BYTES) : data;
             setFileSize(st?.size ?? data.byteLength);

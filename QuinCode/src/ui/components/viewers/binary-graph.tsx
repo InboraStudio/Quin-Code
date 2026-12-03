@@ -16,6 +16,7 @@ import { OverviewView } from './binary-overview';
 import { PromptBar, XrefPanel } from './binary-overlays';
 import { PseudoView, pseudoText } from './binary-pseudo';
 import { errorMessage, Spinner, ToolButton } from './shared';
+import { reportPresence } from '@/ui/lib/discord-presence';
 
 export interface HexCursor {
     offset: number;
@@ -494,6 +495,15 @@ export function DisasmPane({
 
     const sections = useMemo(() => ok?.sections ?? (analysis && !analysis.ok ? (analysis.sections ?? []) : []), [ok, analysis]);
     const currentFn = current != null ? fnByAddr.get(current) : undefined;
+
+    // Discord presence: "Pseudocode · DriverEntry".
+    const fnLabel = currentFn ? (notes.names[String(currentFn.address)] ?? currentFn.name) : null;
+    useEffect(() => {
+        if (!visible) return;
+        const view = { graph: 'Control-flow graph', listing: 'Disassembly', pseudo: 'Pseudocode', overview: 'Overview', info: 'Headers & imports' }[mode];
+        reportPresence(path, isCode(mode) && fnLabel ? `${view} · ${fnLabel}` : view);
+    }, [path, mode, fnLabel, visible]);
+    useEffect(() => () => reportPresence(path, null), [path]);
     const codeAvailable = !!ok && ok.functions.length > 0;
     const infoAvailable = !!analysis && (analysis.ok || !!analysis.format);
     const effectiveMode: Mode = isCode(mode) && !codeAvailable ? 'overview' : mode === 'info' && !infoAvailable ? 'overview' : mode;

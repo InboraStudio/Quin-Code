@@ -1,0 +1,27 @@
+#!/usr/bin/env node
+/*
+ * Stand-in for Wine when building the Windows installer on Linux.
+ *
+ * electron-builder only runs Wine for one step: it launches the first-pass NSIS installer
+ * so that it writes out the uninstaller. electron-builder ships a reader that extracts the
+ * uninstaller from the installer directly, so this script does that instead of running it.
+ *
+ * Used by `npm run dist:win:linux` through ELECTRON_BUILDER_WINE_TOOLSET_DIR.
+ */
+const path = require('path');
+
+const installer = process.argv[2];
+if (!installer || !/\.exe$/i.test(installer) || process.env.__COMPAT_LAYER !== 'RunAsInvoker') {
+    console.error(`cross-wine: unsupported call: ${process.argv.slice(2).join(' ')}`);
+    process.exit(1);
+}
+// Same name electron-builder's NsisTarget expects ("<installer>.__uninstaller.exe").
+const out = path.join(path.dirname(installer), `${path.basename(installer, 'exe')}__uninstaller.exe`);
+const { UninstallerReader } = require(require.resolve('app-builder-lib/out/targets/nsis/nsisUtil', { paths: [process.cwd()] }));
+UninstallerReader.exec(installer, out).then(
+    () => process.exit(0),
+    (err) => {
+        console.error(`cross-wine: ${err.message}`);
+        process.exit(1);
+    },
+);

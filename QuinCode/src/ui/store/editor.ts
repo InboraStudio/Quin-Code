@@ -147,7 +147,7 @@ export function openFile(path: string, opts: OpenOptions = {}): Promise<Tab | nu
 async function sniffKind(path: string, kind: ViewerKind): Promise<ViewerKind> {
     if (kind !== 'model' || !/\.obj$/i.test(path)) return kind;
     try {
-        const head = await api.fs.readBinary(path, { limit: 512 });
+        const head = await api.fs.readBinary(path, { limit: 512, head: true });
         if (head.includes(0)) return 'binary';
     } catch {
         /* let the model viewer report the error */
