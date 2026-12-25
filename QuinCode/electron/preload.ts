@@ -54,6 +54,8 @@ const api = {
         close: () => invoke('window:close'),
         minimize: () => invoke('window:minimize'),
         toggleMaximize: () => invoke('window:toggleMaximize'),
+        isMaximized: () => invoke('window:isMaximized'),
+        onMaximizeChange: (cb: (maximized: boolean) => void) => on('window:maximized', cb),
         toggleFullScreen: () => invoke('window:toggleFullScreen'),
         toggleDevTools: () => invoke('window:toggleDevTools'),
         reload: () => invoke('window:reload'),

@@ -112,7 +112,7 @@ export function registerAppIpc(): void {
     ipcMain.handle('app:setTheme', (event, theme: 'dark' | 'light') => {
         nativeTheme.themeSource = theme;
         const win = BrowserWindow.fromWebContents(event.sender);
-        if (win && process.platform !== 'darwin') {
+        if (win && process.platform === 'win32') {
             try {
                 win.setTitleBarOverlay(titleBarOverlayFor(theme));
             } catch {
@@ -139,6 +139,7 @@ export function registerAppIpc(): void {
         if (win.isMaximized()) win.unmaximize();
         else win.maximize();
     });
+    ipcMain.handle('window:isMaximized', (event) => BrowserWindow.fromWebContents(event.sender)?.isMaximized() ?? false);
 
     // settings (user overrides only; schema/defaults live in the renderer)
     ipcMain.handle('settings:load', () => settingsFile.read());

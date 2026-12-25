@@ -4,6 +4,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
+import { fileURLToPath } from 'url';
 
 export interface LaunchRequest {
     newWindow: boolean;
@@ -31,7 +32,16 @@ function splitLineSuffix(p: string, cwd: string): { p: string; line?: number; co
 }
 
 function classify(req: LaunchRequest, rawPath: string, cwd: string): void {
-    const { p, line, column } = splitLineSuffix(stripQuotes(rawPath), cwd);
+    const unquoted = stripQuotes(rawPath);
+    let candidate = unquoted;
+    if (/^file:\/\//i.test(unquoted)) {
+        try {
+            candidate = fileURLToPath(unquoted);
+        } catch {
+            /* leave as-is */
+        }
+    }
+    const { p, line, column } = splitLineSuffix(candidate, cwd);
     const abs = path.resolve(cwd, p);
     let isDir = false;
     try {

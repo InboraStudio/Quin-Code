@@ -305,8 +305,17 @@ export function registerFsIpc(): void {
         const src = guard(oldPath);
         const dest = guard(path.join(path.dirname(src), validateName(newName)));
         if (src === dest) return dest;
-        const caseOnly = src.toLowerCase() === dest.toLowerCase();
-        if (!caseOnly && fs.existsSync(dest)) throw new Error(`"${path.basename(dest)}" already exists`); // bug A21
+        if (fs.existsSync(dest)) {
+            let sameFile = false;
+            try {
+                const s = await fs.promises.stat(src);
+                const d = await fs.promises.stat(dest);
+                sameFile = s.dev === d.dev && s.ino === d.ino;
+            } catch {
+                /* treat as distinct */
+            }
+            if (!sameFile) throw new Error(`"${path.basename(dest)}" already exists`); // bug A21
+        }
         await fs.promises.rename(src, dest);
         return dest;
     });

@@ -98,6 +98,8 @@ export function createMockApi(): QuinAPI {
             close: async () => undefined,
             minimize: async () => undefined,
             toggleMaximize: async () => undefined,
+            isMaximized: async () => false,
+            onMaximizeChange: noop,
             toggleFullScreen: async () => undefined,
             toggleDevTools: async () => undefined,
             reload: async () => location.reload(),

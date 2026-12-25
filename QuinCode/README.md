@@ -123,7 +123,14 @@ docs/                redesign plan, bug list, older notes
 
 - Windows: `%APPDATA%/QuinCode/settings.json`
 - macOS: `~/Library/Application Support/QuinCode/settings.json`
-- Linux: `~/.config/QuinCode/settings.json`
+- Linux: `~/.config/quincode/QuinCode/settings.json`
+
+## Linux build & CLI
+
+```bash
+npm run dist:linux          # builds native module, bundles, and packages AppImage + .deb
+./cli/install-linux.sh      # installs `quin` CLI, .desktop entry, quincode:// protocol, and context menus
+```
 
 ## License
 

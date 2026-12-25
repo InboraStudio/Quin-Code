@@ -15,6 +15,8 @@ export function getPlatform(): Platform {
 }
 
 export const isMac = () => platform === 'darwin';
+export const isLinux = () => platform === 'linux';
+export const isWindows = () => platform === 'win32';
 
 /**
  * Keybinding strings use a canonical form: "mod+shift+p", "mod+k mod+o" (chord), "ctrl+tab".
@@ -29,7 +31,8 @@ export function formatKeybinding(binding: string): string[] {
                 if (isMac()) {
                     return ({ mod: '⌘', cmd: '⌘', meta: '⌘', ctrl: '⌃', alt: '⌥', shift: '⇧' } as Record<string, string>)[key] ?? prettyKey(key);
                 }
-                return ({ mod: 'Ctrl', cmd: 'Win', meta: 'Win', ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift' } as Record<string, string>)[key] ?? prettyKey(key);
+                const metaLabel = isLinux() ? 'Super' : 'Win';
+                return ({ mod: 'Ctrl', cmd: metaLabel, meta: metaLabel, ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift' } as Record<string, string>)[key] ?? prettyKey(key);
             })
             .join(isMac() ? '' : '+'),
     );

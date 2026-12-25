@@ -9,6 +9,7 @@ import { create } from 'zustand';
 import { api } from '../lib/api';
 import { basename } from '../lib/paths';
 import { languageFor } from '../lib/file-types';
+import { isWindows } from '../lib/platform';
 import { getSetting } from './settings';
 import { notify } from './notifications';
 
@@ -127,7 +128,7 @@ export function createUntitled(content = '', language = 'plaintext'): Doc {
     untitledCounter++;
     const key = `untitled:Untitled-${untitledCounter}`;
     const eolSetting = getSetting<string>('files.eol');
-    const eol: 'LF' | 'CRLF' = eolSetting === 'CRLF' || (eolSetting === 'auto' && navigator.platform.startsWith('Win')) ? 'CRLF' : 'LF';
+    const eol: 'LF' | 'CRLF' = eolSetting === 'CRLF' || (eolSetting === 'auto' && isWindows()) ? 'CRLF' : 'LF';
     const doc = attach(key, null, content, { eol, bom: false, mtime: 0 }, language);
     doc.refs++;
     if (content) setDirty(key, true);

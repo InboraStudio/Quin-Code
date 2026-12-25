@@ -48,8 +48,21 @@ let shellCache: ShellInfo[] | null = null;
 export function detectShells(): ShellInfo[] {
     if (shellCache) return shellCache;
     const shells: ShellInfo[] = [];
+    const seen = new Set<string>();
     const add = (name: string, p: string | undefined, args: string[] = []) => {
-        if (exists(p) && !shells.some((s) => s.path.toLowerCase() === p.toLowerCase())) {
+        if (!exists(p) || !name) return;
+        let canonical = p;
+        if (process.platform === 'win32') {
+            canonical = p.toLowerCase();
+        } else {
+            try {
+                canonical = fs.realpathSync(p);
+            } catch {
+                canonical = p;
+            }
+        }
+        if (!seen.has(canonical)) {
+            seen.add(canonical);
             shells.push({ id: name.toLowerCase().replace(/\W+/g, '-'), name, path: p, args });
         }
     };

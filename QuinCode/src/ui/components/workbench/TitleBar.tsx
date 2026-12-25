@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { PanelBottom, PanelLeft, Search, Columns2 } from 'lucide-react';
+import { PanelBottom, PanelLeft, Search, Columns2, Minus, Square, Copy, X } from 'lucide-react';
 import {
     Menubar, MenubarContent, MenubarItem, MenubarMenu, MenubarSeparator, MenubarShortcut, MenubarSub, MenubarSubContent,
     MenubarSubTrigger, MenubarTrigger, MenubarCheckboxItem,
@@ -7,7 +7,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/ui/components/ui/tooltip';
 import { executeCommand, getCommand, isEnabled, useCommandsVersion } from '@/ui/commands/registry';
 import { useBinding } from '@/ui/commands/keybindings';
-import { formatKeybinding, isMac } from '@/ui/lib/platform';
+import { formatKeybinding, isLinux, isMac } from '@/ui/lib/platform';
 import { useWorkspace } from '@/ui/store/workspace';
 import { useUI, openPalette } from '@/ui/store/ui';
 import { useActiveTab, openFile } from '@/ui/store/editor';
@@ -132,6 +132,49 @@ function IconButton({ label, command, active, children }: { label: string; comma
     );
 }
 
+function WindowControls() {
+    const [maximized, setMaximized] = useState(false);
+
+    useEffect(() => {
+        let alive = true;
+        void api.window.isMaximized().then((m) => alive && setMaximized(m)).catch(() => undefined);
+        const off = api.window.onMaximizeChange((m) => setMaximized(m));
+        return () => {
+            alive = false;
+            off();
+        };
+    }, []);
+
+    return (
+        <div className="no-drag ml-1 flex h-full shrink-0 items-center">
+            <button
+                className="grid h-full w-11 place-items-center text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                onClick={() => void api.window.minimize()}
+                aria-label="Minimize"
+                title="Minimize"
+            >
+                <Minus className="size-3.5" />
+            </button>
+            <button
+                className="grid h-full w-11 place-items-center text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                onClick={() => void api.window.toggleMaximize()}
+                aria-label={maximized ? 'Restore' : 'Maximize'}
+                title={maximized ? 'Restore' : 'Maximize'}
+            >
+                {maximized ? <Copy className="size-3 -scale-x-100" /> : <Square className="size-3" />}
+            </button>
+            <button
+                className="grid h-full w-11 place-items-center text-muted-foreground transition-colors hover:bg-destructive hover:text-destructive-foreground"
+                onClick={() => void api.window.close()}
+                aria-label="Close"
+                title="Close"
+            >
+                <X className="size-3.5" />
+            </button>
+        </div>
+    );
+}
+
 export function TitleBar() {
     useCommandsVersion((s) => s.v);
     const name = useWorkspace((s) => s.name);
@@ -142,6 +185,7 @@ export function TitleBar() {
     const panelVisible = useUI((s) => s.panelVisible);
     const quickOpen = useBinding('workbench.quickOpen');
     const mac = isMac();
+    const linux = isLinux();
 
     useEffect(() => {
         const parts = [tab ? `${dirty ? '● ' : ''}${tab.title}` : null, root ? name : null, 'QuinCode'].filter(Boolean);
@@ -151,7 +195,7 @@ export function TitleBar() {
     return (
         <header
             className="drag flex h-10 shrink-0 select-none items-center gap-1 border-b border-border/60 bg-titlebar text-[13px]"
-            style={{ paddingLeft: mac ? 78 : 6, paddingRight: mac ? 8 : 144 }}
+            style={{ paddingLeft: mac ? 78 : 6, paddingRight: mac ? 8 : linux ? 0 : 144 }}
             onDoubleClick={(e) => e.target === e.currentTarget && void api.window.toggleMaximize()}
         >
             {!mac && (
@@ -191,6 +235,8 @@ export function TitleBar() {
                     <Columns2 className="size-4" />
                 </IconButton>
             </div>
+
+            {linux && <WindowControls />}
         </header>
     );
 }

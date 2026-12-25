@@ -103,6 +103,8 @@ export interface QuinAPI {
         close(): Promise<void>;
         minimize(): Promise<void>;
         toggleMaximize(): Promise<void>;
+        isMaximized(): Promise<boolean>;
+        onMaximizeChange(cb: (maximized: boolean) => void): Unsubscribe;
         toggleFullScreen(): Promise<void>;
         toggleDevTools(): Promise<void>;
         reload(): Promise<void>;

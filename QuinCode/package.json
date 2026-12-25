@@ -6,6 +6,8 @@
   "author": {
     "name": "Inbora Studio"
   },
+  "homepage": "https://github.com/InboraStudio/Quin-Code",
+  "desktopName": "quincode.desktop",
   "license": "MIT",
   "scripts": {
     "dev": "vite",
@@ -19,6 +21,7 @@
     "electron:build": "npm run build:native && npm run typecheck && vite build && electron-builder",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "postinstall": "electron-builder install-app-deps",
+    "dist:linux": "npm run build:native && npm run typecheck && vite build && electron-builder --linux",
     "dist:win:linux": "vite build && ELECTRON_BUILDER_WINE_TOOLSET_DIR=\"$PWD/scripts/cross-wine\" electron-builder --win --x64 -c.npmRebuild=false"
   },
   "dependencies": {
@@ -243,10 +246,37 @@
         "AppImage",
         "deb"
       ],
+      "executableName": "quincode",
+      "syncDesktopName": true,
       "icon": "build/icon.png",
       "category": "Development",
+      "synopsis": "All-in-one game development code editor",
+      "description": "QuinCode is an all-in-one code editor for game developers with built-in asset viewers, integrated terminal, and native Rust search.",
       "maintainer": "Inbora Studio",
-      "vendor": "Inbora Studio"
+      "vendor": "Inbora Studio",
+      "desktop": {
+        "entry": {
+          "Name": "QuinCode",
+          "GenericName": "Code Editor",
+          "Comment": "All-in-one game development code editor",
+          "StartupWMClass": "QuinCode",
+          "Categories": "Development;IDE;TextEditor;"
+        }
+      },
+      "mimeTypes": [
+        "x-scheme-handler/quincode",
+        "text/plain",
+        "text/x-csrc",
+        "text/x-c++src",
+        "text/x-python",
+        "text/x-rust",
+        "text/javascript",
+        "application/javascript",
+        "application/json",
+        "text/markdown",
+        "text/html",
+        "text/css"
+      ]
     },
     "protocols": [
       {

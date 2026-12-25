@@ -28,6 +28,10 @@ describe('parseArgv', () => {
         expect(parseArgv(['QuinCode', '-n'], dir, false)).toEqual({ newWindow: true });
         expect(hasTarget(parseArgv(['QuinCode', '-n'], dir, false))).toBe(false);
     });
+    it('decodes file:// URIs passed by Linux desktop environments', () => {
+        const uri = `file://${file}`;
+        expect(parseArgv(['quincode', uri], dir, false)).toMatchObject({ file });
+    });
 });
 
 describe('parseProtocolUrl', () => {

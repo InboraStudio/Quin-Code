@@ -69,6 +69,7 @@ export function validateName(name: unknown): string {
     if (!trimmed || trimmed === '.' || trimmed === '..') throw new Error('Name cannot be empty');
     if (/[\\/]/.test(trimmed) && !/^[^\\/]+([\\/][^\\/]+)*$/.test(trimmed)) throw new Error('Invalid name');
     if (trimmed.split(/[\\/]/).some((seg) => seg === '..' || seg === '.')) throw new Error('Name cannot contain "." or ".." segments');
+    if (trimmed.includes('\0')) throw new Error('Name cannot contain null bytes');
     if (process.platform === 'win32' && /[<>:"|?*\x00-\x1f]/.test(trimmed)) throw new Error('Name contains characters not allowed on Windows');
     return trimmed;
 }

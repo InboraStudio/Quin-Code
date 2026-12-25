@@ -199,6 +199,8 @@ export function installKeybindingDispatcher(): () => void {
             useKeybindingState.setState({ chordPrefix: null });
             if (chordTimer) clearTimeout(chordTimer);
         }
+        const inTerminal = e.target instanceof HTMLElement && !!e.target.closest('.xterm');
+        if (inTerminal && (key === 'mod+shift+c' || key === 'mod+shift+v')) return;
         const id = normalized.get(full);
         if (id && !id.startsWith('editor.action.')) {
             const cmd = getCommand(id);

@@ -55,16 +55,19 @@ export function TerminalView({ id, visible }: { id: string; visible: boolean }) 
         const sel = term.onSelectionChange(() => {
             if (getSetting<boolean>('terminal.copyOnSelect') && term.hasSelection()) void navigator.clipboard.writeText(term.getSelection());
         });
-        // Ctrl/Cmd+C copies when there is a selection; Ctrl/Cmd+V pastes.
+        // Ctrl/Cmd+C copies when there is a selection; Ctrl+Shift+C/V copy/paste (standard on Linux).
         term.attachCustomKeyEventHandler((ev) => {
             if (ev.type !== 'keydown') return true;
             const mod = ev.ctrlKey || ev.metaKey;
-            if (mod && ev.key.toLowerCase() === 'c' && term.hasSelection()) {
-                void navigator.clipboard.writeText(term.getSelection());
-                term.clearSelection();
+            const key = ev.key.toLowerCase();
+            if (mod && key === 'c' && (term.hasSelection() || ev.shiftKey)) {
+                if (term.hasSelection()) {
+                    void navigator.clipboard.writeText(term.getSelection());
+                    term.clearSelection();
+                }
                 return false;
             }
-            if (mod && ev.key.toLowerCase() === 'v') {
+            if (mod && key === 'v') {
                 void navigator.clipboard.readText().then((t) => term.paste(t));
                 return false;
             }

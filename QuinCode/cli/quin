@@ -1,0 +1,100 @@
+#!/usr/bin/env sh
+# QuinCode CLI launcher for Linux (and macOS).
+set -eu
+
+VERSION="2.0.0"
+
+show_help() {
+    cat <<'EOF'
+QuinCode CLI
+
+Usage:
+  quin [options] [path...]
+
+Options:
+  -n, --new-window   Open in a new window
+  -v, --version      Show version information
+  -h, --help         Show this help message
+
+Examples:
+  quin .                  Open the current directory
+  quin src/main.ts:12:4   Open a file at line 12, column 4
+  quin -n /path/to/proj   Open a folder in a new window
+  quin quincode://open?path=/path/to/proj
+EOF
+}
+
+# Resolve symlinks to locate the script's real directory.
+resolve_script_dir() {
+    target="$0"
+    while [ -L "$target" ]; do
+        dir="$(CDPATH= cd -- "$(dirname -- "$target")" && pwd)"
+        target="$(readlink -- "$target")"
+        case "$target" in
+            /*) ;;
+            *) target="$dir/$target" ;;
+        esac
+    done
+    CDPATH= cd -- "$(dirname -- "$target")" && pwd
+}
+
+find_executable() {
+    script_dir="$(resolve_script_dir)"
+    for candidate in \
+        "$script_dir/../quincode" \
+        "$script_dir/../QuinCode" \
+        "$script_dir/../../quincode" \
+        "$script_dir/../../QuinCode" \
+        "$script_dir/../release/linux-unpacked/quincode" \
+        "/opt/QuinCode/quincode" \
+        "/usr/lib/quincode/quincode" \
+        "/usr/bin/quincode" \
+        "$HOME/Applications/QuinCode.AppImage"
+    do
+        if [ -x "$candidate" ]; then
+            printf '%s\n' "$candidate"
+            return 0
+        fi
+    done
+
+    for appimage in "$HOME/Applications"/QuinCode*.AppImage "$script_dir/../release"/QuinCode*.AppImage; do
+        if [ -x "$appimage" ]; then
+            printf '%s\n' "$appimage"
+            return 0
+        fi
+    done
+
+    if command -v quincode >/dev/null 2>&1; then
+        command -v quincode
+        return 0
+    fi
+
+    return 1
+}
+
+if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+    show_help
+    exit 0
+fi
+
+if [ "${1:-}" = "-v" ] || [ "${1:-}" = "--version" ]; then
+    printf 'QuinCode CLI version %s\n' "$VERSION"
+    exit 0
+fi
+
+BIN="${QUINCODE_BIN:-}"
+if [ -z "$BIN" ]; then
+    if ! BIN="$(find_executable)"; then
+        echo "Error: QuinCode executable not found." >&2
+        echo "Install QuinCode or set QUINCODE_BIN to the executable path." >&2
+        exit 1
+    fi
+fi
+
+if [ "$#" -eq 0 ]; then
+    set -- "$PWD"
+fi
+
+# Launch detached from the terminal so closing the shell does not close QuinCode.
+nohup "$BIN" "$@" >/dev/null 2>&1 &
+exit 0

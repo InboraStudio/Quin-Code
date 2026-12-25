@@ -23,6 +23,7 @@ describe('security guard', () => {
         expect(sec.validateName('src/utils/a.ts')).toBe('src/utils/a.ts');
         expect(() => sec.validateName('..')).toThrow();
         expect(() => sec.validateName('a/../../b')).toThrow();
+        expect(() => sec.validateName('bad\0name')).toThrow();
         expect(() => sec.validateName('')).toThrow();
     });
     it('only opens web and mail URLs', async () => {

@@ -56,6 +56,7 @@ export function createWindow(launch: LaunchRequest | null = null): WindowContext
     const saved = windowStateFile.read();
     const offset = contexts.size > 0 ? 28 * contexts.size : 0; // cascade extra windows
     const isMac = process.platform === 'darwin';
+    const isLinux = process.platform === 'linux';
 
     const win = new BrowserWindow({
         width: Math.max(saved.width || 1400, 900),
@@ -65,10 +66,16 @@ export function createWindow(launch: LaunchRequest | null = null): WindowContext
         minHeight: 480,
         show: false,
         backgroundColor: '#0e0e10',
-        titleBarStyle: 'hidden',
+        // Linux window managers handle titleBarOverlay inconsistently; use a clean frameless
+        // window with renderer-drawn window controls so min/max/close always work.
+        ...(isLinux
+            ? { frame: false }
+            : {
+                  titleBarStyle: 'hidden',
+                  ...(isMac ? { trafficLightPosition: { x: 14, y: 13 } } : { titleBarOverlay: titleBarOverlayFor('dark') }),
+              }),
         // The app draws its own menus; the native menu only provides shortcuts/roles.
         autoHideMenuBar: true,
-        ...(isMac ? { trafficLightPosition: { x: 14, y: 13 } } : { titleBarOverlay: titleBarOverlayFor('dark') }),
         // Vite copies public/ into dist/, which is what ships inside the asar.
         icon: path.join(__dirname, app.isPackaged ? '../dist/icon.png' : '../public/icon.png'),
         webPreferences: {
@@ -151,8 +158,14 @@ export function createWindow(launch: LaunchRequest | null = null): WindowContext
     };
     win.on('resize', scheduleSave);
     win.on('move', scheduleSave);
-    win.on('maximize', scheduleSave);
-    win.on('unmaximize', scheduleSave);
+    win.on('maximize', () => {
+        scheduleSave();
+        if (!win.webContents.isDestroyed()) win.webContents.send('window:maximized', true);
+    });
+    win.on('unmaximize', () => {
+        scheduleSave();
+        if (!win.webContents.isDestroyed()) win.webContents.send('window:maximized', false);
+    });
 
     // ---- unsaved-changes guard (bug B5) ----
     win.on('close', (event) => {
