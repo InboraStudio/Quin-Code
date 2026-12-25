@@ -1,0 +1,74 @@
+name: Build Linux Packages
+
+on:
+  push:
+    branches:
+      - linux-support
+    paths:
+      - 'QuinCode/**'
+      - '.github/workflows/build-linux.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: QuinCode
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Test and build native Rust module
+        run: |
+          cargo test --manifest-path=native/Cargo.toml
+          npm run build:native
+
+      - name: Typecheck and run unit tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build Vite bundle and Linux packages
+        run: |
+          npx vite build
+          npx electron-builder --linux --publish never
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: quincode-linux-x64
+          path: |
+            QuinCode/release/*.deb
+            QuinCode/release/*.AppImage
+          if-no-files-found: error
+
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v2.0.0-linux"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/*.deb release/*.AppImage --clobber
+          else
+            gh release create "$TAG" release/*.deb release/*.AppImage \
+              --target "${{ github.sha }}" \
+              --title "QuinCode 2.0.0 (Linux Preview)" \
+              --notes "Automated Linux x64 build (.deb and AppImage) of QuinCode 2.0.0 with native Rust search module, frameless window controls, and Linux CLI/desktop integration." \
+              --prerelease
+          fi
